@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/omarchy-QOL/syncshell/core/internal/nativebridge"
 	"github.com/omarchy-QOL/syncshell/core/internal/protocol"
 	"github.com/omarchy-QOL/syncshell/core/internal/session"
 	"github.com/omarchy-QOL/syncshell/core/internal/systemduser"
@@ -32,6 +33,20 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
+	if len(args) >= 2 && args[0] == "native-save-cleanup" {
+		return nativebridge.SaveCleanup(args[1], args[2:])
+	}
+	if len(args) > 0 && args[0] == "native-browse" {
+		return nativebridge.Browse(args[1:], stdout)
+	}
+	if len(args) > 0 && args[0] == "native-control" {
+		return nativebridge.Control(args[1:])
+	}
+	nativeDirectory := ""
+	if len(args) >= 2 && args[0] == "native-stream" {
+		nativeDirectory = args[1]
+		args = append([]string{"stream"}, args[2:]...)
+	}
 	if len(args) > 0 && args[0] == "waybar-config" {
 		return waybarconfig.Run(args[1:])
 	}
@@ -39,7 +54,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		return errors.New("expected probe, status, stream, or waybar-config")
 	}
 	command := args[0]
-	if command != "probe" && command != "status" && command != "stream" {
+	if command != "probe" && command != "status" && command != "stream" && command != "profile-cleanup" {
 		return errors.New("expected probe, status, stream, or waybar-config")
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -57,13 +72,29 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		return err
 	}
 	switch command {
+	case "profile-cleanup":
+		if _, err := coreSession.Refresh(ctx); err != nil {
+			return err
+		}
+		result := coreSession.Act(ctx, "webui.remove-profile", session.ActionArguments{})
+		if err := json.NewEncoder(stdout).Encode(result); err != nil {
+			return err
+		}
+		if !result.OK {
+			return errors.New("profile cleanup failed; inspect the result and retry")
+		}
+		return nil
 	case "stream":
 		if options.DesktopAuthorized {
 			closeDesktop := coreSession.EnableDesktop()
 			defer closeDesktop()
 		}
-		return protocol.Stream{Session: coreSession, Input: stdin, Output: stdout,
-			Build: protocol.Build{Version: buildVersion}}.Run(ctx)
+		stream := protocol.Stream{Session: coreSession, Input: stdin, Output: stdout,
+			Build: protocol.Build{Version: buildVersion}}
+		if nativeDirectory != "" {
+			return nativebridge.Run(ctx, nativeDirectory, stream)
+		}
+		return stream.Run(ctx)
 	case "probe", "status":
 		published, refreshErr := coreSession.Refresh(ctx)
 		encoder := json.NewEncoder(stdout)

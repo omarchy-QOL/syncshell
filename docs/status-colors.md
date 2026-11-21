@@ -97,9 +97,29 @@ colors that read the same on every wallpaper.
 | info    | open                            |
 | muted   | `Appearance.colors.colSubtext`  |
 
-### Noctalia, Waybar, TUI and Web UI
+### Noctalia
 
-- Noctalia: all roles open.
+The pinned v5 API exposes no dedicated success, warning or information roles,
+and its accents differ per theme.
+`hosts/noctalia/controllers/ThemePaletteController.luau` gives each meaning the
+accent nearest Omarchy's hue, for the native panel and the Web UI palette:
+
+| Role    | Native token                                  |
+| ------- | --------------------------------------------- |
+| warning | accent nearest yellow                         |
+| success | remaining accent nearest green                |
+| info    | last accent                                   |
+| error   | `error`                                       |
+| muted   | `on_surface_variant`                          |
+
+Accents are `primary`, `secondary` and `tertiary`. Without three saturated
+accents the mapping stays tertiary, secondary, primary for success, warning,
+info. Folder and device state meanings follow Omarchy through `PanelModel.luau`.
+State text remains visible alongside color. A theme without a yellow accent
+still shows its nearest accent, so exact hues are not guaranteed.
+
+### Waybar, TUI and Web UI
+
 - Waybar: states are CSS classes; the user's stylesheet colors them.
 - TUI: ANSI success, warning and danger roles and cyan/teal for information
   (`syncshell-tui`).
