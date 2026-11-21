@@ -4,6 +4,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 
 ## Unreleased
 
+- show the Omarchy footer shortcut keys such as `[r]` in the theme yellow,
+  like other Omarchy plugin footers
 - remember the folder sort and filters across restarts: Omarchy writes them to
   the new `[view]` section of `settings.toml` when the view options or the
   panel close; files without it keep the defaults
