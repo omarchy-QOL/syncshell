@@ -11,7 +11,7 @@ local function shortcut(key, rest)
 end
 
 function FooterShortcutHint.render()
-    return ui.row({ key = "shortcut-hint", gap = 8, align = "center", justify = "center" }, {
+    return ui.row({ key = "shortcut-hint", gap = 12, align = "center", justify = "center" }, {
         shortcut("r", "escan"), shortcut("w", "ebUI"), shortcut("p", "ause/continue"), shortcut("s", "ettings"),
     })
 end
