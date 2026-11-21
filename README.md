@@ -307,10 +307,11 @@ shared folders.
 | Shell             | Status  | Release plan           |
 | ----------------- | ------- | ---------------------- |
 | Omarchy           | Stable  | stable since 0.1.0     |
-| Dux Shell (DMS)   | Alpha   | beta planned for 0.2.3 |
-| Illogical Impulse | Alpha   | beta planned for 0.2.4 |
-| Caelestia         | Alpha   | beta planned for 0.2.5 |
-| Waybar            | Alpha   | beta planned for 0.2.6 |
+| Dux Shell (DMS)   | Beta    | beta since 0.2.5       |
+| Illogical Impulse | Beta    | beta since 0.2.5       |
+| Caelestia         | Beta    | beta since 0.2.5       |
+| Noctalia          | Beta    | beta since 0.2.5       |
+| Waybar            | Beta    | beta since 0.2.5       |
 | Ambxst            | Planned | TBD                    |
 | iNiR              | Planned | TBD                    |
 
@@ -320,7 +321,11 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
-| Future  | TBD        | mature alpha DMS, II, Caelestia, and Waybar adapters    |
+| Future  | TBD        | stable DMS, II, Caelestia, Noctalia, Waybar adapters    |
+| 0.2.5   | 2026-11-21 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
+|         |            | show panel data under replacement bars such as Station  |
+|         |            | remember folder sort and filters across restarts        |
+|         |            | color the footer shortcut keys in the theme yellow      |
 | 0.2.4   | 2026-10-19 | protect adapter messages and tooltips from markup       |
 |         |            | distinguish confirmed and unconfirmed device shares     |
 |         |            | preserve sharing drafts and clean up QML diagnostics    |

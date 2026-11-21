@@ -2,7 +2,7 @@
   "id": "syncshell",
   "name": "Syncshell",
   "description": "Monitor synchronization and manage folders, devices, sharing, and invitations from DMS (Dux Shell)",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "author": "ilyaZar",
   "type": "composite",
   "capabilities": ["daemon", "dankbar-widget", "monitoring"],

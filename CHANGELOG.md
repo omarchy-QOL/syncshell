@@ -2,8 +2,12 @@
 
 Notable changes to Syncshell and its shell adapters are documented here.
 
-## Unreleased
+## 0.2.5 - 2026-11-21
 
+- move the Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia and Waybar
+  adapters from alpha to beta
+- show the Omarchy panel's data under replacement bars such as Station, until
+  Omarchy gives their widgets a service lookup (omacom/omarchy#11796)
 - show the Omarchy footer shortcut keys such as `[r]` in the theme yellow,
   like other Omarchy plugin footers
 - remember the folder sort and filters across restarts: Omarchy writes them to
@@ -12,6 +16,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - edit Omarchy's `settings.toml` in place from one parser: saves keep your
   comments, quoting, CRLF line endings and symlinks, and a hand edit made
   while the panel is open is no longer overwritten
+- bundle the core with Go 1.27.3
 - support Omarchy 4.5 on Apple Silicon Macs (M1, M2, M3 and MacBook Neo) with
   the bundled aarch64 core; verify that it maps on 16K- and 64K-page kernels,
   pin the x86_64 and aarch64 instruction-set baselines, and test it on a
@@ -24,7 +29,7 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - fit the monochrome icons' view box to the mark so the Omarchy 4.5 bar no
   longer shrinks them below its built-in icons
 - replace the experimental DMS adapter with native folder, device, sharing
-  and invitation workflows, pending desktop acceptance on DMS 2.1.2
+  and invitation workflows
 - target DMS 2.1.2 (Dux Shell) or later: `qs.DCommon.Widgets` controls, the
   2.0 surface roles and the 2.1 button variants, so dialogs follow the theme
   like the shell's own; DMS 1.6 and 2.0 are no longer supported
