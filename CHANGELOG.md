@@ -26,6 +26,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - target DMS 2.1.2 (Dux Shell) or later: `qs.DCommon.Widgets` controls, the
   2.0 surface roles and the 2.1 button variants, so dialogs follow the theme
   like the shell's own; DMS 1.6 and 2.0 are no longer supported
+- show the DMS footer shortcut keys in the theme's warning color, as in
+  Omarchy, with twice the gap between them
 - rename the DMS adapter to `hosts/dux-shell` and `integrations/dux-shell`
   after the shell's rename; the plugin id and `dms` command are unchanged
 - add adapter-owned Modern and DMS-themed Web UI profiles with explicit
