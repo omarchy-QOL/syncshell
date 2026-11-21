@@ -2,6 +2,42 @@
 
 var overviewPopout = "syncshell-overview";
 
+// Omarchy's folder prompts bold the label; user text must not become markup.
+function escapeStyled(value) {
+    return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function folderPrompt(verb, label, id) {
+    return verb + " folder: <b>" + escapeStyled(label) + "</b> (folder ID: " + escapeStyled(id) + ")?";
+}
+
+function pathLabel(path) {
+    var value = String(path || "").replace(/\/+$/, "");
+    if (String(path || "").charAt(0) === "/" && value === "")
+        return "/";
+    var parts = value.split("/");
+    return parts.length > 0 && parts[parts.length - 1] ? parts[parts.length - 1] : "Folder";
+}
+
+// Omarchy's choice between the saved preference and systemd's autostart state.
+function driftDecision(config, lifecycle) {
+    var unit = String(lifecycle && lifecycle.unitFileState || "");
+    var active = String(lifecycle && lifecycle.activeState || "");
+    if (config === unit || (unit !== "enabled" && unit !== "disabled") || (active !== "active" && active !== "inactive"))
+        return null;
+    var preferred = active === "active" ? "enabled" : "disabled";
+    var system = { side: "system", value: config, label: (config === "enabled" ? "Enable" : "Disable") + " systemd autostart" };
+    var host = { side: "config", value: unit, label: "Set Syncthing config to " + unit };
+    if (system.value === preferred)
+        system.label += " (preferred)";
+    else
+        host.label += " (preferred)";
+    return {
+        first: system.value === preferred ? system : host,
+        second: system.value === preferred ? host : system,
+        message: "Syncthing config (" + config + ") differs from its systemd autostart setting (" + unit + ").\n\nPlease choose:"
+    };
+}
+
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function byId(rows, id) { return (rows || []).find(row => row.id === id) || null; }
 function label(row) { return String(row.label || row.name || row.path || row.id || ""); }
@@ -110,12 +146,44 @@ function matchesSearch(label, query) {
     }
     return true;
 }
+// Fuzzy on names like Omarchy; IDs and paths need a substring, as a fuzzy hit is
+// almost certain in a long path.
 function matchesOption(option, query) {
-    return matchesSearch([option.label, option.value, option.detail].join(" "), query);
+    var needle = String(query || "").trim().toLowerCase();
+    return matchesSearch(option.label, query) || [option.value, option.detail].some(text => String(text || "").toLowerCase().indexOf(needle) >= 0);
 }
 function deviceStatus(device, fresh) {
     if (!device) return "";
-    return !fresh ? "Status unknown" : device.paused ? "Paused" : device.connected ? "Connected" : "Disconnected";
+    return !fresh ? "UNKNOWN" : device.paused ? "PAUSED" : device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+// Omarchy's state meanings (docs/status-colors.md): success when settled,
+// warning while moving or paused, error on failure, muted when unknown.
+function folderStateRole(state) {
+    if (state === "SYNCED" || state === "LINKED")
+        return "success";
+    if (state === "ERROR")
+        return "error";
+    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING"].indexOf(state) >= 0)
+        return "warning";
+    return "muted";
+}
+
+function deviceStateRole(state) {
+    return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
+}
+
+// Omarchy's activity colours: info while syncing, error removing, success upload.
+function activityRole(action) {
+    return action === "removing" ? "error" : action === "upload" ? "success" : "info";
+}
+
+// Caelestia has no warning or info role, so those keep fixed amber and blue.
+var WARNING = "#ff9800";
+var INFO = "#2196f3";
+function statusColour(palette, role) {
+    return role === "success" ? palette.m3success : role === "error" ? palette.m3error
+        : role === "warning" ? WARNING : role === "info" ? INFO : palette.m3onSurfaceVariant;
 }
 
 function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
@@ -136,21 +204,22 @@ function stateHelp(state) {
         SYNCING: "Applying changes", "SCAN+SYNC": "Rescanning and syncing",
         LINKED: "Newly linked", SYNCED: "Up to date" }[state] || "Status unavailable");
 }
+// Like Omarchy, the configured label joins only transient states.
 function folderMeta(folder, fresh, localDeviceId, rescanning) {
     if (!folder) return "";
     var s = folder.status || {};
     var pathName = String(folder.path || "").replace(/\/+$/, "").split("/").pop();
     var suffix = folder.label && folder.label !== pathName ? " · " + folder.label : "";
-    if (!fresh) return "Last reported: " + (s.globalFiles || 0) + " files · " + bytes(s.globalBytes) + suffix;
+    if (!fresh) return "Last reported: " + formatCount(s.globalFiles) + " files · " + bytes(s.globalBytes) + suffix;
     if (s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error")
         return (s.error || (s.errors || [])[0]?.error || "Folder needs attention") + suffix;
     if (folder.paused) return "Syncing paused" + suffix;
     if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
     if (s.needTotalItems > 0 || s.state === "syncing")
-        return (s.needTotalItems || 0) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
+        return formatCount(s.needTotalItems) + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
             + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
-    return (s.globalFiles || 0) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes)) + suffix;
+    return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
 function folderActivity(folder, fresh, activity) {
     return folder && fresh && activity && activity.folderId === folder.id && activity.detail
@@ -183,4 +252,25 @@ function errorDetails(folder) {
     var summary = count ? "Showing " + errors.length + " of " + count + " current error" + (count === 1 ? "" : "s") + "." : "";
     if (errors.length < count) summary += " Open Web UI for the full list.";
     return (details.join("\n\n") || "Syncthing reported no error details.") + (summary ? "\n\n" + summary : "");
+}
+
+// A verified stopped unit is a status, not a failed API connection.
+function serviceStopped(service) {
+    return !!service && !!service.core && service.core.protocolReady === true
+        && service.canControlService === true && !service.online
+        && !!service.lifecycle && service.lifecycle.active === false;
+}
+
+function serviceError(service) {
+    if (!service)
+        return "";
+    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+}
+
+function connectionMessage(service) {
+    if (!service)
+        return "Starting Syncshell";
+    if (serviceStopped(service))
+        return "Syncing stopped";
+    return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
 }

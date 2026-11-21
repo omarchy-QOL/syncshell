@@ -24,6 +24,8 @@ FocusScope {
     property real formWidth: Tokens.font.body.small.pointSize * 36
     readonly property real gap: Tokens.spacing.large
     readonly property bool hasForm: !!controller.view.form
+    // Tooltips stay hidden while a confirmation covers the panel.
+    readonly property bool modalOpen: !!controller.view.confirmation
     readonly property real mainNaturalHeight: header.implicitHeight + bodyContent.implicitHeight + footer.implicitHeight + gap * 2
     readonly property var geometry: Model.geometry(mainWidth, mainNaturalHeight, hasForm ? formWidth : 0, sideContent.implicitHeight + gap * 2, controller.view.formAnchor, availableWidth, availableHeight, anchorCenter, gap)
     signal dismissed
@@ -67,10 +69,12 @@ FocusScope {
             if (name === "form" && root.hasForm) {
                 if (!focusEditor(sideContent))
                     focusFirst(sideContent);
-            } else if (name === "formTrigger" && root.formTrigger?.enabled)
+            } else if (name === "formTrigger" && root.formTrigger?.enabled && root.formTrigger.visible)
                 root.formTrigger.forceActiveFocus();
             else
-                folderTab.forceActiveFocus();
+                // As in Omarchy, the current tab's selector takes focus; an
+                // accepted request's button has gone by now.
+                mainSelector.focusTrigger();
         });
     }
     Keys.onPressed: event => {
@@ -106,14 +110,17 @@ FocusScope {
                 }
             }
         }
+        if (!event.isAutoRepeat && event.key === Qt.Key_P && !controller.view.confirmation && !hasForm) {
+            controller.requestServiceKey();
+            event.accepted = true;
+            return;
+        }
         if (event.isAutoRepeat || controller.busy || controller.view.confirmation || hasForm)
             return;
         if (event.key === Qt.Key_R)
             controller.service.rescanAllFolders();
         else if (event.key === Qt.Key_W)
             controller.service.openWebUi();
-        else if (event.key === Qt.Key_P)
-            controller.requestServiceToggle();
         else if (event.key === Qt.Key_S)
             form("settings", null, footerActions.settingsTrigger);
         else if (event.key === Qt.Key_Q)
@@ -201,47 +208,87 @@ FocusScope {
                         SharedWidgetSquareActionButton {
                             id: add
                             icon: "add"
-                            help: "Add " + (root.controller.view.tab === "folders" ? "folder" : "device")
+                            help: root.controller.view.tab === "folders" ? "Add folder (locally)" : "Add device"
                             disabled: !root.controller.fresh || root.controller.busy
                             onClicked: root.form(root.controller.view.tab === "folders" ? "add-folder" : "add-device", null, add)
                         }
                         SharedWidgetSquareActionButton {
                             id: share
                             icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
-                            help: root.controller.view.tab === "folders" ? "Share folder" : "Review device folders"
+                            help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                             disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                             onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                         }
                         SharedWidgetSquareActionButton {
-                            visible: root.controller.view.tab === "folders"
-                            icon: root.controller.folder?.paused ? "link" : "link_off"
-                            help: root.controller.folder?.paused ? "Link folder" : "Unlink folder"
-                            disabled: !root.controller.folder || !root.controller.fresh || root.controller.busy
-                            onClicked: root.controller.send(root.controller.folder.paused ? "folder.resume" : "folder.pause", {
-                                folderId: root.controller.folder.id
-                            })
+                            readonly property bool folders: root.controller.view.tab === "folders"
+                            readonly property bool paused: folders && !!root.controller.folder?.paused
+                            icon: paused ? "link" : "close"
+                            success: paused
+                            danger: !paused
+                            help: folders ? (!root.controller.folder ? "Select a folder" : paused ? "Link folder" : "Unlink folder (locally)") : "Remove selected device"
+                            disabled: !(folders ? root.controller.folder : root.controller.device) || !root.controller.fresh || root.controller.busy
+                            onClicked: {
+                                if (folders)
+                                    root.controller.requestFolderLinkChange();
+                                else
+                                    root.controller.confirm("device.remove", {
+                                        deviceId: root.controller.device.id,
+                                        deviceName: root.controller.device.name || ""
+                                    }, "Remove " + Model.label(root.controller.device) + " from this device?", "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
+                            }
                         }
                     }
-                    StyledText {
+                    // One height for both tabs, as in Omarchy: the taller page
+                    // sets it and the cards absorb the difference. The pages are
+                    // overlaid rather than stacked, as a hidden page measures
+                    // its children as empty.
+                    Item {
+                        id: tabPages
+                        readonly property bool folders: root.controller.view.tab === "folders"
                         Layout.fillWidth: true
-                        visible: root.controller.view.tab === "folders" && !!root.controller.folder && !mainSelector.filtered.some(o => o.value === root.controller.view.folderId)
-                        text: "Selected folder is hidden by the filter"
-                        wrapMode: Text.Wrap
-                    }
-                    BodyTabFoldersCard {
-                        Layout.fillWidth: true
-                        controller: root.controller
-                        visible: root.controller.view.tab === "folders"
-                    }
-                    BodyTabDevicesCard {
-                        Layout.fillWidth: true
-                        controller: root.controller
-                        visible: root.controller.view.tab === "devices"
-                    }
-                    BodyInvitations {
-                        Layout.fillWidth: true
-                        controller: root.controller
-                        onFormRequested: (kind, target, trigger) => root.form(kind, target, trigger)
+                        implicitHeight: Math.max(folderPage.implicitHeight, devicePage.implicitHeight)
+                        ColumnLayout {
+                            id: folderPage
+                            anchors.fill: parent
+                            opacity: tabPages.folders ? 1 : 0
+                            enabled: tabPages.folders
+                            spacing: root.gap
+                            StyledText {
+                                Layout.fillWidth: true
+                                visible: tabPages.folders && !!root.controller.folder && !mainSelector.filtered.some(o => o.value === root.controller.view.folderId)
+                                text: "Selected folder is hidden by the filter"
+                                wrapMode: Text.Wrap
+                            }
+                            BodyTabFoldersCard {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                controller: root.controller
+                            }
+                            BodyInvitations {
+                                Layout.fillWidth: true
+                                controller: root.controller
+                                folders: true
+                                onFormRequested: (kind, target, trigger) => root.form(kind, target, trigger)
+                            }
+                        }
+                        ColumnLayout {
+                            id: devicePage
+                            anchors.fill: parent
+                            opacity: tabPages.folders ? 0 : 1
+                            enabled: !tabPages.folders
+                            spacing: root.gap
+                            BodyTabDevicesCard {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                controller: root.controller
+                            }
+                            BodyInvitations {
+                                Layout.fillWidth: true
+                                controller: root.controller
+                                folders: false
+                                onFormRequested: (kind, target, trigger) => root.form(kind, target, trigger)
+                            }
+                        }
                     }
                     // A disclosure, as in Omarchy: chevron plus More/Less.
                     IconTextButton {
@@ -254,9 +301,14 @@ FocusScope {
                         border.color: Colours.palette.m3primary
                         Accessible.role: Accessible.Button
                         Accessible.name: root.controller.view.more ? "Hide details" : "Show details"
-                        onClicked: root.controller.update({
-                            more: !root.controller.view.more
-                        })
+                        onClicked: {
+                            root.controller.update({
+                                more: !root.controller.view.more
+                            });
+                            // A capped panel scrolls; bring the opened details into view.
+                            if (root.controller.view.more)
+                                Qt.callLater(() => bodyScroll.contentY = Math.max(0, bodyScroll.contentHeight - bodyScroll.height));
+                        }
                         Keys.onPressed: event => {
                             if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
                                 event.accepted = true;
@@ -277,8 +329,10 @@ FocusScope {
                 Layout.fillWidth: true
                 StyledText {
                     Layout.fillWidth: true
-                    text: root.controller.error || root.owner.preferences.error || root.controller.service.lastError || root.controller.service.actionNotice
+                    // Keep form validation here; action errors are in the header.
+                    text: root.owner.preferences.error || (root.controller.error !== root.controller.service.actionError ? root.controller.error : "")
                     textFormat: Text.PlainText
+                    color: Colours.palette.m3error
                     visible: !!text
                     wrapMode: Text.Wrap
                 }
@@ -324,6 +378,11 @@ FocusScope {
     SharedDialogConfirm {
         parent: root
         controller: root.controller
+    }
+    SharedDialogChoice {
+        parent: root
+        controller: root.controller
+        onDismissed: root.dismissed()
     }
     Connections {
         target: root.controller

@@ -16,6 +16,8 @@ ColumnLayout {
     readonly property var service: controller.service
     readonly property var totals: Model.totals(service.folders)
     readonly property string iconVariant: Model.statusVariant(service)
+    readonly property bool serviceStopped: Model.serviceStopped(service)
+    readonly property string statusError: Model.serviceError(service)
     RowLayout {
         spacing: Tokens.spacing.medium
         Item {
@@ -62,6 +64,7 @@ ColumnLayout {
                     value: root.service.localDeviceId
                     caption: "device ID"
                     help: "Copy device ID"
+                    onCopySucceeded: root.controller.showNotice("Device ID copied", 5000)
                 }
             }
         }
@@ -73,6 +76,70 @@ ColumnLayout {
             onToggled: {
                 root.controller.requestServiceToggle();
                 checked = Qt.binding(() => root.service.lifecycle.active === true);
+            }
+        }
+    }
+    StyledText {
+        Layout.fillWidth: true
+        text: root.statusError || Model.connectionMessage(root.service)
+        textFormat: Text.PlainText
+        wrapMode: Text.WordWrap
+        visible: text !== ""
+        color: root.statusError ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+    }
+    // Omarchy shows an action notice in green for 10 s, then fades it out.
+    property string shownNotice: ""
+    property bool noticeShown: false
+    property bool localNotice: false
+    function showNotice(text, duration, local) {
+        shownNotice = text;
+        localNotice = local;
+        noticeShown = true;
+        noticeFade.stop();
+        noticeDisplay.interval = duration;
+        noticeDisplay.restart();
+    }
+    Connections {
+        target: root.service
+        function onActionNoticeChanged() {
+            if (!root.service.actionNotice)
+                return;
+            root.showNotice(root.service.actionNotice, 10000, false);
+        }
+    }
+    Connections {
+        target: root.controller
+        function onNoticeRequested(text, duration) {
+            root.showNotice(text, duration, true);
+        }
+    }
+    Timer {
+        id: noticeDisplay
+        interval: 10000
+        onTriggered: {
+            root.noticeShown = false;
+            noticeFade.restart();
+        }
+    }
+    Timer {
+        id: noticeFade
+        interval: 350
+        onTriggered: if (!root.noticeShown)
+            root.shownNotice = ""
+    }
+    StyledText {
+        Layout.fillWidth: true
+        visible: root.shownNotice !== "" && (!root.serviceStopped || root.localNotice)
+        text: root.shownNotice
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        font: Tokens.font.label.medium
+        color: Colours.palette.m3success
+        opacity: root.noticeShown ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.noticeShown ? 0 : 350
+                easing.type: Easing.OutCubic
             }
         }
     }
@@ -91,4 +158,5 @@ ColumnLayout {
         label: "Tracked"
         value: Model.formatCount(root.totals.files) + " files · " + Model.bytes(root.totals.bytes)
     }
+
 }

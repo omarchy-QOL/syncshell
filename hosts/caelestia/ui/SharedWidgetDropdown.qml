@@ -36,17 +36,58 @@ Item {
     property string localQuery: ""
     readonly property string query: searchOwner ? searchOwner.view.search : localQuery
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
+    function focusTrigger() {
+        trigger.forceActiveFocus();
+    }
     signal chosen(string value)
     signal toggled(string value)
 
-    SharedWidgetBusyButton {
+    // A field-like trigger: caption left, chevron right, as in Omarchy.
+    StyledRect {
         id: trigger
         anchors.fill: parent
-        caption: root.multiple ? (root.selectedIds.length ? root.selectedIds.length + " selected" : root.placeholder) : (root.options.find(o => o.value === root.value)?.label || root.placeholder)
-        disabled: root.disabled
-        label.elide: Text.ElideRight
-        label.width: width - horizontalPadding * 2
-        onClicked: menu.open()
+        implicitWidth: triggerLabel.implicitWidth + chevron.implicitWidth + Tokens.padding.medium * 3
+        implicitHeight: Math.max(triggerLabel.implicitHeight, chevron.implicitHeight) + Tokens.padding.small * 2
+        radius: Tokens.rounding.small
+        color: root.disabled ? Colours.tPalette.m3surfaceContainer : Colours.palette.m3surfaceContainerHigh
+        border.width: activeFocus ? 2 : 1
+        border.color: activeFocus || menu.visible ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
+        activeFocusOnTab: !root.disabled
+        Accessible.role: Accessible.ComboBox
+        Accessible.name: triggerLabel.text
+        Keys.onPressed: event => {
+            if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space, Qt.Key_Down].includes(event.key)) {
+                event.accepted = true;
+                if (!event.isAutoRepeat && !root.disabled)
+                    menu.open();
+            }
+        }
+        StateLayer {
+            color: Colours.palette.m3onSurface
+            disabled: root.disabled
+            onClicked: menu.open()
+        }
+        StyledText {
+            id: triggerLabel
+            anchors.left: parent.left
+            anchors.right: chevron.left
+            anchors.leftMargin: Tokens.padding.medium
+            anchors.rightMargin: Tokens.padding.small
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.multiple ? (root.selectedIds.length ? root.selectedIds.length + " selected" : root.placeholder) : (root.options.find(o => o.value === root.value)?.label || root.placeholder)
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: root.disabled ? Colours.palette.m3outline : Colours.palette.m3onSurface
+        }
+        MaterialIcon {
+            id: chevron
+            anchors.right: parent.right
+            anchors.rightMargin: Tokens.padding.medium
+            anchors.verticalCenter: parent.verticalCenter
+            text: menu.visible ? "expand_less" : "expand_more"
+            color: Colours.palette.m3onSurfaceVariant
+            fontStyle: Tokens.font.icon.medium
+        }
     }
     QQC.Popup {
         id: menu
@@ -84,10 +125,10 @@ Item {
             id: contentColumn
             RowLayout {
                 Layout.fillWidth: true
-                StyledTextField {
+                SharedWidgetTextField {
                     id: search
                     Layout.fillWidth: true
-                    placeholderText: "Search"
+                    hint: "Search"
                     text: root.query
                     onTextEdited: {
                         if (root.searchOwner)
@@ -100,6 +141,12 @@ Item {
                     Keys.onDownPressed: {
                         list.forceActiveFocus();
                         list.currentIndex = 0;
+                    }
+                    // Enter takes the highlighted match, as in Omarchy's search.
+                    onAccepted: {
+                        const row = root.filtered[Math.max(0, Math.min(list.currentIndex, root.filtered.length - 1))];
+                        if (row)
+                            root.select(row.value);
                     }
                 }
                 SharedWidgetSquareActionButton {
@@ -131,20 +178,72 @@ Item {
                 QQC.ScrollBar.vertical: StyledScrollBar {
                     flickable: list
                 }
-                delegate: SharedWidgetBusyButton {
+                // DMS-like rows: name, dim detail line, state on the right.
+                delegate: StyledRect {
+                    id: row
                     required property var modelData
                     required property int index
+                    readonly property bool picked: root.multiple && root.selectedIds.includes(modelData.value)
+                    readonly property string role: Model.folderStateRole(modelData.status || "") !== "muted" ? Model.folderStateRole(modelData.status || "") : Model.deviceStateRole(modelData.status || "")
                     width: ListView.view.width
-                    caption: (root.multiple && root.selectedIds.includes(modelData.value) ? "[x] " : "") + modelData.label + (modelData.status ? " · " + modelData.status : "") + (modelData.detail ? "\n" + modelData.detail : "")
-                    help: modelData.help || modelData.detail || ""
-                    label.wrapMode: Text.Wrap
-                    label.width: width - horizontalPadding * 2
-                    isToggle: true
-                    type: TextButton.Tonal
-                    checked: ListView.isCurrentItem
-                    onClicked: {
-                        list.currentIndex = index;
-                        root.select(modelData.value);
+                    implicitHeight: rowContent.implicitHeight + root.Tokens.padding.small * 2
+                    radius: root.Tokens.rounding.small
+                    color: ListView.isCurrentItem ? Colours.palette.m3secondaryContainer : "transparent"
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.label
+                    StateLayer {
+                        color: Colours.palette.m3onSurface
+                        onClicked: {
+                            list.currentIndex = row.index;
+                            root.select(row.modelData.value);
+                        }
+                    }
+                    SharedWidgetToolTip {
+                        visible: rowHover.hovered && !!(row.modelData.help || row.modelData.detail)
+                        text: row.modelData.help || row.modelData.detail || ""
+                    }
+                    HoverHandler {
+                        id: rowHover
+                    }
+                    RowLayout {
+                        id: rowContent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: root.Tokens.padding.medium
+                        anchors.rightMargin: root.Tokens.padding.medium
+                        spacing: root.Tokens.spacing.small
+                        MaterialIcon {
+                            visible: root.multiple
+                            text: row.picked ? "check_box" : "check_box_outline_blank"
+                            color: row.picked ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            fontStyle: root.Tokens.font.icon.medium
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: row.modelData.label
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                            }
+                            StyledText {
+                                Layout.fillWidth: true
+                                visible: !!row.modelData.detail
+                                text: row.modelData.detail || ""
+                                textFormat: Text.PlainText
+                                elide: Text.ElideMiddle
+                                font: root.Tokens.font.label.medium
+                                color: Colours.palette.m3onSurfaceVariant
+                            }
+                        }
+                        StyledText {
+                            visible: !!row.modelData.status
+                            text: row.modelData.status || ""
+                            font: root.Tokens.font.label.medium
+                            color: Model.statusColour(Colours.palette, row.role)
+                        }
                     }
                 }
                 Keys.onPressed: event => {

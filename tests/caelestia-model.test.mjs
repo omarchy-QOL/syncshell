@@ -31,7 +31,7 @@ test("duplicate labels, mixed filters, path search and priority sorting preserve
 });
 test("stale state never reports current folder or device status", () => {
   assert.ok(folders.every(f => model.folderState(f, false) === "unknown"));
-  assert.equal(model.deviceStatus({ connected: true }, false), "Status unknown");
+  assert.equal(model.deviceStatus({ connected: true }, false), "UNKNOWN");
   assert.equal(model.selectedId([], "gone"), "");
 });
 test("searching a multiselect does not remove hidden selections", () => {
@@ -103,6 +103,11 @@ test("folder presentation preserves state precedence, local-only and remaining b
   assert.match(model.folderMeta(folder({ state: "syncing", needTotalItems: 2, needBytes: 2048 }), true, "local", false), /2 items remaining.*2.*KiB.*Archive/);
   assert.match(model.folderMeta(folder({ state: "idle", globalFiles: 3 }, { devices: [{ id: "local" }] }), true, "local", false), /3 files.*local only/);
   assert.match(model.folderMeta(folder({ state: "idle" }), false, "local", false), /^Last reported:/);
+  // Omarchy: the configured label joins only transient states; counts are compact.
+  const steady = { id: "x", label: "Sync Test", path: "/home/a/Sync-Test", devices: [{ id: "remote" }],
+    status: { state: "idle", globalFiles: 153400, globalBytes: 138 } };
+  assert.equal(model.folderMeta(steady, true, "local", false), "153k files · 138 B");
+  assert.equal(model.folderMeta(steady, true, "local", true), "Scanning local changes · Sync Test");
 });
 test("activity is current and belongs to the displayed folder", () => {
   const activity = { folderId: "one", action: "Uploading", detail: "photo.jpg" };
@@ -185,4 +190,61 @@ test("counts are formatted and pluralized like Omarchy", () => {
   assert.equal(model.plural(1, "shared folder"), "1 shared folder");
   assert.equal(model.plural(2, "shared folder"), "2 shared folders");
   assert.equal(model.statusIconUrl("/opt/p q", "sync", true), "file:///opt/p%20q/assets/mono/status-sync.svg");
+});
+test("status colours keep Omarchy's meanings with Caelestia's palette", () => {
+  const palette = { m3success: "S", m3error: "E", m3onSurfaceVariant: "M" };
+  const colour = state => model.statusColour(palette, model.folderStateRole(state));
+  assert.deepEqual(["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "ERROR", "UNKNOWN"].map(colour),
+    ["S", "S", model.WARNING, model.WARNING, model.WARNING, model.WARNING, "E", "M"]);
+  assert.deepEqual(["CONNECTED", "PAUSED", "DISCONNECTED", "UNKNOWN"].map(s => model.statusColour(palette, model.deviceStateRole(s))),
+    ["S", model.WARNING, "M", "M"]);
+  assert.deepEqual(["removing", "upload", "sync"].map(a => model.statusColour(palette, model.activityRole(a))), ["E", "S", model.INFO]);
+});
+
+
+test("stopped service stays quiet without hiding real failures", () => {
+  const stopped = { core: { protocolReady: true }, canControlService: true,
+    lifecycle: { active: false }, online: false, lastError: "HTTP 502", actionError: "" };
+  assert.equal(model.serviceStopped(stopped), true);
+  assert.equal(model.serviceError(stopped), "");
+  assert.equal(model.connectionMessage(stopped), "Syncing stopped");
+  for (const service of [
+    { ...stopped, lifecycle: { active: true } },
+    { ...stopped, canControlService: false },
+    { ...stopped, core: { protocolReady: false } },
+  ]) {
+    assert.equal(model.serviceStopped(service), false);
+    assert.equal(model.serviceError(service), "HTTP 502");
+  }
+  assert.equal(model.serviceError({ ...stopped, actionError: "permission denied" }), "permission denied");
+  assert.equal(model.connectionMessage({ ...stopped, online: true }), "");
+});
+
+test("drift offers both sides and prefers the running state", () => {
+  let decision = model.driftDecision("enabled", { unitFileState: "disabled", activeState: "active" });
+  assert.equal(decision.first.label, "Enable systemd autostart (preferred)");
+  assert.equal(decision.second.label, "Set Syncthing config to disabled");
+  decision = model.driftDecision("enabled", { unitFileState: "disabled", activeState: "inactive" });
+  assert.equal(decision.first.label, "Set Syncthing config to disabled (preferred)");
+  assert.equal(decision.second.label, "Enable systemd autostart");
+  assert.equal(model.driftDecision("enabled", { unitFileState: "enabled", activeState: "active" }), null);
+  assert.equal(model.driftDecision("enabled", { unitFileState: "masked", activeState: "active" }), null);
+});
+
+test("an empty label comes from the directory name", () => {
+  assert.equal(model.pathLabel("/home/test/docs/"), "docs");
+  assert.equal(model.pathLabel("/"), "/");
+});
+
+test("search needs a substring of a path, not scattered letters", () => {
+  const option = { label: "paused-folder", value: "paused-one", detail: "/home/test/.cache/fx/a/paused-folder" };
+  assert.equal(model.matchesOption(option, "alpha"), false);
+  assert.equal(model.matchesOption(option, "pdfr"), true);
+  assert.equal(model.matchesOption(option, ".cache/fx"), true);
+});
+
+test("folder prompts bold the label without letting it add markup", () => {
+  assert.equal(model.folderPrompt("Unlink", "Docs", "a"), "Unlink folder: <b>Docs</b> (folder ID: a)?");
+  assert.equal(model.folderPrompt("Forget", "x & <i>y</i>", "a<b>"),
+    "Forget folder: <b>x &amp; &lt;i&gt;y&lt;/i&gt;</b> (folder ID: a&lt;b&gt;)?");
 });

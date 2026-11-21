@@ -10,6 +10,7 @@ hosts/caelestia/ui/BodyFormHeader.qml
 hosts/caelestia/ui/BodyFormSideCard.qml
 hosts/caelestia/ui/BodyInvitations.qml
 hosts/caelestia/ui/BodyMore.qml
+hosts/caelestia/ui/BodyTabDevicesAcceptForm.qml
 hosts/caelestia/ui/BodyTabDevicesAddForm.qml
 hosts/caelestia/ui/BodyTabDevicesCard.qml
 hosts/caelestia/ui/BodyTabDevicesFoldersForm.qml
@@ -22,6 +23,7 @@ hosts/caelestia/ui/FooterActions.qml
 hosts/caelestia/ui/FooterShortcutHint.qml
 hosts/caelestia/ui/Header.qml
 hosts/caelestia/ui/SettingsPage.qml
+hosts/caelestia/ui/SharedDialogChoice.qml
 hosts/caelestia/ui/SharedDialogConfirm.qml
 hosts/caelestia/ui/SharedWidgetBusyButton.qml
 hosts/caelestia/ui/SharedWidgetDropdown.qml
@@ -29,6 +31,7 @@ hosts/caelestia/ui/SharedWidgetIdCopyButton.qml
 hosts/caelestia/ui/SharedWidgetInfoPair.qml
 hosts/caelestia/ui/SharedWidgetMonoIcon.qml
 hosts/caelestia/ui/SharedWidgetSquareActionButton.qml
+hosts/caelestia/ui/SharedWidgetTextField.qml
 hosts/caelestia/ui/SharedWidgetToolTip.qml
 hosts/caelestia/ui/SyncshellPanelPopup.qml
 shared/AdapterService.qml
