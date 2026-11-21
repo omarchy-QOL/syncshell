@@ -58,72 +58,81 @@ StyledRect {
                 color: Theme[Model.deviceStateRole(text)]
             }
         }
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: Theme.spacingS
-            spacing: 2
-            visible: !!root.device
-            Repeater {
-                model: [
-                    { icon: "folder", text: root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared" },
-                    { icon: "download", text: root.rate("downloadBps"), icon2: "upload", text2: root.rate("uploadBps") },
-                    { icon: "lan", text: root.device ? root.device.address || "Address unavailable" : "" }
-                ]
-                delegate: RowLayout {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingXS
-                    DIcon {
-                        name: modelData.icon
-                        size: Theme.fontSizeSmall + 2
-                        color: Theme.onSurfaceVariant
-                    }
-                    StyledText {
-                        Layout.fillWidth: !modelData.icon2
-                        text: modelData.text
-                        textFormat: Text.PlainText
-                        color: Theme.onSurfaceVariant
-                        font.pixelSize: Theme.fontSizeSmall
-                        wrapMode: Text.NoWrap
-                        elide: Text.ElideMiddle
-                    }
-                    DIcon {
-                        visible: !!modelData.icon2
-                        Layout.leftMargin: Theme.spacingS
-                        name: modelData.icon2 || ""
-                        size: Theme.fontSizeSmall + 2
-                        color: Theme.onSurfaceVariant
-                    }
-                    StyledText {
-                        visible: !!modelData.icon2
-                        Layout.fillWidth: true
-                        text: modelData.text2 || ""
-                        color: Theme.onSurfaceVariant
-                        font.pixelSize: Theme.fontSizeSmall
-                    }
-                }
-            }
-        }
-        StyledText {
-            Layout.fillWidth: true
-            visible: !root.device
-            text: "Add a remote device to share folders."
-            color: Theme.onSurfaceVariant
-            font.pixelSize: Theme.fontSizeSmall
-        }
         Item {
             Layout.fillHeight: true
         }
-        SharedWidgetBusyButton {
-            Layout.alignment: Qt.AlignRight
-            controlHeight: UiConstants.SMALL_CONTROL_HEIGHT
-            iconName: root.device && root.device.paused ? "play_arrow" : "pause"
-            text: root.device && root.device.paused ? "Resume" : "Pause"
-            busyText: root.device && root.device.paused ? "Resuming" : "Pausing"
-            help: root.device && root.device.paused ? "Resume synchronization with this device" : "Pause synchronization with this device"
-            busy: !!root.device && !!root.controller.service && root.controller.service.busy && ["device.pause", "device.resume"].indexOf(root.controller.service._actionName) >= 0 && root.controller.service._actionTargetId === root.device.id
-            enabled: !!root.device && root.controller.fresh && !root.controller.busy
-            onClicked: root.controller.service.setDevicePaused(root.device.id, !root.device.paused, root.device.name)
+        // The action shares the last details row, as in the folder card and Omarchy.
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.spacingS
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Theme.spacingS
+                    spacing: 2
+                    visible: !!root.device
+                    Repeater {
+                        model: [
+                            { icon: "folder", text: root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared" },
+                            { icon: "download", text: root.rate("downloadBps"), icon2: "upload", text2: root.rate("uploadBps") },
+                            { icon: "lan", text: root.device ? root.device.address || "Address unavailable" : "" }
+                        ]
+                        delegate: RowLayout {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            spacing: Theme.spacingXS
+                            DIcon {
+                                name: modelData.icon
+                                size: Theme.fontSizeSmall + 2
+                                color: Theme.onSurfaceVariant
+                            }
+                            StyledText {
+                                Layout.fillWidth: !modelData.icon2
+                                text: modelData.text
+                                textFormat: Text.PlainText
+                                color: Theme.onSurfaceVariant
+                                font.pixelSize: Theme.fontSizeSmall
+                                wrapMode: Text.NoWrap
+                                elide: Text.ElideMiddle
+                            }
+                            DIcon {
+                                visible: !!modelData.icon2
+                                Layout.leftMargin: Theme.spacingS
+                                name: modelData.icon2 || ""
+                                size: Theme.fontSizeSmall + 2
+                                color: Theme.onSurfaceVariant
+                            }
+                            StyledText {
+                                visible: !!modelData.icon2
+                                Layout.fillWidth: true
+                                text: modelData.text2 || ""
+                                color: Theme.onSurfaceVariant
+                                font.pixelSize: Theme.fontSizeSmall
+                            }
+                        }
+                    }
+                }
+                StyledText {
+                    Layout.fillWidth: true
+                    visible: !root.device
+                    text: "Add a remote device to share folders."
+                    color: Theme.onSurfaceVariant
+                    font.pixelSize: Theme.fontSizeSmall
+                }
+            }
+            SharedWidgetBusyButton {
+                Layout.alignment: Qt.AlignBottom
+                controlHeight: UiConstants.SMALL_CONTROL_HEIGHT
+                iconName: root.device && root.device.paused ? "play_arrow" : "pause"
+                text: root.device && root.device.paused ? "Resume" : "Pause"
+                busyText: root.device && root.device.paused ? "Resuming" : "Pausing"
+                help: root.device && root.device.paused ? "Resume synchronization with this device" : "Pause synchronization with this device"
+                busy: !!root.device && !!root.controller.service && root.controller.service.busy && ["device.pause", "device.resume"].indexOf(root.controller.service._actionName) >= 0 && root.controller.service._actionTargetId === root.device.id
+                enabled: !!root.device && root.controller.fresh && !root.controller.busy
+                onClicked: root.controller.service.setDevicePaused(root.device.id, !root.device.paused, root.device.name)
+            }
         }
     }
 }
