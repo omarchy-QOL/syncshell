@@ -182,7 +182,9 @@ func (s *Session) localIndex(ctx context.Context, event syncthing.Event, now tim
 			continue
 		}
 		if fileType(entry.Type) == "directory" && !entry.Deleted {
-			s.rescanSubdirectory(ctx, data.Folder, name)
+			if !s.readOnly {
+				s.rescanSubdirectory(ctx, data.Folder, name)
+			}
 			continue
 		}
 		action := "syncing"
