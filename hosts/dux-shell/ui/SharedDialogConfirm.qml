@@ -83,8 +83,9 @@ FocusScope {
                 width: (parent.width - parent.spacing) / 2
                 maximumWidth: width
                 text: root.text.confirm
-                backgroundColor: root.text.destructive ? Theme.errorContainer : Theme.primary
-                textColor: root.text.destructive ? Theme.onErrorContainer : Theme.onPrimary
+                // As DConfirmDialogContent: destructive confirms are tonal danger.
+                variant: root.text.destructive ? "tonal" : "filled"
+                danger: root.text.destructive
                 KeyNavigation.tab: cancelButton
                 onActiveFocusChanged: if (activeFocus)
                     root.selectedButton = 0
@@ -95,8 +96,7 @@ FocusScope {
                 width: (parent.width - parent.spacing) / 2
                 maximumWidth: width
                 text: root.text.cancel
-                backgroundColor: Theme.secondaryContainer
-                textColor: Theme.onSecondaryContainer
+                variant: "tonal"
                 KeyNavigation.tab: confirmButton
                 onActiveFocusChanged: if (activeFocus)
                     root.selectedButton = 1

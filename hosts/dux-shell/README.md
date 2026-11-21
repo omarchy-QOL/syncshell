@@ -1,6 +1,6 @@
 # DMS (Dux Shell) host
 
-This is the in-development adapter for DMS 2.0.0, formerly DankMaterialShell
+This is the in-development adapter for DMS 2.1.2 (Dux Shell), formerly DankMaterialShell
 and now Dux Shell. It shares the native Syncshell worker with the other
 adapters and uses DMS plugin lifecycle, `qs.DCommon.Widgets` controls and
 the 2.0 surface roles (`cardSurface`, `chipSurface`). Earlier DMS releases

@@ -62,8 +62,7 @@ FocusScope {
             width: parent.width
             maximumWidth: width
             text: root.decision ? root.decision.first.label : ""
-            backgroundColor: Theme.primary
-            textColor: Theme.onPrimary
+            variant: "filled"
             KeyNavigation.tab: secondButton
             onActiveFocusChanged: if (activeFocus)
                 root.selected = 0
@@ -74,8 +73,7 @@ FocusScope {
             width: parent.width
             maximumWidth: width
             text: root.decision ? root.decision.second.label : ""
-            backgroundColor: Theme.secondaryContainer
-            textColor: Theme.onSecondaryContainer
+            variant: "tonal"
             KeyNavigation.tab: firstButton
             onActiveFocusChanged: if (activeFocus)
                 root.selected = 1

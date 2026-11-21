@@ -22,9 +22,10 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - fit the monochrome icons' view box to the mark so the Omarchy 4.5 bar no
   longer shrinks them below its built-in icons
 - replace the experimental DMS adapter with native folder, device, sharing
-  and invitation workflows, pending desktop acceptance on DMS 2.0.0
-- target DMS 2.0 (Dux Shell) only: `qs.DCommon.Widgets` controls and the 2.0
-  surface roles; DMS 1.6 is no longer supported
+  and invitation workflows, pending desktop acceptance on DMS 2.1.2
+- target DMS 2.1.2 (Dux Shell) or later: `qs.DCommon.Widgets` controls, the
+  2.0 surface roles and the 2.1 button variants, so dialogs follow the theme
+  like the shell's own; DMS 1.6 and 2.0 are no longer supported
 - rename the DMS adapter to `hosts/dux-shell` and `integrations/dux-shell`
   after the shell's rename; the plugin id and `dms` command are unchanged
 - add adapter-owned Modern and DMS-themed Web UI profiles with explicit

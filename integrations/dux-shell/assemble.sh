@@ -62,7 +62,7 @@ const provenance = {
   format: 1,
   repository: "https://github.com/omarchy-QOL/syncshell",
   version: JSON.parse(fs.readFileSync(path.join(output, "plugin.json"))).version,
-  dmsSDK: "2.0.0",
+  dmsSDK: "2.1.2",
   coreToolchain: "go" + fs.readFileSync(path.join(source, "core/go.mod"), "utf8").match(/^go (.+)$/m)[1],
   recipeSha256: recipe.digest("hex"),
   webUi: JSON.parse(fs.readFileSync(path.join(output, "webui/manifest.json")))

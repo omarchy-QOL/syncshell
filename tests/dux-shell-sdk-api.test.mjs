@@ -44,10 +44,18 @@ test("DMS UI uses surface roles instead of the raw palette", () => {
     assert.doesNotMatch(text, rawSurface, name);
 });
 
-test("DMS manifest requires the 2.0 SDK", () => {
+test("DMS dialog buttons use the 2.1 variants, not copied colours", () => {
+  for (const name of ["ui/SharedDialogConfirm.qml", "ui/SharedDialogChoice.qml"]) {
+    const text = sources.find(source => source.name === name).text;
+    assert.doesNotMatch(text, /\b(backgroundColor|textColor):/, name);
+    assert.match(text, /variant: "tonal"/, name);
+  }
+});
+
+test("DMS manifest requires the 2.1.2 SDK", () => {
   const manifest = JSON.parse(readFileSync(join(root,
     "integrations/dux-shell/plugin.json"), "utf8"));
-  assert.equal(manifest.requires_dms, ">=2.0.0");
+  assert.equal(manifest.requires_dms, ">=2.1.2");
 });
 
 test("settings set their required plugin ID", () => {
