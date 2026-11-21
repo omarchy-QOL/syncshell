@@ -55,6 +55,11 @@ ShellRoot {
             root.check(nativeBarPanel.syncthing === root.direct, "native bar lookup must win over the bridge");
             Bridge.clear(root.direct);
             root.check(Bridge.current() === service, "retired service cleared its replacement");
+            // A retired or reloaded service reaches the panel at once, without polling.
+            Bridge.clear(service);
+            root.check(replacementBarPanel.syncthing === null, "panel kept a retired service");
+            Bridge.publish(service);
+            root.check(replacementBarPanel.syncthing === service, "panel did not follow a republished service");
             service.core.terminate();
             console.log("replacement bar tests passed");
             Qt.quit();

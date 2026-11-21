@@ -20,7 +20,9 @@ Panel {
     ipcTarget: moduleName
 
     readonly property var directService: bar && bar.shell && moduleName ? bar.shell.serviceFor(moduleName) : null
+    // Only used when the bar's lookup has nothing; see Bridge.js.
     property var bridgedService: null
+    property var stopBridge: null
     readonly property var syncthing: directService || bridgedService
     readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
     readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
@@ -782,16 +784,13 @@ Panel {
         }
     }
     Component.onCompleted: {
+        stopBridge = Bridge.watch(service => root.bridgedService = service);
         configureService();
         applySavedFolderView();
     }
-
-    Timer {
-        interval: 1000
-        running: !root.directService
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.bridgedService = Bridge.current()
+    Component.onDestruction: {
+        if (stopBridge)
+            stopBridge();
     }
 
     Timer {
