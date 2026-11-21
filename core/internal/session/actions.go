@@ -67,6 +67,8 @@ func (s *Session) Act(ctx context.Context, action string, arguments ActionArgume
 		return s.setWebUITheme(ctx, arguments.Theme)
 	case "webui.apply-profile":
 		return s.applyWebProfile(ctx, arguments)
+	case "webui.refresh-profile":
+		return s.refreshWebProfile(ctx, arguments)
 	case "webui.remove-profile":
 		return s.removeWebProfile(ctx)
 	default:
@@ -75,7 +77,7 @@ func (s *Session) Act(ctx context.Context, action string, arguments ActionArgume
 }
 
 func validateActionArguments(action string, arguments ActionArguments) *ActionResult {
-	if action == "webui.apply-profile" {
+	if action == "webui.apply-profile" || action == "webui.refresh-profile" {
 		base := arguments
 		base.Profile = ""
 		base.Palette = nil

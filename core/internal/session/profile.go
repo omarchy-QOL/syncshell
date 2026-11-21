@@ -30,6 +30,29 @@ func (s *Session) applyWebProfile(ctx context.Context, args ActionArguments) Act
 	return s.setWebUITheme(ctx, name)
 }
 
+// Palette refresh never changes the user's selected profile.
+func (s *Session) refreshWebProfile(ctx context.Context, args ActionArguments) ActionResult {
+	assets, failure := s.profileAssets(ctx)
+	if failure != nil {
+		return *failure
+	}
+	name, err := s.webProfile.Name(args.Profile)
+	if err != nil {
+		return rejected("profile_prepare", err.Error())
+	}
+	current, err := s.client.GUIConfig(ctx)
+	if err != nil {
+		return ActionResult{Error: publicError(err)}
+	}
+	if current.Theme != name {
+		return rejected("profile_not_selected", "The host-themed profile is no longer selected")
+	}
+	if _, err := s.webProfile.Prepare(assets, args.Profile, args.Palette); err != nil {
+		return rejected("profile_prepare", err.Error())
+	}
+	return s.refreshAfterMutation(ctx)
+}
+
 func (s *Session) removeWebProfile(ctx context.Context) ActionResult {
 	assets, failure := s.profileAssets(ctx)
 	if failure != nil {

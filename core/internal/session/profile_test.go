@@ -150,3 +150,21 @@ func TestCleanupNeverDeletesUnmarkedDirectory(t *testing.T) {
 		t.Fatal("unmarked directory was removed")
 	}
 }
+
+func TestPaletteRefreshNeverReclaimsAnotherProfile(t *testing.T) {
+	s, api := profileSession(t)
+	result := s.Act(context.Background(), "webui.apply-profile", ActionArguments{Profile: "modern"})
+	if !result.OK {
+		t.Fatal(result.Error)
+	}
+	api.mu.Lock()
+	api.theme = "another-adapter"
+	api.mu.Unlock()
+	result = s.Act(context.Background(), "webui.refresh-profile", ActionArguments{Profile: "modern"})
+	if result.OK || result.Error.Code != "profile_not_selected" {
+		t.Fatalf("stale palette refresh accepted: %#v", result)
+	}
+	if api.currentTheme() != "another-adapter" {
+		t.Fatal("another adapter's explicit selection was overwritten")
+	}
+}

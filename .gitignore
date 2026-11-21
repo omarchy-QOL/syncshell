@@ -15,8 +15,9 @@
 /dist/noctalia-export/
 ||||||| 6e5bae7
 
-# Assembled local native plugin.
-/dist/caelestia/
+/dist/
+
+__pycache__/
 
 # Local maintainer notes and checklists.
 /hosts/*/NOTES.md
