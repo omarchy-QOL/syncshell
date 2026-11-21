@@ -119,6 +119,9 @@ function folderErrorText(folder) {
 }
 
 function folderMeta(folder, rescanning) {
+    // A row being torn down, for example while the service reloads, has no folder.
+    if (!folder)
+        return "";
     var suffix = folder.configuredLabel && folder.configuredLabel !== folder.label ? " · " + folder.configuredLabel : "";
     if (folder.problem) {
         let firstError = (folder.errorDetails || [])[0];
