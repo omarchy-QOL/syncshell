@@ -12,7 +12,9 @@ RowLayout {
     property int elide: Text.ElideRight
     // Elided text keeps its whole value in a tooltip.
     property bool tooltip: false
-    Layout.fillWidth: true
+    // Lines sharing a row, such as the rates, keep their natural width.
+    property bool fill: true
+    Layout.fillWidth: fill
     spacing: Theme.spacingXS
     DIcon {
         visible: root.iconName !== ""
@@ -21,7 +23,7 @@ RowLayout {
         color: root.color
     }
     StyledText {
-        Layout.fillWidth: true
+        Layout.fillWidth: root.fill
         text: root.text
         textFormat: Text.PlainText
         color: root.color

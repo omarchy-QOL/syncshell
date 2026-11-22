@@ -82,6 +82,8 @@ FocusScope {
                 id: confirmButton
                 width: (parent.width - parent.spacing) / 2
                 maximumWidth: width
+                // A long answer wraps rather than losing its end.
+                wrapText: true
                 text: root.text.confirm
                 // As DConfirmDialogContent: destructive confirms are tonal danger.
                 variant: root.text.destructive ? "tonal" : "filled"
@@ -95,6 +97,8 @@ FocusScope {
                 id: cancelButton
                 width: (parent.width - parent.spacing) / 2
                 maximumWidth: width
+                // A long answer wraps rather than losing its end.
+                wrapText: true
                 text: root.text.cancel
                 variant: "tonal"
                 KeyNavigation.tab: confirmButton

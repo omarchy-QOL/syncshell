@@ -61,6 +61,8 @@ FocusScope {
             id: firstButton
             width: parent.width
             maximumWidth: width
+            // A long answer wraps rather than losing its end.
+            wrapText: true
             text: root.decision ? root.decision.first.label : ""
             variant: "filled"
             KeyNavigation.tab: secondButton
@@ -72,6 +74,8 @@ FocusScope {
             id: secondButton
             width: parent.width
             maximumWidth: width
+            // A long answer wraps rather than losing its end.
+            wrapText: true
             text: root.decision ? root.decision.second.label : ""
             variant: "tonal"
             KeyNavigation.tab: firstButton

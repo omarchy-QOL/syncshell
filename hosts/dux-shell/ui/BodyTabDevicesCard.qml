@@ -40,14 +40,20 @@ SharedWidgetCard {
     RowLayout {
         visible: !!root.device
         Layout.fillWidth: true
-        spacing: Theme.spacingS
+        // Omarchy's rates sit side by side, 10 px apart.
+        spacing: 10
         SharedWidgetDetailLine {
+            fill: false
             iconName: "download"
             text: root.rate("downloadBps")
         }
         SharedWidgetDetailLine {
+            fill: false
             iconName: "upload"
             text: root.rate("uploadBps")
+        }
+        Item {
+            Layout.fillWidth: true
         }
     }
     SharedWidgetDetailLine {
