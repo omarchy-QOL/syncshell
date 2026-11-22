@@ -107,7 +107,10 @@ Before removal, use **Prepare plugin removal** in Syncshell settings and
 confirm restoration of the default Web UI. Cleanup removes only the marked
 `syncshell-dms-modern` and `syncshell-dms-themed` directories from Syncthing's
 GUI asset directory. It leaves configuration, synchronized files and other
-adapters' profiles intact. Remove the plugin through DMS afterward.
+adapters' profiles intact. Then remove the plugin: `dms plugins uninstall
+syncshell` for an install made through DMS, or delete the copied `Syncshell`
+directory for a manual install, which DMS lists as "not in registry" and does
+not uninstall.
 
 DMS has no guaranteed hook for direct directory deletion. If the plugin was
 already removed, select Syncthing's default Web UI first, then remove only
