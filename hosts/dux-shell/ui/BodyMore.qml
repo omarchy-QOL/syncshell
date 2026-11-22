@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
@@ -111,7 +112,8 @@ ColumnLayout {
             SharedWidgetSquareActionButton {
                 iconName: "help"
                 help: "Open Syncthing installation\nand removal documentation"
-                onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
+                // Through DMS, like every other desktop launch of this adapter.
+                onClicked: Quickshell.execDetached(["dms", "open", "https://docs.syncthing.net/intro/getting-started.html"])
             }
         }
         SharedWidgetCaption {
