@@ -45,6 +45,8 @@ SharedWidgetCard {
         SharedWidgetDetailLine {
             text: Model.folderMeta(root.folder, root.controller.fresh, root.controller.service ? root.controller.service.localDeviceId : "", root.controller.rescanning(root.folder))
             color: root.errors ? Theme.error : Theme.onSurfaceVariant
+            // An error shares the line with the hint below, so its whole text is on hover.
+            tooltip: root.errors
         }
         SharedWidgetTooltipButton {
             // Inside a fixed-height line: hiding it moves nothing vertically.
