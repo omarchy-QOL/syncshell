@@ -335,7 +335,7 @@ function confirmWording(action, t) {
             message: "Syncthing will pause synchronization. Its configuration and local files remain." };
     if (action === "folder.resume")
         return { title: folderPrompt("Link", folderName(t), t.id), styled: true,
-            message: "Syncthing will resume synchronization for this folder." };
+            message: "Syncthing will resume synchronization for this folder.", destructive: false };
     if (action === "device.remove")
         return { title: "Remove " + name + " from this device?",
             message: "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged." };
