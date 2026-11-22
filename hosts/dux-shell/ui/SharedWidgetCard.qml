@@ -26,6 +26,20 @@ StyledRect {
     property bool actionEnabled: true
     // The template's height, not its content's.
     readonly property int detailLines: 3
+    // One width for state chip and action on every card: the widest text either
+    // can show ("DISCONNECTED", or a busy caption with its icon).
+    readonly property real sideWidth: Math.max(widestState.advanceWidth, widestAction.advanceWidth + Theme.fontSizeSmall + 4 + Theme.spacingXS) + Theme.spacingM * 2
+    TextMetrics {
+        id: widestState
+        text: "DISCONNECTED"
+        font.pixelSize: Theme.fontSizeSmall
+        font.weight: Font.Bold
+    }
+    TextMetrics {
+        id: widestAction
+        text: "Rescanning"
+        font.pixelSize: Theme.fontSizeSmall
+    }
     signal titleClicked
     signal idCopied
     signal actionClicked
@@ -45,7 +59,7 @@ StyledRect {
             spacing: Theme.spacingXS
             SharedWidgetTooltipButton {
                 id: nameButton
-                Layout.maximumWidth: content.width - copyButton.width - stateLabel.implicitWidth - Theme.spacingXS * 2 - Theme.spacingM
+                Layout.maximumWidth: content.width - copyButton.width - root.sideWidth - Theme.spacingXS * 2 - Theme.spacingM
                 leftAlign: true
                 iconName: root.iconName
                 fontSize: Theme.fontSizeMedium
@@ -65,11 +79,22 @@ StyledRect {
             Item {
                 Layout.fillWidth: true
             }
-            SharedWidgetCaption {
+            // The state reads as a chip the size of the action below it, right
+            // edges flush, so head and action line up on every card.
+            StyledRect {
                 id: stateLabel
-                text: root.stateText
-                color: root.stateColor
-                font.weight: Font.Bold
+                Layout.preferredWidth: root.sideWidth
+                Layout.preferredHeight: UiConstants.SMALL_CONTROL_HEIGHT
+                radius: Theme.fullRadius(width, height)
+                color: Theme.chipSurface
+                StyledText {
+                    anchors.centerIn: parent
+                    text: root.stateText
+                    textFormat: Text.PlainText
+                    color: root.stateColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Font.Bold
+                }
             }
         }
         // Spare tab height stays inside the card, above the details, so both
@@ -93,6 +118,7 @@ StyledRect {
             }
             SharedWidgetTooltipButton {
                 Layout.alignment: Qt.AlignBottom
+                Layout.preferredWidth: root.sideWidth
                 controlHeight: UiConstants.SMALL_CONTROL_HEIGHT
                 iconName: root.actionIcon
                 text: root.actionText

@@ -142,7 +142,9 @@ function deviceOptions(devices, fresh) {
             label: String(device.name || device.id),
             description: String(device.address || device.id),
             status: deviceStatus(device, fresh),
-            statusRole: deviceStateRole(deviceStatus(device, fresh))
+            statusRole: deviceStateRole(deviceStatus(device, fresh)),
+            // Omarchy's hover text for the status tag.
+            help: deviceStateHelp(deviceStatus(device, fresh))
         };
     });
 }
@@ -221,6 +223,9 @@ function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
     if (folder.id === recentlyLinkedId) return "LINKED";
     if (syncing) return "SYNCING";
     return s.state === "idle" ? "SYNCED" : "UNKNOWN";
+}
+function deviceStateHelp(state) {
+    return { PAUSED: "PAUSED · Connections disabled", CONNECTED: "CONNECTED · Available" }[state] || state;
 }
 function stateHelp(state) {
     return state + " · " + ({ UNKNOWN: "Status unavailable", UNLINKED: "Syncing paused",
