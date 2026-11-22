@@ -24,12 +24,10 @@ ColumnLayout {
         enabled: !root.controller.submitting
         onCancelled: root.controller.closeForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         visible: !root.hasShares
         Layout.fillWidth: true
         text: "No folders are currently shared with this device."
-        wrapMode: Text.WordWrap
-        font.pixelSize: Theme.fontSizeSmall
         color: Theme.warning
     }
     StyledText {
@@ -52,10 +50,8 @@ ColumnLayout {
         visible: root.hasShares
         Layout.fillWidth: true
         spacing: Theme.spacingXS
-        StyledText {
+        SharedWidgetCaption {
             text: "Unconfirmed shares"
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
         }
         StyledText {
             visible: unconfirmedPicker.options.length > 0
@@ -87,9 +83,8 @@ ColumnLayout {
             size: Theme.fontSizeSmall + 2
             color: Theme.warning
         }
-        StyledText {
+        SharedWidgetCaption {
             text: "Use"
-            font.pixelSize: Theme.fontSizeSmall
             color: Theme.warning
         }
         DIcon {
@@ -97,12 +92,11 @@ ColumnLayout {
             size: Theme.fontSizeSmall + 2
             color: Theme.warning
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             text: "button (share folder) to restore a folder."
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
-            font.pixelSize: Theme.fontSizeSmall
             color: Theme.warning
         }
     }

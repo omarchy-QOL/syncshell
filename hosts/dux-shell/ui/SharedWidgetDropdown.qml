@@ -131,10 +131,8 @@ Item {
                 anchors.fill: parent
                 anchors.leftMargin: Theme.spacingM
                 anchors.rightMargin: Theme.spacingS
-                StyledText {
+                SharedWidgetCaption {
                     text: root.displayText
-                    textFormat: Text.PlainText
-                    font.pixelSize: Theme.fontSizeSmall
                     color: Theme.onSurface
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
@@ -270,11 +268,9 @@ Item {
                                     elide: Text.ElideMiddle
                                 }
                             }
-                            StyledText {
+                            SharedWidgetCaption {
                                 text: modelData.status || ""
                                 color: Theme[modelData.statusRole || "onSurfaceVariant"]
-                                font.pixelSize: Theme.fontSizeSmall
-                                textFormat: Text.PlainText
                             }
                         }
                         MouseArea {

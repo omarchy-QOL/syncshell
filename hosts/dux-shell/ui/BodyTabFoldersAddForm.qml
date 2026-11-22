@@ -18,10 +18,8 @@ ColumnLayout {
         enabled: !root.controller.submitting
         onCancelled: root.controller.closeForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Local directory"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     RowLayout {
         Layout.fillWidth: true
@@ -44,10 +42,8 @@ ColumnLayout {
             onClicked: root.controller.directoryPickerRequested()
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Label"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     DTextField {
         Layout.fillWidth: true
@@ -60,10 +56,8 @@ ColumnLayout {
         enabled: !root.controller.busy
         onTextEdited: root.controller.setDraft("label", text)
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Folder ID"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     RowLayout {
         Layout.fillWidth: true
@@ -85,12 +79,9 @@ ColumnLayout {
             onClicked: root.controller.suggestFolderId()
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: "Reuse the exact ID to rejoin an existing remote folder. A new ID creates a different folder identity."
-        color: Theme.onSurfaceVariant
-        font.pixelSize: Theme.fontSizeSmall
-        wrapMode: Text.WordWrap
     }
     StyledText {
         text: "Share with devices"
@@ -106,11 +97,9 @@ ColumnLayout {
         enabled: !root.controller.busy
         onToggled: value => root.controller.toggleDraft(value)
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: (root.controller.draft.ids || []).length ? "Selected devices receive a share offer and may need to accept it." : "Local only: not shared with other devices."
-        color: Theme.onSurfaceVariant
-        font.pixelSize: Theme.fontSizeSmall
     }
     SharedWidgetBusyButton {
         Layout.fillWidth: true

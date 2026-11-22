@@ -15,12 +15,10 @@ ColumnLayout {
         enabled: !root.controller.submitting
         onCancelled: root.controller.closeForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         visible: root.controller.shareableDeviceOptions.length === 0
         Layout.fillWidth: true
         text: "No remote devices available. Add a remote device below."
-        wrapMode: Text.WordWrap
-        font.pixelSize: Theme.fontSizeSmall
         color: Theme.warning
     }
     StyledText {

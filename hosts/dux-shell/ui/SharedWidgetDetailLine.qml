@@ -1,0 +1,37 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.Common
+import qs.DCommon.Widgets
+
+// One small line of card details: an optional icon, then text that elides.
+RowLayout {
+    id: root
+    property string iconName: ""
+    property string text: ""
+    property color color: Theme.onSurfaceVariant
+    property int elide: Text.ElideRight
+    // Elided text keeps its whole value in a tooltip.
+    property bool tooltip: false
+    Layout.fillWidth: true
+    spacing: Theme.spacingXS
+    DIcon {
+        visible: root.iconName !== ""
+        name: root.iconName
+        size: Theme.fontSizeSmall + 2
+        color: root.color
+    }
+    StyledText {
+        Layout.fillWidth: true
+        text: root.text
+        textFormat: Text.PlainText
+        color: root.color
+        font.pixelSize: Theme.fontSizeSmall
+        wrapMode: Text.NoWrap
+        elide: root.elide
+        SharedWidgetToolTip {
+            anchors.fill: parent
+            visible: root.tooltip
+            text: root.text
+        }
+    }
+}

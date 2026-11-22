@@ -41,10 +41,8 @@ ColumnLayout {
         enabled: !root.controller.busy
         onSelected: value => root.controller.setDraft("deviceId", value)
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Device ID"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     DTextField {
         id: deviceIdField

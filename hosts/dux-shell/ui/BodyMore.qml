@@ -33,10 +33,8 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
-            StyledText {
+            SharedWidgetCaption {
                 text: "Syncthing status"
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
             }
             StyledText {
                 text: root.statusWord
@@ -45,13 +43,10 @@ ColumnLayout {
                 color: root.statusWord === "errors" ? Theme.error : root.statusWord === "clean" ? Theme.success : Theme.onSurfaceVariant
             }
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             visible: !root.controller.fresh
             text: root.problemFolders.length > 0 ? "Last reported errors; current status is unavailable." : "Current Syncthing status is unavailable."
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
-            wrapMode: Text.Wrap
         }
         Repeater {
             model: root.problemFolders
@@ -67,22 +62,16 @@ ColumnLayout {
                         size: Theme.fontSizeSmall + 2
                         color: Theme.onSurfaceVariant
                     }
-                    StyledText {
+                    SharedWidgetCaption {
                         Layout.fillWidth: true
                         text: "affected: " + (modelData.path || modelData.id)
-                        textFormat: Text.PlainText
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurfaceVariant
                         wrapMode: Text.NoWrap
                         elide: Text.ElideLeft
                     }
                 }
-                StyledText {
+                SharedWidgetCaption {
                     Layout.fillWidth: true
                     text: Model.errorDetails(modelData)
-                    textFormat: Text.PlainText
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
                     color: Theme.error
                 }
             }
@@ -95,10 +84,8 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
-            StyledText {
+            SharedWidgetCaption {
                 text: "Installation"
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
             }
             DIcon {
                 name: "info"
@@ -127,13 +114,11 @@ ColumnLayout {
                 onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
             }
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             visible: !!root.service && !root.installation.available
             text: "Install Syncthing with your distribution's package manager, then refresh."
-            font.pixelSize: Theme.fontSizeSmall
             color: Theme.warning
-            wrapMode: Text.Wrap
         }
         StyledText {
             Layout.fillWidth: true

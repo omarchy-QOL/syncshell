@@ -31,15 +31,12 @@ ColumnLayout {
             }
             RowLayout {
                 Layout.fillWidth: true
-                StyledText {
+                SharedWidgetCaption {
                     text: root.service ? root.service.deviceName(root.service.localDeviceId) : "Starting"
-                    textFormat: Text.PlainText
                     wrapMode: Text.NoWrap
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.fontSizeSmall
-                    color: Theme.onSurfaceVariant
                 }
                 SharedWidgetIdCopyButton {
                     value: root.service ? root.service.localDeviceId : ""
