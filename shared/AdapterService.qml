@@ -56,7 +56,6 @@ QtObject {
     readonly property string lastError: actionError || core.lastError || String(connection.error && connection.error.message || "")
     readonly property string summaryText: summary()
     readonly property string baseUrl: String(webUi.url || "")
-    readonly property string activityText: currentActivity.detail ? String(currentActivity.action || "Syncing") + " " + String(currentActivity.detail) : ""
 
     property string actionError: ""
     property string actionNotice: ""

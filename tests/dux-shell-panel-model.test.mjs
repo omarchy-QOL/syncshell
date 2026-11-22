@@ -245,10 +245,10 @@ test("folder presentation preserves state precedence, local-only and remaining b
 });
 test("activity is current and belongs to the displayed folder", () => {
   const activity = { folderId: "one", action: "Uploading", detail: "photo.jpg" };
-  assert.equal(model.folderActivity({ id: "one" }, true, activity), "Uploading photo.jpg");
-  assert.equal(model.folderActivity({ id: "two" }, true, activity), "");
-  assert.equal(model.folderActivity({ id: "one" }, false, activity), "");
-  assert.equal(model.folderActivity(null, true, activity), "");
+  assert.equal(model.folderActive({ id: "one" }, true, activity), true);
+  assert.equal(model.folderActive({ id: "two" }, true, activity), false);
+  assert.equal(model.folderActive({ id: "one" }, false, activity), false);
+  assert.equal(model.folderActive(null, true, activity), false);
 });
 test("remote share confirmation requires fresh connected unpaused device state", () => {
   for (const remoteState of ["valid", "paused", "unknown", "notSharing"]) {

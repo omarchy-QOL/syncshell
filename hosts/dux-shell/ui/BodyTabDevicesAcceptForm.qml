@@ -57,7 +57,7 @@ ColumnLayout {
             helpText: "Copy device ID"
         }
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTooltipButton {
         Layout.fillWidth: true
         text: "Accept remote device connection"
         busyText: "Accepting..."

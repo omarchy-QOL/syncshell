@@ -78,7 +78,7 @@ ColumnLayout {
         enabled: !root.controller.busy
         onTextEdited: root.controller.setDraft("name", text)
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTooltipButton {
         Layout.fillWidth: true
         text: "Add remote device"
         busyText: "Adding..."

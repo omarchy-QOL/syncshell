@@ -21,11 +21,6 @@ SharedWidgetCard {
     onIdCopied: controller.showNotice("Folder ID copied", 5000)
     stateText: folder ? controller.folderStatus(folder) : ""
     stateColor: Theme[Model.folderStateRole(stateText)]
-    below: BodyTabFoldersCardActivity {
-        Layout.fillWidth: true
-        service: root.controller.service
-        folderId: root.folder ? root.folder.id : ""
-    }
     actionIcon: paused ? "delete" : "refresh"
     actionText: paused ? "Forget" : "Rescan"
     actionBusyText: paused ? "Forgetting" : "Rescanning"
@@ -39,6 +34,11 @@ SharedWidgetCard {
             controller.service.rescanFolder(folder.id);
     }
 
+    BodyTabFoldersCardActivity {
+        Layout.fillWidth: true
+        service: root.controller.service
+        folderId: root.folder ? root.folder.id : ""
+    }
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacingXS

@@ -60,7 +60,6 @@ ShellRoot {
         property var installation: ({executablePath: "/fixture/syncthing"})
         property var truncation: ({folderErrors: true})
         property var currentActivity: ({})
-        property string activityText: ""
         property string localDeviceId: root.localId
         property int folderCount: folders.length
         property int deviceCount: devices.length
@@ -482,7 +481,6 @@ ShellRoot {
             service.lifecycle = {};
             controller.folderId = "a";
             service.currentActivity = {folderId: "a", action: "upload", detail: "nested/file.txt"};
-            service.activityText = "Uploading nested/file.txt";
         },
         () => {
             check(item("activity-a").text.indexOf("File syncing") === 0 && item("activity-a").text.indexOf("nested/file.txt") > 0
@@ -492,7 +490,7 @@ ShellRoot {
             service.connection = {fresh: true};
             service.currentActivity = {folderId: "a", action: "removing", detail: "nested/file.txt"};
             check(item("activity-a").tone === "danger", "removing activity uses destructive semantics");
-            service.activityText = ""; service.currentActivity = {};
+            service.currentActivity = {};
             click("folder-trigger");
         },
         () => { edit("folder-search", "no-such-folder-xyz"); },

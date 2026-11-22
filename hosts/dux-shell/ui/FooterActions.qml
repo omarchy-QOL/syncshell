@@ -62,7 +62,7 @@ ColumnLayout {
         spacing: Theme.spacingS
         // Equal halves: natural widths shift with busy captions and starved
         // the rescan label.
-        SharedWidgetBusyButton {
+        SharedWidgetTooltipButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             text: "Rescan all folders"
@@ -73,7 +73,7 @@ ColumnLayout {
             help: !root.controller.fresh ? "Refresh current status before rescanning" : "Rescan all folders for local changes."
             onClicked: root.controller.service.rescanAllFolders()
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTooltipButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             text: "Refresh Sync.status"

@@ -29,7 +29,6 @@ hosts/dux-shell/ui/Header.qml
 hosts/dux-shell/ui/SettingsMenu.qml
 hosts/dux-shell/ui/SharedDialogChoice.qml
 hosts/dux-shell/ui/SharedDialogConfirm.qml
-hosts/dux-shell/ui/SharedWidgetBusyButton.qml
 hosts/dux-shell/ui/SharedWidgetCaption.qml
 hosts/dux-shell/ui/SharedWidgetCard.qml
 hosts/dux-shell/ui/SharedWidgetDetailLine.qml
@@ -42,7 +41,6 @@ hosts/dux-shell/ui/SharedWidgetPendingRequests.qml
 hosts/dux-shell/ui/SharedWidgetSquareActionButton.qml
 hosts/dux-shell/ui/SharedWidgetToolTip.qml
 hosts/dux-shell/ui/SharedWidgetToolbar.qml
-hosts/dux-shell/ui/SharedWidgetTooltipActionButton.qml
 hosts/dux-shell/ui/SharedWidgetTooltipButton.qml
 hosts/dux-shell/ui/SyncshellPanelPopup.qml
 hosts/dux-shell/ui/UiConstants.js

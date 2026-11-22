@@ -5,8 +5,8 @@ import qs.DCommon.Widgets
 import "UiConstants.js" as UiConstants
 
 // Omarchy's outlined card, one template for folders and devices: the head
-// (icon and name button, ID copy, state), an optional line below it, spare
-// height, then details beside one action. Cards only fill in the content.
+// (icon and name button, ID copy, state), spare height, then three detail
+// rows beside one action. Cards only fill in the content.
 StyledRect {
     id: root
     property string iconName: ""
@@ -17,7 +17,6 @@ StyledRect {
     property string idHelp: ""
     property string stateText: ""
     property color stateColor: Theme.onSurfaceVariant
-    property alias below: belowSlot.data
     default property alias details: detailSlot.data
     property string actionIcon: ""
     property string actionText: ""
@@ -25,7 +24,7 @@ StyledRect {
     property string actionHelp: ""
     property bool actionBusy: false
     property bool actionEnabled: true
-    // The template's height, not its content's: the most detail lines any card has.
+    // The template's height, not its content's.
     readonly property int detailLines: 3
     signal titleClicked
     signal idCopied
@@ -73,19 +72,6 @@ StyledRect {
                 font.weight: Font.Bold
             }
         }
-        // Omarchy keeps the activity line's room even when nothing syncs, so a
-        // sync never resizes the card, and every card has the same height.
-        ColumnLayout {
-            id: belowSlot
-            Layout.fillWidth: true
-            Layout.minimumHeight: lineProbe.implicitHeight
-            spacing: 0
-            StyledText {
-                id: lineProbe
-                visible: false
-                text: " "
-            }
-        }
         // Spare tab height stays inside the card, above the details, so both
         // tabs keep one panel height.
         Item {
@@ -94,8 +80,9 @@ StyledRect {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
-            // Room for the longest card's details (the device card's three lines),
-            // so folder and device cards share one height.
+            // Three detail rows in every card, empty ones as placeholders (the
+            // folder card's first row is its activity line), so all cards share
+            // one height and a sync resizes nothing.
             ColumnLayout {
                 id: detailSlot
                 Layout.fillWidth: true
@@ -104,7 +91,7 @@ StyledRect {
                 Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }
-            SharedWidgetBusyButton {
+            SharedWidgetTooltipButton {
                 Layout.alignment: Qt.AlignBottom
                 controlHeight: UiConstants.SMALL_CONTROL_HEIGHT
                 iconName: root.actionIcon

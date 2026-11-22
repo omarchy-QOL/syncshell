@@ -101,7 +101,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: (root.controller.draft.ids || []).length ? "Selected devices receive a share offer and may need to accept it." : "Local only: not shared with other devices."
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTooltipButton {
         Layout.fillWidth: true
         text: "Add folder"
         busyText: "Adding..."

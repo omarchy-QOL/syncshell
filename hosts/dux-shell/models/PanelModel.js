@@ -244,9 +244,8 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
     return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
-function folderActivity(folder, fresh, activity) {
-    return folder && fresh && activity && activity.folderId === folder.id && activity.detail
-        ? String(activity.action || "Syncing") + " " + activity.detail : "";
+function folderActive(folder, fresh, activity) {
+    return !!(folder && fresh && activity && activity.folderId === folder.id && activity.detail);
 }
 
 function remoteShare(folder, device, fresh) {
