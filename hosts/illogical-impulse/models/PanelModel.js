@@ -253,12 +253,3 @@ function deviceDisplay(device, fresh) {
         : device.connected ? {label: "Connected", role: "success", help: "Available for synchronization"}
         : {label: "Disconnected", role: "muted", help: "Waiting for the remote device to connect"};
 }
-
-function shareDisplay(member, device, fresh) {
-    if (!fresh || !device || !device.connected || device.paused)
-        return {label: "Unconfirmed", role: "muted", help: "Remote acceptance is unconfirmed while the peer is unavailable"};
-    return member.remoteState === "valid" ? {label: "Shared", role: "success", help: "The remote device is sharing this folder back"}
-        : member.remoteState === "paused" ? {label: "Remote folder paused", role: "warning", help: "The remote device has paused this folder"}
-        : member.remoteState === "notSharing" ? {label: "Not sharing back", role: "warning", help: "The remote device has not accepted this folder"}
-        : {label: "Unconfirmed", role: "muted", help: "Remote acceptance is pending or not yet reported"};
-}
