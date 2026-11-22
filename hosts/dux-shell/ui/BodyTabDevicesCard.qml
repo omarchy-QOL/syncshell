@@ -32,13 +32,13 @@ SharedWidgetCard {
     actionEnabled: !!device && controller.fresh && !controller.busy
     onActionClicked: controller.service.setDevicePaused(device.id, !device.paused, device.name)
 
+    // Three lines always: empty ones are placeholders, so nothing moves.
     SharedWidgetDetailLine {
-        visible: !!root.device
-        iconName: "folder"
-        text: root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared"
+        iconName: root.device ? "folder" : ""
+        text: root.device ? root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared" : "Add a remote device to share folders."
     }
     RowLayout {
-        visible: !!root.device
+        opacity: root.device ? 1 : 0
         Layout.fillWidth: true
         // Omarchy's rates sit side by side, 10 px apart.
         spacing: 10
@@ -57,13 +57,9 @@ SharedWidgetCard {
         }
     }
     SharedWidgetDetailLine {
-        visible: !!root.device
+        opacity: root.device ? 1 : 0
         iconName: "lan"
         text: root.device ? root.device.address || "Address unavailable" : ""
         elide: Text.ElideMiddle
-    }
-    SharedWidgetDetailLine {
-        visible: !root.device
-        text: "Add a remote device to share folders."
     }
 }

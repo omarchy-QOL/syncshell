@@ -25,6 +25,8 @@ StyledRect {
     property string actionHelp: ""
     property bool actionBusy: false
     property bool actionEnabled: true
+    // The template's height, not its content's: the most detail lines any card has.
+    readonly property int detailLines: 3
     signal titleClicked
     signal idCopied
     signal actionClicked
@@ -71,11 +73,18 @@ StyledRect {
                 font.weight: Font.Bold
             }
         }
+        // Omarchy keeps the activity line's room even when nothing syncs, so a
+        // sync never resizes the card, and every card has the same height.
         ColumnLayout {
             id: belowSlot
             Layout.fillWidth: true
+            Layout.minimumHeight: lineProbe.implicitHeight
             spacing: 0
-            visible: children.length > 0
+            StyledText {
+                id: lineProbe
+                visible: false
+                text: " "
+            }
         }
         // Spare tab height stays inside the card, above the details, so both
         // tabs keep one panel height.
@@ -85,10 +94,14 @@ StyledRect {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
+            // Room for the longest card's details (the device card's three lines),
+            // so folder and device cards share one height.
             ColumnLayout {
                 id: detailSlot
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.spacingS
+                Layout.minimumHeight: (Theme.fontSizeSmall + UiConstants.DETAIL_LINE_EXTRA) * root.detailLines + spacing * (root.detailLines - 1)
+                Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }
             SharedWidgetBusyButton {

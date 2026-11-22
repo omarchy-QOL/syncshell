@@ -47,6 +47,7 @@ SharedWidgetCard {
             color: root.errors ? Theme.error : Theme.onSurfaceVariant
         }
         SharedWidgetTooltipButton {
+            // Inside a fixed-height line: hiding it moves nothing vertically.
             visible: root.errors
             flat: true
             controlHeight: Theme.fontSizeSmall + 4
@@ -56,8 +57,7 @@ SharedWidgetCard {
         }
     }
     SharedWidgetDetailLine {
-        visible: !!root.folder && !!root.folder.path
-        text: root.folder ? root.folder.path : ""
+        text: root.folder ? root.folder.path || "" : ""
         elide: Text.ElideLeft
         tooltip: true
     }

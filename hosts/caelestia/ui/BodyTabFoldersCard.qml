@@ -72,7 +72,8 @@ StyledRect {
             property int frame: 0
             Layout.fillWidth: true
             Layout.leftMargin: Tokens.padding.small
-            visible: detail !== ""
+            // A placeholder line, as on Omarchy: a sync never resizes the card.
+            opacity: detail !== "" ? 1 : 0
             spacing: 0
             StyledText {
                 text: "File syncing"
@@ -125,7 +126,8 @@ StyledRect {
                 spacing: 2
                 StyledText {
                     Layout.fillWidth: true
-                    visible: !!root.folder
+                    // Empty rows stay as placeholders, so the card never reflows.
+                    opacity: root.folder ? 1 : 0
                     text: Model.folderMeta(root.folder, root.controller.fresh, root.controller.service.localDeviceId, root.controller.rescanning(root.folder))
                     textFormat: Text.PlainText
                     color: Model.hasErrors(root.folder) ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
@@ -134,8 +136,7 @@ StyledRect {
                 }
                 StyledText {
                     Layout.fillWidth: true
-                    visible: !!root.folder?.path
-                    text: root.folder?.path || ""
+                    text: root.folder?.path || " "
                     textFormat: Text.PlainText
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium

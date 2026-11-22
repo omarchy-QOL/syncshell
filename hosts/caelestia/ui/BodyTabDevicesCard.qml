@@ -31,6 +31,7 @@ StyledRect {
         Layout.fillWidth: true
         spacing: Tokens.spacing.extraSmall
         MaterialIcon {
+            visible: parent.icon !== ""
             text: parent.icon
             color: Colours.palette.m3onSurfaceVariant
             fontStyle: Tokens.font.label.medium
@@ -90,13 +91,14 @@ StyledRect {
                 Layout.fillWidth: true
                 Layout.leftMargin: Tokens.padding.small
                 spacing: 2
-                visible: !!root.device
+                // Three lines always: empty ones are placeholders, so nothing moves.
                 InfoRow {
-                    icon: "folder"
-                    text: root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared"
+                    icon: root.device ? "folder" : ""
+                    text: root.device ? root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared" : "Add a remote device to share folders."
                 }
                 RowLayout {
                     Layout.fillWidth: true
+                    opacity: root.device ? 1 : 0
                     InfoRow {
                         Layout.fillWidth: false
                         icon: "download"
@@ -108,16 +110,10 @@ StyledRect {
                     }
                 }
                 InfoRow {
+                    opacity: root.device ? 1 : 0
                     icon: "lan"
-                    text: root.device ? root.device.address || "Address unavailable" : ""
+                    text: root.device ? root.device.address || "Address unavailable" : " "
                 }
-            }
-            StyledText {
-                Layout.fillWidth: true
-                visible: !root.device
-                text: "Add a remote device to share folders."
-                color: Colours.palette.m3onSurfaceVariant
-                font: Tokens.font.label.medium
             }
             SharedWidgetBusyButton {
                 Layout.alignment: Qt.AlignBottom

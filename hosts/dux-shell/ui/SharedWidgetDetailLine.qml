@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
+import "UiConstants.js" as UiConstants
 
 // One small line of card details: an optional icon, then text that elides.
 RowLayout {
@@ -15,6 +16,7 @@ RowLayout {
     // Lines sharing a row, such as the rates, keep their natural width.
     property bool fill: true
     Layout.fillWidth: fill
+    Layout.preferredHeight: Theme.fontSizeSmall + UiConstants.DETAIL_LINE_EXTRA
     spacing: Theme.spacingXS
     DIcon {
         visible: root.iconName !== ""

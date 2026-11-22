@@ -18,7 +18,8 @@ Row {
     readonly property string tone: !fresh ? "muted" : activity.action === "removing" ? "danger"
         : activity.action === "upload" ? "success" : "accent"
     readonly property string text: !detail ? "" : fresh ? "File syncing" + dots + " " + detail : "Last reported: " + detail
-    visible: detail !== ""
+    // A placeholder line, as on Omarchy: a sync never resizes the card.
+    opacity: detail !== "" ? 1 : 0
     spacing: 0
 
     SharedWidgetNativeText {
@@ -50,7 +51,7 @@ Row {
     }
     Timer {
         interval: 500
-        running: root.visible && root.fresh
+        running: root.detail !== "" && root.fresh
         repeat: true
         onTriggered: root.frame = (root.frame + 1) % 4
     }

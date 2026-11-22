@@ -16,7 +16,8 @@ RowLayout {
         && activity.folderId === folderId ? String(activity.detail || "") : ""
     readonly property string text: detail ? "File syncing" + ["", ".", "..", "..."][frame] + " " + detail : ""
     spacing: 0
-    visible: detail !== ""
+    // Hidden by opacity: the card keeps the line's room either way.
+    opacity: detail !== "" ? 1 : 0
 
     StyledText {
         text: "File syncing"

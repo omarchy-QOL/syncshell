@@ -45,7 +45,8 @@ ColumnLayout {
     Loader {
         id: progress
         Layout.fillWidth: true
-        visible: root.status.needTotalItems > 0 && root.status.globalBytes > 0
+        // Placeholder rows keep their room, so a sync never resizes the card.
+        opacity: root.status.needTotalItems > 0 && root.status.globalBytes > 0 ? 1 : 0
         sourceComponent: root.style.progress
         Binding {
             target: progress.item
@@ -130,8 +131,7 @@ ColumnLayout {
     SharedWidgetNativeText {
         style: root.style
         Layout.fillWidth: true
-        text: root.status.error || ""
-        visible: text !== ""
+        text: root.status.error || " "
     }
     Repeater {
         model: root.status.errors || []
