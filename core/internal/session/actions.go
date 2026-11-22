@@ -194,8 +194,13 @@ func (s *Session) dismissPendingFolder(
 	if !exists {
 		return rejected("pending_folder_missing", "pending folder is no longer available")
 	}
-	if _, exists := folder.OfferedBy[deviceID]; !exists {
+	offer, exists := folder.OfferedBy[deviceID]
+	if !exists {
 		return rejected("pending_folder_missing", "pending folder offer is no longer available")
+	}
+	// Rejected stays rejected: the device's next cluster config would offer it again.
+	if err := s.client.IgnoreFolder(ctx, deviceID, folderID, offer.Label, time.Now()); err != nil {
+		return s.afterAmbiguousMutation(ctx, err)
 	}
 	if err := s.client.DismissPendingFolder(ctx, folderID, deviceID); err != nil {
 		return s.afterAmbiguousMutation(ctx, err)

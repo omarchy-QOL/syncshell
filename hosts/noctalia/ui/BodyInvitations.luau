@@ -70,7 +70,7 @@ function BodyInvitations.render(controller)
                     controller:confirm("Dismiss pending request from " .. selected.confirmName .. "?\n\nIt can reappear if the device connects again.",
                         "device.dismiss-pending", { deviceId = selected.id })
                 else
-                    controller:confirm("Reject folder request for " .. selected.confirmName .. "?\n\nThis removes the pending announcement without adding the folder.",
+                    controller:confirm("Reject folder request for " .. selected.confirmName .. "?\n\nThe folder is not added, and this device will not offer it again.",
                         "folder.dismiss-pending", { folderId = selected.folderId, pendingDeviceId = selected.deviceId })
                 end
             end, not busy and (devices or connection.online == true), nil, devices and "Dismiss incoming device request" or "Reject folder request", nil, "error"),

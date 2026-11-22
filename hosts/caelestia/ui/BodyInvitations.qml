@@ -62,7 +62,7 @@ ColumnLayout {
                     root.controller.confirm("folder.dismiss-pending", {
                         folderId: offer.folderId,
                         pendingDeviceId: offer.deviceId
-                    }, "Reject folder request for " + (offer.label || offer.folderId) + " (by " + root.controller.service.deviceName(offer.deviceId) + ")?", "This removes the pending announcement without adding the folder.");
+                    }, "Reject folder request for " + (offer.label || offer.folderId) + " (by " + root.controller.service.deviceName(offer.deviceId) + ")?", "The folder is not added, and this device will not offer it again.");
                 else
                     root.controller.confirm("device.dismiss-pending", {
                         deviceId: offer.id,

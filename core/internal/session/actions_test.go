@@ -42,6 +42,7 @@ type actionAPI struct {
 	rescanFolders     []string
 	rescanFailures    map[string]int
 	folderReads       int
+	ignored           map[string][]syncthing.IgnoredFolder
 }
 
 func TestRecheckFolderErrorsPublishesLatestState(t *testing.T) {
@@ -189,6 +190,10 @@ func TestDismissPendingFolder(t *testing.T) {
 	if !result.OK || len(api.pending) != 0 ||
 		len(coreSession.Current().State.PendingFolders) != 0 {
 		t.Fatalf("dismiss pending folder failed: %#v %#v", result, api.pending)
+	}
+	// Rejected stays rejected: the device ignores the folder from now on.
+	if ignored := api.ignored[remoteID]; len(ignored) != 1 || ignored[0].ID != "offered" || ignored[0].Label != "Offered" {
+		t.Fatalf("rejected folder is not ignored: %#v", api.ignored)
 	}
 	result = coreSession.Act(context.Background(), "folder.dismiss-pending",
 		ActionArguments{FolderID: "offered", PendingDeviceID: remoteID})
@@ -814,6 +819,25 @@ func (a *actionAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 			DeviceID: a.lastDeviceAdd["deviceID"].(string),
 			Name:     fmt.Sprint(a.lastDeviceAdd["name"]),
 		})
+		writer.WriteHeader(http.StatusOK)
+	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
+		request.Method == http.MethodGet:
+		deviceID := strings.TrimPrefix(request.URL.Path, "/rest/config/devices/")
+		a.writeValue(writer, map[string]any{"deviceID": deviceID, "ignoredFolders": a.ignored[deviceID]})
+	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
+		request.Method == http.MethodPatch:
+		deviceID := strings.TrimPrefix(request.URL.Path, "/rest/config/devices/")
+		var patch struct {
+			IgnoredFolders []syncthing.IgnoredFolder `json:"ignoredFolders"`
+		}
+		if json.NewDecoder(request.Body).Decode(&patch) != nil {
+			http.Error(writer, "bad patch", http.StatusBadRequest)
+			return
+		}
+		if a.ignored == nil {
+			a.ignored = map[string][]syncthing.IgnoredFolder{}
+		}
+		a.ignored[deviceID] = patch.IgnoredFolders
 		writer.WriteHeader(http.StatusOK)
 	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
 		request.Method == http.MethodDelete:

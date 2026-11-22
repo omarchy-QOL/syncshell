@@ -349,7 +349,7 @@ function confirmWording(action, t) {
         return { title: "Change Syncthing service?", message: "This changes the authorized systemd user service for this Syncthing instance.",
             confirm: "Yes", destructive: false };
     return { title: "Reject folder request for " + (t.label || t.folderId) + (t.deviceName ? " (by " + t.deviceName + ")" : "") + "?",
-        message: "This removes the pending announcement without adding the folder." };
+        message: "The folder is not added, and this device will not offer it again." };
 }
 
 // A verified stopped unit is a status, not a failed API connection.

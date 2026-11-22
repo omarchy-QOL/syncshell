@@ -324,7 +324,7 @@ test("counts and confirmations match the Omarchy panel", () => {
   assert.deepEqual([remove.confirm, remove.destructive, forget.confirm, forget.destructive], ["Yes", true, "Yes", true]);
   const reject = model.confirmText("folder.dismiss-pending", { folderId: "abc", label: "Docs", deviceId: "PEER", deviceName: "peer" });
   assert.equal(reject.title, "Reject folder request for Docs (by peer)?");
-  assert.equal(reject.message, "This removes the pending announcement without adding the folder.");
+  assert.equal(reject.message, "The folder is not added, and this device will not offer it again.");
   assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).title,
     "Unlink folder: <b>Docs</b> (folder ID: abc)?");
   assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).message,
