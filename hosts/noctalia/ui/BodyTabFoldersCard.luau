@@ -5,6 +5,7 @@ local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local BusyIcon = require("./SharedWidgetBusyIcon.luau")
 local IdCopyButton = require("./SharedWidgetIdCopyButton.luau")
+local SharedWidgetCard = require("./SharedWidgetCard.luau")
 local Card = {}
 
 function Card.render(controller, folder)
@@ -43,27 +44,22 @@ function Card.render(controller, folder)
             controller:save()
         end }, { SharedWidgetControls.hint('(see "More" below)', "error") }))
     end
-    -- Omarchy reserves the activity line so the card keeps its height.
-    local details = { BodyTabFoldersCardActivity.render(controller, not folder.paused and folder.id or nil),
-        -- The whole error on hover, as in Dux, instead of a taller card.
-        ui.row({ gap = 4, align = "center", tooltip = problem and meta or nil }, metaRow) }
-    table.insert(details, ui.label({ text = Model.shortPath(folder.path, 40), color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 }))
-    local children = {
-        ui.row({ gap = 4, align = "center" }, {
-            SharedWidgetControls.chip("open-folder-" .. folder.id, "folder-filled", Model.folderLabel(folder), function()
-                controller:openPath(folder.path)
-            end, type(folder.path) == "string" and folder.path ~= "", "Open " .. (folder.path or "folder")),
-            IdCopyButton.render(controller, folder.id, "copy-folder-" .. folder.id, "Copy folder ID", "Folder ID copied"),
-            ui.spacer({ flexGrow = 1 }),
-            SharedWidgetControls.badge("folder-state-" .. folder.id, state, color),
-        }),
-        ui.row({ gap = 8, align = "end" }, {
-            ui.column({ gap = 2, flexGrow = 1, minWidth = 0, paddingH = 8, paddingV = 4 }, details),
-            action,
-        }),
-    }
-    return SharedWidgetControls.column({ key = "folder-" .. folder.id, gap = 2, radius = 0,
-        border = "outline", borderWidth = 1 }, children)
+    return SharedWidgetCard.render({
+        key = "folder-" .. folder.id,
+        chip = SharedWidgetControls.chip("open-folder-" .. folder.id, "folder-filled", Model.folderLabel(folder), function()
+            controller:openPath(folder.path)
+        end, type(folder.path) == "string" and folder.path ~= "", "Open " .. (folder.path or "folder")),
+        copy = IdCopyButton.render(controller, folder.id, "copy-folder-" .. folder.id, "Copy folder ID", "Folder ID copied"),
+        state = SharedWidgetControls.badge("folder-state-" .. folder.id, state, color),
+        rows = {
+            -- Omarchy reserves the activity line so the card keeps its height.
+            BodyTabFoldersCardActivity.render(controller, not folder.paused and folder.id or nil),
+            -- The whole error on hover, as in Dux, instead of a taller card.
+            ui.row({ gap = 4, align = "center", tooltip = problem and meta or nil }, metaRow),
+            ui.label({ text = Model.shortPath(folder.path, 40), color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 }),
+        },
+        action = action,
+    })
 end
 
 return Card
