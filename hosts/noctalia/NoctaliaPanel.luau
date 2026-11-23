@@ -123,18 +123,20 @@ local function render()
         Confirmation.dim(top_); Confirmation.dim(bottom_)
         panel.render(ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
             top_,
-            ui.column({ key = "panel-dialog", flexGrow = 1, paddingH = 4, justify = "center" }, { SharedDialogChoice.render(controller, drift) }),
+            ui.column({ key = "panel-dialog", paddingH = 4 }, { SharedDialogChoice.render(controller, drift) }),
             bottom_,
         }))
         return
     end
     if v.confirm then
         Confirmation.dim(top_); Confirmation.dim(bottom_)
-        -- Omarchy's scrim cancels; the space around the dialog stands in for it.
-        local function scrim() return ui.box({ flexGrow = 1, fill = "#00000000", onClick = function() controller:cancel() end }) end
+        -- Omarchy's scrim cancels: here the dimmed header and footer do, so the
+        -- panel stays as tall as its content instead of padding the dialog.
+        local cancel = function() controller:cancel() end
+        top_.props.onClick, bottom_.props.onClick = cancel, cancel
         panel.render(ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
             top_,
-            ui.column({ key = "panel-dialog", flexGrow = 1, paddingH = 4 }, { scrim(), Confirmation.render(controller), scrim() }),
+            ui.column({ key = "panel-dialog", paddingH = 4 }, { Confirmation.render(controller) }),
             bottom_,
         }))
         return

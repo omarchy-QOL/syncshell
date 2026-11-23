@@ -674,15 +674,12 @@ scenario("fresh map: list, dialog and cursor rules follow Omarchy", function()
     -- Space around a dialog cancels it, as Omarchy's scrim does.
     h:click("Unlink"); h:advance(301)
     assert(h.host.state.get("view").confirm)
-    local cancelled = false
-    for _, node in h:nodes() do
-        if node.type == "box" and node.props.onClick then
-            -- A box without a fill renders black in the host.
-            assert(node.props.fill == "#00000000", "scrim must be transparent")
-            node.props.onClick(); cancelled = true; break
-        end
-    end
-    assert(cancelled and not h.host.state.get("view").confirm, "scrim did not cancel")
+    -- The dimmed header and footer stand in for Omarchy's scrim: a click there
+    -- cancels, and the panel stays as tall as the dialog needs.
+    local top = h:find("panel-top")
+    assert(top and top.props.onClick, "the dimmed header does not cancel")
+    top.props.onClick()
+    assert(not h.host.state.get("view").confirm, "the dimmed header did not cancel")
 end)
 
 scenario("busy buttons animate as in Omarchy", function()
