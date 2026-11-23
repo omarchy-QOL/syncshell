@@ -66,7 +66,7 @@ function Header.render(controller, compact)
     -- Omarchy keeps warnings, errors and notices directly under the name, above
     -- the counts; folder error details live in More.
     -- A deliberate stop reports no connection problem.
-    local missing = not connection.online and (controller.status.syncthingMissing or (s.installation or {}).available == false)
+    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
     local warning
     if missing then warning = "Syncthing is not installed. Open More for installation help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"

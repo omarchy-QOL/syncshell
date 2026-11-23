@@ -242,3 +242,11 @@ c.view.form = { token = 201, picker = { path = "/", location = "/", after = "", 
 for index = 1, 256 do table.insert(c.view.form.picker.entries, { name = tostring(index), path = "/" .. tostring(index) }) end
 validate(Picker.render(c, c.view.form))
 print("Noctalia maximum native list sizes passed")
+
+-- Installing Syncthing, then refreshing, clears the hint: the core's report wins
+-- over the start-up PATH check once a snapshot arrives.
+equal(Model.syncthingMissing({ syncthingMissing = true }, {}), true, "missing before the first snapshot")
+equal(Model.syncthingMissing({ syncthingMissing = true }, { installation = { available = true } }), false,
+    "installed after a refresh")
+equal(Model.syncthingMissing({}, { installation = { available = false } }), true, "core reports it missing")
+print("Noctalia installation decision checks passed")
