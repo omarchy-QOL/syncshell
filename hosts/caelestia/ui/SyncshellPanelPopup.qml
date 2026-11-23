@@ -253,12 +253,6 @@ FocusScope {
                             opacity: tabPages.folders ? 1 : 0
                             enabled: tabPages.folders
                             spacing: root.gap
-                            StyledText {
-                                Layout.fillWidth: true
-                                visible: tabPages.folders && !!root.controller.folder && !mainSelector.filtered.some(o => o.value === root.controller.view.folderId)
-                                text: "Selected folder is hidden by the filter"
-                                wrapMode: Text.Wrap
-                            }
                             BodyTabFoldersCard {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
