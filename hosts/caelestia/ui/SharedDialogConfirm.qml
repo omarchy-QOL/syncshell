@@ -95,19 +95,18 @@ QQC.Popup {
             SharedWidgetBusyButton {
                 id: confirmButton
                 readonly property bool destructive: root.controller.view.confirmation?.destructive !== false
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
+                // Compact answers sized to their words; only a destructive one is filled red.
+                fitCaption: true
                 caption: root.controller.view.confirmation?.confirm || "Yes"
-                primary: true
+                primary: destructive
                 busy: root.controller.busy
-                inactiveColour: destructive ? Colours.palette.m3error : Colours.palette.m3primary
-                inactiveOnColour: destructive ? Colours.palette.m3onError : Colours.palette.m3onPrimary
+                inactiveColour: destructive ? Colours.palette.m3error : cancel.inactiveColour
+                inactiveOnColour: destructive ? Colours.palette.m3onError : cancel.inactiveOnColour
                 onClicked: root.controller.acceptConfirmation()
             }
             SharedWidgetBusyButton {
                 id: cancel
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
+                fitCaption: true
                 caption: root.controller.view.confirmation?.cancel || "No"
                 disabled: root.controller.busy
                 onClicked: root.controller.cancelConfirmation()
