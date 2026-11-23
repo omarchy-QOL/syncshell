@@ -54,7 +54,8 @@ function Header.render(controller, compact)
                 onChange = function(value)
                     -- Omarchy's switch swallows clicks during folder actions; `p` still works.
                     local busy = controller.status.busyAction
-                    if controller:busy() and string.sub(busy or "", 1, 10) ~= "lifecycle." then
+                    -- A scan the core stopped waiting for still counts, as in Omarchy.
+                    if (controller:busy() or controller:askedScanRunning()) and string.sub(busy or "", 1, 10) ~= "lifecycle." then
                         v.toggleRevision = (v.toggleRevision or 0) + 1; controller:save(); return
                     end
                     controller:send(Model.bool(value) and "lifecycle.start" or "lifecycle.stop", {})
