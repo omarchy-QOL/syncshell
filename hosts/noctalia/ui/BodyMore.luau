@@ -9,13 +9,19 @@ local errorPage = 4
 
 function Details.render(controller)
     local v, s = controller.view, controller.snapshot
-    local children = { ui.button({ key = v.more and "Less" or "More", text = v.more and "Less" or "More", glyph = v.more and "chevron-up" or "chevron-down",
-        variant = "ghost", contentAlign = "start", height = Ui.control, fontSize = Ui.body, glyphSize = Ui.title,
+    -- A row, not a native button: the button's inner padding pushed the arrow
+    -- right of the card edge, while Omarchy's arrow lines up with the card.
+    local children = { ui.row({ key = v.more and "Less" or "More", gap = 8, align = "center", height = Ui.control, radius = 3,
+        fill = v.moreHover and "on_surface/0.08" or "#00000000",
+        onHover = function(hovered) if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end end,
         onClick = function()
             v.more = not v.more
             if v.more then v.scrollRevision, v.scrollPending = (v.scrollRevision or 0) + 1, true end
             controller:save()
-        end }) }
+        end }, {
+        ui.glyph({ name = v.more and "chevron-up" or "chevron-down", size = Ui.title, color = "on_surface" }),
+        ui.label({ text = v.more and "Less" or "More", fontSize = Ui.body, maxLines = 1 }),
+    }) }
     if v.more then
         local connection = s.connection or {}
         local problems = Model.problems(s)
