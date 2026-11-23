@@ -288,8 +288,9 @@ FocusScope {
                     IconTextButton {
                         id: moreToggle
                         type: TextButton.Text
-                        // The chevron lines up with the cards above it.
-                        horizontalPadding: 0
+                        // Word first, chevron after, as in Omarchy's More/Less.
+                        LayoutMirroring.enabled: true
+                        LayoutMirroring.childrenInherit: true
                         icon: root.controller.view.more ? "expand_less" : "expand_more"
                         text: root.controller.view.more ? "Less" : "More"
                         activeFocusOnTab: true

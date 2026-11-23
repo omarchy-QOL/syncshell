@@ -9,9 +9,9 @@ local errorPage = 4
 
 function Details.render(controller)
     local v, s = controller.view, controller.snapshot
-    -- A row, not a native button: the button's inner padding pushed the arrow
-    -- right of the card edge, while Omarchy's arrow lines up with the card.
-    local children = { ui.row({ key = v.more and "Less" or "More", gap = 8, align = "center", height = Ui.control, radius = 3,
+    -- Word first, chevron after, as in Omarchy: the frame on the card's edge,
+    -- the word on the card's text inset.
+    local children = { ui.row({ key = v.more and "Less" or "More", gap = 6, align = "center", height = Ui.control, radius = 3, paddingH = 8,
         fill = v.moreHover and "on_surface/0.08" or "#00000000",
         onHover = function(hovered) if v.moreHover ~= hovered then v.moreHover = hovered; controller:save() end end,
         onClick = function()
@@ -19,8 +19,8 @@ function Details.render(controller)
             if v.more then v.scrollRevision, v.scrollPending = (v.scrollRevision or 0) + 1, true end
             controller:save()
         end }, {
-        ui.glyph({ name = v.more and "chevron-up" or "chevron-down", size = Ui.title, color = "on_surface" }),
         ui.label({ text = v.more and "Less" or "More", fontSize = Ui.body, maxLines = 1 }),
+        ui.glyph({ name = v.more and "chevron-up" or "chevron-down", size = Ui.body, color = "on_surface" }),
     }) }
     if v.more then
         local connection = s.connection or {}

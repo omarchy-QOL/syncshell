@@ -17,9 +17,8 @@ FocusScope {
     property bool flat: false
     property bool checked: false
     property bool leftAlign: false
-    // Left inset of left-aligned content; a borderless disclosure sets 0 so its
-    // icon lines up with the cards above it.
-    property real leftInset: Theme.spacingM
+    // The icon after the text, as in Omarchy's More/Less.
+    property bool iconAfter: false
     property real controlHeight: UiConstants.CONTROL_HEIGHT
     property real fontSize: Theme.fontSizeSmall
     // Omarchy's placeholders look disabled but keep their tooltip.
@@ -66,7 +65,8 @@ FocusScope {
         Row {
             id: row
             anchors.verticalCenter: parent.verticalCenter
-            x: root.leftAlign ? root.leftInset : (parent.width - width) / 2
+            x: root.leftAlign ? Theme.spacingM : (parent.width - width) / 2
+            layoutDirection: root.iconAfter ? Qt.RightToLeft : Qt.LeftToRight
             spacing: root.shownIcon !== "" && root.text !== "" ? Theme.spacingXS : 0
             DIcon {
                 id: icon
