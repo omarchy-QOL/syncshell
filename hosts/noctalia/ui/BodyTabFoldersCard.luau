@@ -12,7 +12,7 @@ function Card.render(controller, folder)
     local online = (controller.snapshot.connection or {}).online == true
     local rescan = controller:rescanState()
     local state = Model.folderState(controller.snapshot, folder, controller.view, rescan)
-        local scanning = Model.folderRescanning(controller.snapshot, folder, rescan)
+    local scanning = Model.folderRescanning(controller.snapshot, folder, rescan)
     local enabled = online and not controller:busy()
     local problem = state == "ERROR"
     local color = state == "UNKNOWN" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.folderStateRole(state)]
@@ -32,7 +32,8 @@ function Card.render(controller, folder)
             variant = "outline", enabled = enabled, tooltip = "Rescan this folder for local changes",
             onClick = function() controller:send("folder.rescan", { folderId = folder.id }) end })
     end
-    local metaRow = { ui.label({ text = Model.folderMeta(controller.snapshot, folder, scanning), fontSize = Ui.caption, maxLines = 1,
+    local meta = Model.folderMeta(controller.snapshot, folder, scanning)
+    local metaRow = { ui.label({ text = meta, fontSize = Ui.caption, maxLines = 1,
         maxWidth = problem and 120 or nil, color = problem and "error" or "on_surface_variant" }) }
     if problem then
         table.insert(metaRow, ui.row({ key = "see-more", onClick = function()
@@ -44,7 +45,8 @@ function Card.render(controller, folder)
     end
     -- Omarchy reserves the activity line so the card keeps its height.
     local details = { BodyTabFoldersCardActivity.render(controller, not folder.paused and folder.id or nil),
-        ui.row({ gap = 4, align = "center" }, metaRow) }
+        -- The whole error on hover, as in Dux, instead of a taller card.
+        ui.row({ gap = 4, align = "center", tooltip = problem and meta or nil }, metaRow) }
     table.insert(details, ui.label({ text = Model.shortPath(folder.path, 40), color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 }))
     local children = {
         ui.row({ gap = 4, align = "center" }, {
