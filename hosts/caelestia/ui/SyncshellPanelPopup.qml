@@ -288,6 +288,8 @@ FocusScope {
                     IconTextButton {
                         id: moreToggle
                         type: TextButton.Text
+                        // The chevron lines up with the cards above it.
+                        horizontalPadding: 0
                         icon: root.controller.view.more ? "expand_less" : "expand_more"
                         text: root.controller.view.more ? "Less" : "More"
                         activeFocusOnTab: true

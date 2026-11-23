@@ -20,6 +20,7 @@ ColumnLayout {
         Layout.fillWidth: true
         flat: true
         leftAlign: true
+        leftInset: 0
         text: root.controller.moreOpen ? "Less" : "More"
         iconName: root.controller.moreOpen ? "expand_less" : "expand_more"
         Accessible.name: root.controller.moreOpen ? "Hide details" : "Show details"
