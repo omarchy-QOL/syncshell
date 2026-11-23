@@ -49,18 +49,12 @@ StyledRect {
             Item {
                 Layout.fillWidth: true
             }
-            StyledText {
+            SharedWidgetStateChip {
                 id: stateText
-                text: root.folder ? root.controller.folderStatus(root.folder) : ""
-                color: Model.statusColour(Colours.palette, Model.folderStateRole(text))
-                font.weight: Font.Bold
-                SharedWidgetToolTip {
-                    visible: stateHover.hovered && !!stateText.text
-                    text: Model.stateHelp(stateText.text)
-                }
-                HoverHandler {
-                    id: stateHover
-                }
+                visible: !!caption
+                caption: root.folder ? root.controller.folderStatus(root.folder) : ""
+                colour: Model.statusColour(Colours.palette, Model.folderStateRole(caption))
+                help: Model.stateHelp(caption)
             }
         }
         // Omarchy's activity line: "File syncing", dots that count to three and

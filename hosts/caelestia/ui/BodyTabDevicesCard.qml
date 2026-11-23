@@ -73,11 +73,10 @@ StyledRect {
             Item {
                 Layout.fillWidth: true
             }
-            StyledText {
+            SharedWidgetStateChip {
                 id: stateText
-                text: Model.deviceStatus(root.device, root.controller.fresh)
-                color: Model.statusColour(Colours.palette, Model.deviceStateRole(text))
-                font.weight: Font.Bold
+                caption: Model.deviceStatus(root.device, root.controller.fresh)
+                colour: Model.statusColour(Colours.palette, Model.deviceStateRole(caption))
             }
         }
         // Spare height from the taller tab stays inside the card.
@@ -119,6 +118,7 @@ StyledRect {
             }
             SharedWidgetBusyButton {
                 Layout.alignment: Qt.AlignBottom
+                fitCaption: true
                 visible: !!root.device
                 readonly property bool paused: !!root.device?.paused
                 icon: paused ? "play_arrow" : "pause"
