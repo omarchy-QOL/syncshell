@@ -26,6 +26,7 @@ hosts/caelestia/ui/SettingsPage.qml
 hosts/caelestia/ui/SharedDialogChoice.qml
 hosts/caelestia/ui/SharedDialogConfirm.qml
 hosts/caelestia/ui/SharedWidgetBusyButton.qml
+hosts/caelestia/ui/SharedWidgetCard.qml
 hosts/caelestia/ui/SharedWidgetDropdown.qml
 hosts/caelestia/ui/SharedWidgetIdCopyButton.qml
 hosts/caelestia/ui/SharedWidgetInfoPair.qml
