@@ -133,6 +133,14 @@ StyledRect {
                     color: Model.hasErrors(root.folder) ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.label.medium
                     elide: Text.ElideRight
+                    // The whole error on hover, as in Dux, instead of a taller card.
+                    SharedWidgetToolTip {
+                        visible: metaHover.hovered && !!text
+                        text: Model.errorDetails(root.folder)
+                    }
+                    HoverHandler {
+                        id: metaHover
+                    }
                 }
                 StyledText {
                     Layout.fillWidth: true
@@ -164,16 +172,6 @@ StyledRect {
                         });
                 }
             }
-        }
-        StyledText {
-            Layout.fillWidth: true
-            Layout.leftMargin: Tokens.padding.small
-            text: Model.errorDetails(root.folder)
-            textFormat: Text.PlainText
-            visible: !!text
-            color: Colours.palette.m3error
-            font: Tokens.font.label.medium
-            wrapMode: Text.Wrap
         }
     }
 }
