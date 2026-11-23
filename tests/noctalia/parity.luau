@@ -427,8 +427,11 @@ scenario("P03 actual bar and panel distinguish scanning, activity and stopped se
     h:snapshot(s); summary()
     assert(string.find(h:text(), "SYNCING", 1, true))
     assert(string.find(tooltip, "Sync in progress...", 1, true) and string.find(icon, "sync.svg", 1, true))
-    assert(h.seconds); h:advance(1000)
-    assert(string.find(h:text(), "File syncing\n.", 1, true))
+    -- Omarchy's 500 ms step: frame ticks move the dots, not the second tick.
+    assert(h.ticks, "a syncing panel asks for frame ticks")
+    local before = h:text()
+    h:advance(500)
+    assert(h:text() ~= before and string.find(h:text(), "File syncing\n", 1, true), "dots did not move after 500 ms")
     s.lifecycle.active, s.lifecycle.canStart, s.lifecycle.targetMatch = false, true, true; h:snapshot(s); summary()
     assert(string.find(icon, "pause.svg", 1, true) and tooltip == "Syncthing: Syncing stopped")
     local serviceToggle

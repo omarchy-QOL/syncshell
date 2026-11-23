@@ -27,7 +27,20 @@ end
 function Controller:needsTicks()
     local connection = self.snapshot.connection or {}
     return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil or self.view.refreshUntil ~= nil
-        or (self.snapshot.activity or {}).current ~= nil
+end
+
+-- Omarchy steps the activity dots every 500 ms; the second tick is too slow,
+-- so frame ticks drive them while a file syncs.
+function Controller:syncing()
+    return (self.snapshot.activity or {}).current ~= nil
+end
+
+function Controller:advanceActivity()
+    if not self:syncing() then return false end
+    local phase = math.floor(self.host.nowMs() / 500) % 4
+    if phase == self.activityPhase then return false end
+    self.activityPhase = phase
+    return true
 end
 
 function Controller:tick()
@@ -44,10 +57,6 @@ function Controller:tick()
             v.refreshSucceeded = false
             self:notice("Syncthing status refreshed", "success")
         end
-    end
-    if (self.snapshot.activity or {}).current then
-        self.activityPhase = ((self.activityPhase or 0) + 1) % 4
-        changed = true
     end
     if changed then self:save() end
 end

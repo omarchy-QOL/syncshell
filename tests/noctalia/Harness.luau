@@ -160,6 +160,8 @@ function Harness:advance(ms)
         assert(self.entry.update, "second ticks require the native update entry")
         self.entry.update()
     end
+    -- The host keeps frame ticks coming while the panel asks for them.
+    if self.ticks and self.entry.onFrameTick then self.entry.onFrameTick() end
 end
 
 function Harness.fixture()
