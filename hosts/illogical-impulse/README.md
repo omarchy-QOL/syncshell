@@ -102,7 +102,10 @@ and `q` close. Directory browsing uses a parented, directory-capable Qt dialog.
 Settings live at `$XDG_CONFIG_HOME/syncshell/illogical-impulse.json` (default
 `~/.config/syncshell/illogical-impulse.json`), outside the payload. They control
 monochrome icons, probe/refresh intervals, and default/Modern/host-themed Web
-UI. Family and bar placement remain authoritative in the shell's own config.
+UI. Optional `configPath`, `lifecycleUnit` and `lifecycleConfig` select another
+Syncthing instance and the user unit that controls it (default
+`syncthing.service`). Family and bar placement remain authoritative in the
+shell's own config.
 Syncshell never writes that file. Invalid adapter settings are reported and
 can be corrected through Settings or the named private file.
 
