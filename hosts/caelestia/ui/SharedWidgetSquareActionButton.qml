@@ -8,12 +8,13 @@ import "."
 IconButton {
     id: root
     property string help: ""
-    // Omarchy tints removal red and linking or accepting green.
+    // Omarchy tints removal red and linking or accepting green: the icon, not
+    // the fill, so Remove and Reject do not shout beside their neighbours.
     property bool danger: false
     property bool success: false
     type: IconButton.Tonal
-    inactiveColour: danger ? Colours.palette.m3errorContainer : success ? Colours.palette.m3successContainer : Colours.palette.m3secondaryContainer
-    inactiveOnColour: danger ? Colours.palette.m3onErrorContainer : success ? Colours.palette.m3onSuccessContainer : Colours.palette.m3onSecondaryContainer
+    inactiveColour: Colours.palette.m3secondaryContainer
+    inactiveOnColour: danger ? Colours.palette.m3error : success ? Colours.palette.m3success : Colours.palette.m3onSecondaryContainer
     enabled: !disabled
     activeFocusOnTab: enabled
     border.width: activeFocus ? 2 : 0
