@@ -43,7 +43,7 @@ cp -- "$root/hosts/noctalia/README.md" "$staging/README.md"
     sys_directory=$(go list -m -f '{{.Dir}}' golang.org/x/sys)
     cp -- "$sys_directory/LICENSE" "$staging/notices/LICENSE.x-sys"
 )
-printf 'linux/amd64\nnoctalia 8240b170dbbbf47b231170a795b24ae9ac7923f6\nplugin-api 31\n' \
+printf 'linux/amd64\nnoctalia a5444b9a2c2bc7c1aed5c59298a268e45de14055\nplugin-api 56\n' \
     > "$staging/.syncshell-noctalia-package"
 python3 "$root/tests/noctalia/package.py" "$staging"
 (

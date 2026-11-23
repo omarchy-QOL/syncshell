@@ -23,7 +23,7 @@ function Card.render(spec)
     if spec.copy then table.insert(head, spec.copy) end
     table.insert(head, ui.spacer({ flexGrow = 1 }))
     table.insert(head, spec.state)
-    return ui.column({ key = spec.key, gap = 2, radius = 0, border = "outline", borderWidth = 1 }, {
+    return ui.column({ key = spec.key, gap = 2, radius = 0, border = "outline_variant", borderWidth = 1 }, {
         ui.row({ gap = 4, align = "center" }, head),
         ui.row({ gap = 8, align = "end" }, {
             ui.column({ gap = 2, flexGrow = 1, minWidth = 0, paddingH = 8, paddingV = 4 }, body),

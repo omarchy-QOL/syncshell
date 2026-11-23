@@ -89,7 +89,7 @@ function Options.render(controller)
         v.optionsCursor = step(cursor, move); controller:save()
         return true
     end
-    return ui.column({ key = "view-options", gap = 6, padding = 6, radius = 4, border = "outline", borderWidth = 1 }, children)
+    return ui.column({ key = "view-options", gap = 6, padding = 6, radius = 4, border = "outline_variant", borderWidth = 1 }, children)
 end
 
 return Options

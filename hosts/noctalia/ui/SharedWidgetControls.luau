@@ -38,7 +38,7 @@ end
 
 -- The host's separator fades at both ends; Omarchy's is a solid line.
 function SharedWidgetControls.separator()
-    return ui.row({ height = 1, fill = "outline" }, {})
+    return ui.row({ height = 1, fill = "outline_variant" }, {})
 end
 
 function SharedWidgetControls.button(text, callback, enabled, variant, key, tooltip)
@@ -60,12 +60,12 @@ function SharedWidgetControls.selectTrigger(key, text, callback, enabled, muted,
     if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 })) end
     -- Omarchy dims the chevron of a selector with nothing else to choose.
     table.insert(cells, ui.glyph({ name = "chevron-down", size = Ui.bodySmall, color = inert and "on_surface/0.32" or "on_surface/0.8" }))
-    return ui.row({ key = key, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 4, border = "outline",
+    return ui.row({ key = key, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 4, border = "outline_variant",
         borderWidth = 1, fill = "on_surface/0.05", flexGrow = 1, minWidth = 0, tooltip = help, onClick = enabled ~= false and callback or nil, opacity = enabled ~= false and 1 or 0.5 }, cells)
 end
 
 function SharedWidgetControls.chip(key, glyph, text, callback, enabled, help)
-    return ui.row({ key = key, gap = 6, align = "center", height = Ui.cardControl, paddingH = 6, radius = 0, border = "outline", borderWidth = 1,
+    return ui.row({ key = key, gap = 6, align = "center", height = Ui.cardControl, paddingH = 6, radius = 0, border = "outline_variant", borderWidth = 1,
         minWidth = 0, tooltip = help, onClick = enabled ~= false and callback or nil }, {
         ui.glyph({ name = glyph, size = Ui.body, color = "on_surface" }),
         -- Leaves room for the copy button and state badge beside a long name.
@@ -81,14 +81,14 @@ function SharedWidgetControls.tinted(key, text, glyph, color, callback, enabled,
     if type(glyph) == "table" then table.insert(children, glyph)
     elseif glyph then table.insert(children, ui.glyph({ name = glyph, size = 12, color = color })) end
     table.insert(children, ui.label({ text = text, color = color, fontSize = Ui.body, maxLines = 1 }))
-    return ui.row({ key = key, gap = 4, align = "center", height = height or Ui.cardControl, paddingH = glyph and 12 or 6, radius = 6, border = "outline", borderWidth = 1,
+    return ui.row({ key = key, gap = 4, align = "center", height = height or Ui.cardControl, paddingH = glyph and 12 or 6, radius = 6, border = "outline_variant", borderWidth = 1,
         tooltip = help, opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil }, children)
 end
 
 -- The state reads as a chip of the same size, radius and type as the card's
 -- action button beside it, as in Dux.
 function SharedWidgetControls.badge(key, text, color)
-    return ui.row({ key = key, align = "center", height = Ui.cardControl, paddingH = 12, radius = 6, border = "outline", borderWidth = 1 }, {
+    return ui.row({ key = key, align = "center", height = Ui.cardControl, paddingH = 12, radius = 6, border = "outline_variant", borderWidth = 1 }, {
         ui.label({ text = text, color = color, fontSize = Ui.body, fontWeight = "bold", maxLines = 1 }),
     })
 end

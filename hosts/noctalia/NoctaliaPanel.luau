@@ -65,7 +65,7 @@ local function render()
     else
         local function tab(key, text, section)
             -- Omarchy marks the open tab with a quiet fill; the host's selected button is loud.
-            return ui.row({ key = key, height = Ui.control, paddingH = 10, align = "center", radius = 3, border = "outline", borderWidth = 1,
+            return ui.row({ key = key, height = Ui.control, paddingH = 10, align = "center", radius = 3, border = "outline_variant", borderWidth = 1,
                 fill = v.section == section and "on_surface/0.18" or "#00000000",
                 onClick = function()
                     -- Omarchy closes open lists with the tab.

@@ -6,9 +6,10 @@ compositor focus and two-peer synchronization still require acceptance on a
 Noctalia system.
 
 Targets Linux x86_64 and Noctalia source revision
-`8240b170dbbbf47b231170a795b24ae9ac7923f6` (`VERSION` 5.2.1), plugin API 31.
-The pin does not identify a released version providing API 31. Other releases
-and architectures are not advertised as tested. Opening directories and help
+`a5444b9a2c2bc7c1aed5c59298a268e45de14055` (release v5.6.0), plugin API 56.
+Its panel follows its page (`height = "content"`, plugin API 42 or later), so
+menus and forms stay short. Other releases and architectures are not
+advertised as tested. Opening directories and help
 links needs `xdg-utils`. Install and configure Syncthing separately.
 
 ## Build and install

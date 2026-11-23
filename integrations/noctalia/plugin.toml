@@ -1,7 +1,7 @@
 id = "syncshell/syncshell"
 name = "Syncshell"
 version = "0.2.2"
-plugin_api = 31
+plugin_api = 56
 author = "syncshell"
 license = "MIT"
 icon = "refresh"
@@ -118,7 +118,9 @@ entry = "hosts/noctalia/NoctaliaBarEntry.luau"
 id = "panel"
 entry = "hosts/noctalia/NoctaliaPanel.luau"
 width = 400
-height = 580
+# The panel follows its page, as Omarchy's does: menus and forms stay short.
+height = "content"
+max_height = 580
 placement = "attached"
 open_near_click = true
 keyboard_focus = "exclusive"
