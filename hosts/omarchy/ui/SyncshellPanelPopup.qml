@@ -399,8 +399,9 @@ KeyboardPanel {
                 id: moreButton
                 visible: !root.controller.settingsMenuOpen
                 width: parent.width
-                text: root.controller.moreOpen ? "Less" : "More"
-                iconText: root.controller.moreOpen ? "\uf077" : "\uf078"
+                // Word first, chevron after, as in "show more" buttons: the frame
+                // stays on the card's edge and the word on the card's text inset.
+                text: root.controller.moreOpen ? "Less  \uf077" : "More  \uf078"
                 leftAlign: true
                 hasCursor: root.cursorActive && root.cursorAction === moreButton
                 foreground: root.controller.foreground
