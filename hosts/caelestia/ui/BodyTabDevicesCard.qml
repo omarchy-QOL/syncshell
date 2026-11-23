@@ -99,6 +99,8 @@ StyledRect {
                 RowLayout {
                     Layout.fillWidth: true
                     opacity: root.device ? 1 : 0
+                    // Omarchy's rates sit side by side, 10 px apart.
+                    spacing: 10
                     InfoRow {
                         Layout.fillWidth: false
                         icon: "download"
