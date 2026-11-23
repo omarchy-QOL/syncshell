@@ -21,14 +21,14 @@ function Devices.render(controller)
     local toolbar = {}
     if #devices > 0 then
         table.insert(toolbar, Dropdown.render(controller, view, "device", "Device", rows, view.deviceId,
-            function(id) view.deviceId = id end, { detached = true, placeholder = "To search press '/'" }))
+            function(id) view.deviceId = id end, { detached = true }))
     else
         table.insert(toolbar, ui.label({ text = connection.online and "No remote devices configured."
             or "Device status is unavailable.", color = "on_surface_variant", fontSize = Ui.bodySmall, flexGrow = 1 }))
     end
     table.insert(toolbar, ActionButton.render("Add device", "plus", function()
         controller:openForm("addDevice")
-    end, online and not busy))
+    end, online and not busy, nil, "Add device"))
     -- Omarchy keeps the remove button, disabled, with nothing to remove.
     if #devices > 0 then
         table.insert(toolbar, ActionButton.render("Shared folders", "folder-filled", function()
