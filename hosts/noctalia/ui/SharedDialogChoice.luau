@@ -9,7 +9,7 @@ function Choice.render(controller, decision)
             onClick = function() controller:chooseDrift(item) end })
     end
     return ui.column({ key = "service-state-choice", gap = 8, padding = 12, radius = 4, border = "outline_variant", borderWidth = 1 }, {
-        ui.label({ text = decision.message, fontSize = Ui.body, maxLines = 0 }),
+        ui.label({ text = decision.message, fontSize = Ui.body, maxLines = 0, maxWidth = Ui.dialogText }),
         option("drift-first", decision.first),
         option("drift-second", decision.second),
     })
