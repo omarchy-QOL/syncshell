@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "33f31a08caddd41422a2d97670adeeb52b4f1e7c",
+  "sourceRevision": "21733c3ca7f4edc20faafedea844dc96002c6f7f",
   "shapesRevision": "e31ec4cb4ebf6a46b267f5c42eabf6874916fa16",
-  "sourceQuickshellRevision": "41651d7dcd62a9400eb6f4f8a8580efe00901efb",
+  "sourceQuickshellRevision": "4f508be500dea6e5732cc3d50382a0048b17e7b1",
   "validationRuntime": {
-    "quickshell": "0.3.1",
-    "qt": "6.11.2",
-    "hyprland": "0.56.2 (native integration pending)"
+    "quickshell": "0.3.2",
+    "qt": "6.12.0",
+    "hyprland": "0.57.2 (native integration pending)"
   },
   "hooks": [
     {
