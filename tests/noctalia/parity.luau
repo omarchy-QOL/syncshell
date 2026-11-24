@@ -1098,4 +1098,22 @@ scenario("only opening More scrolls the page to the bottom", function()
     assert(revision() == nil, "a new page would jump to its end")
 end)
 
+scenario("the switch ignores clicks while a rescan the core stopped waiting for still runs", function()
+    local s = Harness.fixture()
+    s.lifecycle = { active = true, canControl = true, canStart = true, targetMatch = true }
+    s.folders = { { id = "one", path = "/one", devices = {}, status = { state = "scanning" } } }
+    local h = start(s)
+    h.host.state.set("status", { generation = "test-generation", ready = true,
+        rescan = { action = "folder.rescan", folderId = "one", running = { "one" }, notice = "" } })
+    h:advance(10)
+    local toggle
+    for _, node in h:nodes() do if node.type == "toggle" then toggle = node end end
+    assert(toggle, "no service switch")
+    local before = h.host.state.get("intent")
+    toggle.props.onChange(false)
+    local after = h.host.state.get("intent")
+    assert(after == before or (after and after.request and after.request.action ~= "lifecycle.stop"),
+        "the switch stopped the service during a running rescan")
+end)
+
 assert(failures == 0, tostring(failures) .. " parity regressions failed")
