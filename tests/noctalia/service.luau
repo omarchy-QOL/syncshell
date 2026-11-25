@@ -158,6 +158,11 @@ watches.intent({ id = "cleanup-1", generation = values.status.generation, view =
     request = { v = 2, type = "action", id = "cleanup-1", action = "webui.remove-profile", args = {} } })
 assert(values.status.busy == "cleanup-1", "cleanup did not start")
 receive({ v = 2, type = "result", id = "cleanup-1", ok = true })
+-- The palette check runs before the snapshot shows the default theme.
+for key in writes do writes[key] = nil end
+now += 6000
+service.update()
+assert(not appliedProfile(), "the palette check put the removed profile back")
 receive({ v = 2, type = "snapshot", revision = 2, state = { webUi = { theme = "default" } } })
 for key in writes do writes[key] = nil end
 service.update()
