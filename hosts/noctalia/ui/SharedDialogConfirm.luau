@@ -32,13 +32,15 @@ function Confirm.render(controller)
             border = border, fill = fill, opacity = enabled and 1 or 0.5, onClick = enabled and callback or nil },
             { ui.label({ text = text, color = color, fontSize = Ui.caption, maxLines = 1 }) })
     end
-    return ui.column({ key = "confirmation", gap = 12, padding = 12, radius = 4, border = "primary", borderWidth = 1 }, {
+    -- Fitted to its widest part, the text or the answers, so the space after
+    -- the content matches the padding before it; long text wraps at dialogText.
+    return ui.row({ key = "confirmation-fit" }, { ui.column({ key = "confirmation", gap = 12, padding = 12, radius = 4, border = "primary", borderWidth = 1 }, {
         ui.label({ text = confirm.message, fontSize = Ui.body, maxLines = 0, maxWidth = Ui.dialogText }),
         ui.row({ gap = 8 }, {
             answer("confirmation-accept", create and "Create and add" or "Yes", confirm.choice == "accept", function() controller:acceptConfirmation() end, destructive),
             answer("confirmation-cancel", create and "Cancel" or "No", confirm.choice ~= "accept", function() controller:cancel() end),
         }),
-    })
+    }) })
 end
 
 Confirm.label = Actions.label
