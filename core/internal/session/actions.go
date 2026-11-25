@@ -498,22 +498,44 @@ func (s *Session) setWebUITheme(ctx context.Context, theme string) ActionResult 
 	if theme == "" || len(theme) > 64 || !safeName.MatchString(theme) {
 		return rejected("theme_invalid", "Web UI theme name is invalid")
 	}
-	setErr := s.client.SetGUITheme(ctx, theme)
-	if setErr != nil && !ambiguousMutation(setErr) {
-		return ActionResult{Error: publicError(setErr)}
+	if gui, err := s.client.GUIConfig(ctx); err == nil && gui.Theme == theme {
+		return s.refreshAfterMutation(ctx)
 	}
-	for attempt := 0; attempt < 6; attempt++ {
-		gui, err := s.client.GUIConfig(ctx)
-		if err == nil && gui.Theme == theme {
-			return s.refreshAfterMutation(ctx)
+	// A GUI change restarts Syncthing's GUI listener, which can drop the reply:
+	// a dropped reply is unknown, and the theme read once the API answers again
+	// decides. A change that did not land is sent once more.
+	for attempt := 0; attempt < 2; attempt++ {
+		setErr := s.client.SetGUITheme(ctx, theme)
+		if setErr != nil && !ambiguousMutation(setErr) {
+			return ActionResult{Error: publicError(setErr)}
 		}
-		select {
-		case <-ctx.Done():
-			return rejected("canceled", "theme verification was canceled")
-		case <-time.After(time.Duration(attempt+1) * 100 * time.Millisecond):
+		gui, err := s.guiAfterRestart(ctx)
+		if err != nil {
+			return s.afterAmbiguousMutation(ctx, err)
+		}
+		if gui.Theme == theme {
+			return s.refreshAfterMutation(ctx)
 		}
 	}
 	return rejected("theme_unverified", "Syncthing did not retain the requested Web UI theme")
+}
+
+// guiAfterRestart reads the GUI config once Syncthing answers again. Being
+// unreachable for longer than a probe interval is the session's own meaning of
+// offline, so the outcome stays unknown then.
+func (s *Session) guiAfterRestart(ctx context.Context) (syncthing.GUIConfig, error) {
+	offline := time.Now().Add(s.ProbeInterval())
+	for {
+		gui, err := s.client.GUIConfig(ctx)
+		if err == nil || !ambiguousMutation(err) || time.Now().After(offline) {
+			return gui, err
+		}
+		select {
+		case <-ctx.Done():
+			return gui, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 }
 
 func (s *Session) verifiedFolder(

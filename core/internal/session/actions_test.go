@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
 )
@@ -37,6 +38,8 @@ type actionAPI struct {
 	folderPatchStatus map[string]int
 	dropFolderPatch   map[string]bool
 	dropThemeResponse bool
+	guiDownReads      int
+	ignoreThemePatch  int
 	rescanStarted     chan struct{}
 	rescanRelease     chan struct{}
 	rescanFolders     []string
@@ -957,11 +960,23 @@ func (a *actionAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 	case request.URL.Path == "/rest/system/discovery":
 		a.writeValue(writer, syncthing.DiscoveryCache{})
 	case request.URL.Path == "/rest/config/gui" && request.Method == http.MethodGet:
+		if a.guiDownReads > 0 {
+			a.guiDownReads--
+			connection, _, err := writer.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = connection.Close()
+			}
+			return
+		}
 		a.writeValue(writer, syncthing.GUIConfig{Theme: a.theme})
 	case request.URL.Path == "/rest/config/gui" && request.Method == http.MethodPatch:
 		var patch map[string]string
 		_ = json.NewDecoder(request.Body).Decode(&patch)
-		a.theme = patch["theme"]
+		if a.ignoreThemePatch > 0 {
+			a.ignoreThemePatch--
+		} else {
+			a.theme = patch["theme"]
+		}
 		if a.dropThemeResponse {
 			a.dropThemeResponse = false
 			connection, _, err := writer.(http.Hijacker).Hijack()
@@ -1112,4 +1127,51 @@ func (a *actionAPI) write(writer http.ResponseWriter, value string) {
 func (a *actionAPI) writeValue(writer http.ResponseWriter, value any) {
 	writer.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(writer).Encode(value)
+}
+
+func TestThemeChangeIsDecidedByTheThemeReadAfterTheRestart(t *testing.T) {
+	api := &actionAPI{folders: map[string]syncthing.Folder{},
+		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+		pending: syncthing.PendingFolders{}, theme: "default"}
+	coreSession := newActionSession(t, api)
+	if _, err := coreSession.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	act := func(theme string) ActionResult {
+		return coreSession.Act(context.Background(), "webui.set-theme", ActionArguments{Theme: theme})
+	}
+	// The reply drops and the GUI stays away for a while; the read once it is back decides.
+	api.mu.Lock()
+	api.dropThemeResponse, api.guiDownReads = true, 4
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); !result.OK || api.currentTheme() != "syncthing-omarchy" {
+		t.Fatalf("a held change behind a slow restart was not confirmed: %#v", result)
+	}
+	// A change that did not land is sent once more.
+	api.mu.Lock()
+	api.ignoreThemePatch = 1
+	api.mu.Unlock()
+	if result := act("default"); !result.OK || api.currentTheme() != "default" {
+		t.Fatalf("a lost change was not sent again: %#v", result)
+	}
+	// Twice not landing is a real failure.
+	api.mu.Lock()
+	api.ignoreThemePatch = 2
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); result.OK || result.Error == nil || result.Error.Code != "theme_unverified" {
+		t.Fatalf("an unretained theme was reported as set: %#v", result)
+	}
+	api.mu.Lock()
+	api.ignoreThemePatch = 0
+	api.mu.Unlock()
+	// Away past the probe interval is offline: the outcome stays unknown, not a success.
+	coreSession.configMu.Lock()
+	coreSession.probeInterval = time.Second
+	coreSession.configMu.Unlock()
+	api.mu.Lock()
+	api.dropThemeResponse, api.guiDownReads = true, 1000
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); result.OK || result.Error == nil {
+		t.Fatalf("an unreachable Syncthing was reported as switched: %#v", result)
+	}
 }
