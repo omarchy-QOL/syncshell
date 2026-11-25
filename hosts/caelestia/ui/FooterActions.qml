@@ -10,7 +10,7 @@ ColumnLayout {
     readonly property Item settingsTrigger: settingsButton
     signal settingsRequested(Item trigger)
     RowLayout {
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             caption: "Web UI"
             icon: "open_in_new"
             help: "Open the Syncthing Web UI"
@@ -20,7 +20,7 @@ ColumnLayout {
         // Omarchy's placeholders: visible, inactive, with a tooltip.
         Repeater {
             model: ["TUI", "GUI"]
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 required property string modelData
                 caption: modelData
                 help: "To be added soon."
@@ -33,7 +33,7 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             Layout.fillWidth: true
             caption: "Rescan all folders"
             icon: "refresh"
@@ -43,7 +43,7 @@ ColumnLayout {
             disabled: !root.controller.fresh || root.controller.busy || !root.controller.service.folders.some(f => !f.paused)
             onClicked: root.controller.service.rescanAllFolders()
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             Layout.fillWidth: true
             caption: "Refresh Sync.status"
             icon: "monitor_heart"
@@ -54,7 +54,7 @@ ColumnLayout {
             // Omarchy rechecks folder errors instead of a plain refresh when any exist.
             onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             id: settingsButton
             icon: "settings"
             help: "Syncshell settings"

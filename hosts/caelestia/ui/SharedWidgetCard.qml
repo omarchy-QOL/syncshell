@@ -40,7 +40,7 @@ StyledRect {
         RowLayout {
             Layout.fillWidth: true
             spacing: Tokens.spacing.extraSmall
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 id: nameButton
                 maxCaptionWidth: content.width - copyButton.width - stateChip.implicitWidth - iconLabel.implicitWidth - spacing - horizontalPadding * 2 - Tokens.spacing.medium * 2
                 icon: root.icon

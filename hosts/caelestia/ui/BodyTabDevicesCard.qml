@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.components.controls
 import qs.services
 import "."
@@ -30,28 +28,8 @@ SharedWidgetCard {
     stateColour: Model.statusColour(Colours.palette, Model.deviceStateRole(stateCaption))
     onTitleClicked: controller.service.openWebUi()
     onIdCopied: controller.showNotice("Remote device ID copied", 5000)
-    component InfoRow: RowLayout {
-        property string icon: ""
-        property string text: ""
-        Layout.fillWidth: true
-        spacing: Tokens.spacing.extraSmall
-        MaterialIcon {
-            visible: parent.icon !== ""
-            text: parent.icon
-            color: Colours.palette.m3onSurfaceVariant
-            fontStyle: Tokens.font.label.medium
-        }
-        StyledText {
-            Layout.fillWidth: true
-            text: parent.text
-            textFormat: Text.PlainText
-            color: Colours.palette.m3onSurfaceVariant
-            font: Tokens.font.label.medium
-            elide: Text.ElideMiddle
-        }
-    }
     // Three lines always: empty ones are placeholders, so nothing moves.
-    InfoRow {
+    SharedWidgetDetailLine {
         icon: root.device ? "folder" : ""
         text: root.device ? root.sharedCount + "/" + root.totalCount + " folder" + (root.totalCount === 1 ? "" : "s") + " shared" : "Add a remote device to share folders."
     }
@@ -60,22 +38,22 @@ SharedWidgetCard {
         opacity: root.device ? 1 : 0
         // Omarchy's rates sit side by side, 10 px apart.
         spacing: 10
-        InfoRow {
+        SharedWidgetDetailLine {
             Layout.fillWidth: false
             icon: "download"
             text: root.rate("downloadBps")
         }
-        InfoRow {
+        SharedWidgetDetailLine {
             icon: "upload"
             text: root.rate("uploadBps")
         }
     }
-    InfoRow {
+    SharedWidgetDetailLine {
         opacity: root.device ? 1 : 0
         icon: "lan"
         text: root.device ? root.device.address || "Address unavailable" : " "
     }
-    action: SharedWidgetBusyButton {
+    action: SharedWidgetTextButton {
         fitCaption: true
         visible: !!root.device
         readonly property bool paused: !!root.device?.paused

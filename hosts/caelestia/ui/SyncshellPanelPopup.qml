@@ -169,7 +169,7 @@ FocusScope {
                     width: parent.width
                     spacing: root.gap
                     RowLayout {
-                        SharedWidgetBusyButton {
+                        SharedWidgetTextButton {
                             id: folderTab
                             caption: "Folders (" + root.controller.service.folderCount + ")"
                             isToggle: true
@@ -179,7 +179,7 @@ FocusScope {
                                 tab: "folders"
                             })
                         }
-                        SharedWidgetBusyButton {
+                        SharedWidgetTextButton {
                             caption: "Devices (" + root.controller.service.remoteDevices().length + ")"
                             isToggle: true
                             type: TextButton.Tonal
@@ -189,7 +189,7 @@ FocusScope {
                             })
                         }
                     }
-                    RowLayout {
+                    SharedWidgetToolbar {
                         SharedWidgetDropdown {
                             id: mainSelector
                             Layout.fillWidth: true
@@ -205,21 +205,21 @@ FocusScope {
                                     deviceId: value
                                 })
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             id: add
                             icon: "add"
                             help: root.controller.view.tab === "folders" ? "Add folder (locally)" : "Add device"
                             disabled: !root.controller.fresh || root.controller.busy
                             onClicked: root.form(root.controller.view.tab === "folders" ? "add-folder" : "add-device", null, add)
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             id: share
                             icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
                             help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                             disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                             onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             readonly property bool folders: root.controller.view.tab === "folders"
                             readonly property bool paused: folders && !!root.controller.folder?.paused
                             icon: paused ? "link" : "close"
@@ -258,7 +258,7 @@ FocusScope {
                                 Layout.fillHeight: true
                                 controller: root.controller
                             }
-                            BodyInvitations {
+                            BodyPendingRequests {
                                 Layout.fillWidth: true
                                 controller: root.controller
                                 folders: true
@@ -276,7 +276,7 @@ FocusScope {
                                 Layout.fillHeight: true
                                 controller: root.controller
                             }
-                            BodyInvitations {
+                            BodyPendingRequests {
                                 Layout.fillWidth: true
                                 controller: root.controller
                                 folders: false

@@ -99,7 +99,7 @@ QQC.Popup {
         // Omarchy's order: confirm first, focus on the cancel choice.
         RowLayout {
             id: answers
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 id: confirmButton
                 readonly property bool destructive: root.controller.view.confirmation?.destructive !== false
                 // Compact answers sized to their words; only a destructive one is filled red.
@@ -111,7 +111,7 @@ QQC.Popup {
                 inactiveOnColour: destructive ? Colours.palette.m3onError : cancel.inactiveOnColour
                 onClicked: root.controller.acceptConfirmation()
             }
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 id: cancel
                 fitCaption: true
                 caption: root.controller.view.confirmation?.cancel || "No"

@@ -28,24 +28,20 @@ ColumnLayout {
         busy: root.controller.busy
         onCancelled: root.controller.cancelForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.hasShares
         text: "No folders are currently shared with this device."
-        font: Tokens.font.label.medium
         color: root.warning
         wrapMode: Text.Wrap
     }
-    StyledText {
+    SharedWidgetCaption {
         visible: root.hasShares
         text: "Existing shares"
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
     }
-    SharedWidgetDropdown {
+    SharedWidgetMultiSelect {
         Layout.fillWidth: true
         visible: root.hasShares
-        multiple: true
         placeholder: options.length ? "No folders selected" : "No confirmed shares"
         options: root.options(true)
         selectedIds: (root.controller.view.draft.folderIds || []).filter(id => options.some(o => o.value === id))
@@ -57,25 +53,21 @@ ColumnLayout {
     RowLayout {
         visible: root.hasShares
         Layout.fillWidth: true
-        StyledText {
+        SharedWidgetCaption {
             text: "Unconfirmed shares"
-            font: Tokens.font.label.medium
-            color: Colours.palette.m3onSurfaceVariant
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             text: "(acceptance pending/device offline)"
-            font: Tokens.font.label.medium
             color: root.warning
             elide: Text.ElideRight
             visible: unconfirmed.options.length > 0
         }
     }
-    SharedWidgetDropdown {
+    SharedWidgetMultiSelect {
         id: unconfirmed
         Layout.fillWidth: true
         visible: root.hasShares
-        multiple: true
         placeholder: options.length ? "No folders selected" : "No unconfirmed shares"
         options: root.options(false)
         selectedIds: (root.controller.view.draft.folderIds || []).filter(id => options.some(o => o.value === id))
@@ -93,9 +85,8 @@ ColumnLayout {
             color: root.warning
             fontStyle: Tokens.font.label.medium
         }
-        StyledText {
+        SharedWidgetCaption {
             text: "Use"
-            font: Tokens.font.label.medium
             color: root.warning
         }
         MaterialIcon {
@@ -103,15 +94,14 @@ ColumnLayout {
             color: root.warning
             fontStyle: Tokens.font.label.medium
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             text: "button (share folder) to restore a folder."
-            font: Tokens.font.label.medium
             color: root.warning
             elide: Text.ElideRight
         }
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         visible: root.hasShares
         caption: "Save sharing"

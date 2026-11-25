@@ -94,15 +94,11 @@ SharedWidgetCard {
             id: metaHover
         }
     }
-    StyledText {
-        Layout.fillWidth: true
+    SharedWidgetDetailLine {
         text: root.folder?.path || " "
-        textFormat: Text.PlainText
-        color: Colours.palette.m3onSurfaceVariant
-        font: Tokens.font.label.medium
         elide: Text.ElideLeft
     }
-    action: SharedWidgetBusyButton {
+    action: SharedWidgetTextButton {
         readonly property bool paused: !!root.folder?.paused
         icon: paused ? "delete" : "refresh"
         caption: paused ? "Forget" : "Rescan"

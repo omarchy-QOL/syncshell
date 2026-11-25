@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.components.controls
 import qs.services
 import "."
@@ -23,24 +21,20 @@ ColumnLayout {
         busy: root.controller.busy
         onCancelled: root.controller.cancelForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: root.options.length === 0
         text: "No remote devices available. Add a remote device below."
-        font: Tokens.font.label.medium
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }
-    StyledText {
+    SharedWidgetCaption {
         visible: root.options.length > 0
         text: "Share with devices"
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
     }
-    SharedWidgetDropdown {
+    SharedWidgetMultiSelect {
         Layout.fillWidth: true
         visible: root.options.length > 0
-        multiple: true
         placeholder: "Local only"
         disabled: root.controller.busy || !!root.controller.view.confirmation
         options: root.options
@@ -49,7 +43,7 @@ ColumnLayout {
                 deviceIds: Model.toggle(selectedIds, id)
             })
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         visible: root.options.length > 0
         caption: "Save sharing"

@@ -20,24 +20,19 @@ ColumnLayout {
     readonly property var installation: service.installation || ({})
     readonly property color dim: Colours.palette.m3onSurfaceVariant
     spacing: Tokens.spacing.small
-    component Small: StyledText {
-        font: Tokens.font.label.medium
-        color: root.dim
-        textFormat: Text.PlainText
-    }
     RowLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
-        Small {
+        SharedWidgetCaption {
             text: "Syncthing status"
         }
-        Small {
+        SharedWidgetCaption {
             text: root.statusWord
             font.weight: Font.Bold
             color: Model.statusColour(Colours.palette, root.statusWord === "errors" ? "error" : root.statusWord === "clean" ? "success" : "")
         }
     }
-    Small {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.controller.fresh
         text: root.problemFolders.length > 0 ? "Last reported errors; current status is unavailable." : "Current Syncthing status is unavailable."
@@ -58,13 +53,13 @@ ColumnLayout {
                     color: root.dim
                     fontStyle: Tokens.font.label.medium
                 }
-                Small {
+                SharedWidgetCaption {
                     Layout.fillWidth: true
                     text: "affected: " + (problem.modelData.path || problem.modelData.id)
                     elide: Text.ElideLeft
                 }
             }
-            Small {
+            SharedWidgetCaption {
                 Layout.fillWidth: true
                 text: Model.errorDetails(problem.modelData)
                 color: Colours.palette.m3error
@@ -80,7 +75,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         spacing: Tokens.spacing.small
-        Small {
+        SharedWidgetCaption {
             text: "Installation"
         }
         MaterialIcon {
@@ -95,33 +90,33 @@ ColumnLayout {
                 id: infoHover
             }
         }
-        Small {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             text: root.installation.executablePath || "—"
             color: Colours.palette.m3onSurface
             elide: Text.ElideMiddle
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             icon: "help"
             help: "Open Syncthing installation\nand removal documentation"
             onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
         }
     }
-    Small {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.installation.available
         text: "Install Syncthing with your distribution's package manager, then refresh."
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }
-    Small {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: root.service.lifecycle.error || ""
         visible: text !== ""
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }
-    Small {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: "Some entries are omitted by the core's display limits. Open Web UI for the full list."
         visible: Object.values(root.service.truncation).some(n => n > 0)

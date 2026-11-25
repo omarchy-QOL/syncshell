@@ -43,7 +43,7 @@ QQC.Popup {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             id: first
             Layout.fillWidth: true
             caption: root.decision ? root.decision.first.label : ""
@@ -51,7 +51,7 @@ QQC.Popup {
             busy: root.controller.busy
             onClicked: root.controller.chooseDrift(root.decision.first)
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             id: second
             Layout.fillWidth: true
             caption: root.decision ? root.decision.second.label : ""

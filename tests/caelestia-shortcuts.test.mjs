@@ -37,8 +37,8 @@ test("p requests the service toggle on either tab, even with no selection", () =
   }
 });
 
-test("busy buttons reject held keys and busy activation even with custom disabled bindings", () => {
-  const source = readFileSync(new URL("../hosts/caelestia/ui/SharedWidgetBusyButton.qml", import.meta.url), "utf8");
+test("text buttons reject held keys and busy activation even with custom disabled bindings", () => {
+  const source = readFileSync(new URL("../hosts/caelestia/ui/SharedWidgetTextButton.qml", import.meta.url), "utf8");
   const handler = "(" + source.match(/^    Keys\.onPressed: (event => \{[^]*?^    \})/m)[1] + ")";
   let clicks = 0;
   const context = vm.createContext({ Qt: { Key_Return: 13, Key_Enter: 10, Key_Space: 32 },
