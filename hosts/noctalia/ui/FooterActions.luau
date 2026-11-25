@@ -1,13 +1,13 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
-local ActionButton = require("./SharedWidgetSquareActionButton.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
+local IconButton = require("./SharedWidgetIconButton.luau")
 local BusyIcon = require("./SharedWidgetBusyIcon.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local FooterActions = {}
 
 -- Omarchy's busy footer buttons turn warning-colored around an animated icon.
 local function busy(key, text, icon, help)
-    local node = SharedWidgetControls.tinted(key, text, icon, Palette.roles.warning, nil, true, help, Ui.control)
+    local node = TextButton.tinted(key, text, icon, Palette.roles.warning, nil, true, help, Ui.control)
     -- The longer busy label needs the room a native button would not take.
     node.props.flexGrow, node.props.justify, node.props.paddingH = 1, "center", 4
     return node
@@ -39,7 +39,7 @@ function FooterActions.render(controller, enabled)
                     "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked.")
                 or action(controller:actionKey("refresh"), "Refresh Sync.status", "heartbeat", function() controller:refresh() end, controller:canRefresh(),
                     "Request latest Syncthing state.\nActive folders with current errors\nrescanned and errors rechecked.", 1),
-            ActionButton.render("Settings", "settings-filled", function() controller:openForm("settings") end,
+            IconButton.render("Settings", "settings-filled", function() controller:openForm("settings") end,
                 true, nil, "Settings"),
         }),
     })

@@ -1,16 +1,18 @@
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local Layout = require("./SharedWidgetLayout.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
 local Checkbox = require("./SharedWidgetCheckbox.luau")
-local ActionButton = require("./SharedWidgetSquareActionButton.luau")
+local IconButton = require("./SharedWidgetIconButton.luau")
 local Options = {}
 
 function Options.trigger(controller, shown, total)
     local v = controller.view
-    local children = { ActionButton.render("folder-filters", "adjustments-horizontal", function()
+    local children = { IconButton.render("folder-filters", "adjustments-horizontal", function()
         v.filtersOpen, v.optionsCursor = not v.filtersOpen, 1; controller:save()
     end, true, nil, "Filter and sort folders") }
     if shown < total then
         table.insert(children, ui.row({ key = "folder-filter-count", onClick = v.filtersOpen and function() v.filtersOpen = false; controller:save() end or nil }, {
-            SharedWidgetControls.hint("(" .. tostring(shown) .. " of " .. tostring(total) .. ")"),
+            Caption.hint("(" .. tostring(shown) .. " of " .. tostring(total) .. ")"),
         }))
     end
     return ui.row({ gap = 6, align = "center" }, children)
@@ -48,7 +50,7 @@ function Options.render(controller)
         end
         return node
     end
-    local children = { SharedWidgetControls.caption("VIEW OPTIONS") }
+    local children = { Caption.render("VIEW OPTIONS") }
     local all, any = true, false
     for _, enabled in v.filters do all = all and enabled; any = any or enabled end
     local help = { ready = "Synced or newly linked", active = "Currently syncing or scanning", errors = "Needs attention",
@@ -65,8 +67,8 @@ function Options.render(controller)
         if index % 2 == 1 then table.insert(rows[#rows], cell) else table.insert(rows, { cell }) end
     end
     for _, cells in rows do table.insert(children, ui.row({ gap = 8 }, cells)) end
-    table.insert(children, SharedWidgetControls.separator())
-    table.insert(children, SharedWidgetControls.caption("SORT"))
+    table.insert(children, Layout.separator())
+    table.insert(children, Caption.render("SORT"))
     for _, mode in { { "name", "Name A-Z", "Sort folder names alphabetically" }, { "active", "Active first", "Put syncing and scanning folders first" },
         { "errors", "Errors first", "Put folders needing attention first" } } do
         local function pick() v.sort = mode[1]; controller:save() end
@@ -78,9 +80,9 @@ function Options.render(controller)
         controller:save()
     end
     table.insert(actions, reset)
-    table.insert(children, SharedWidgetControls.separator())
+    table.insert(children, Layout.separator())
     table.insert(children, ui.row({ justify = "end" }, {
-        SharedWidgetControls.button("Reset defaults", reset, true, cursor == 10 and "default" or "outline", "Reset", "Show all folders\nand sort by name"),
+        TextButton.render("Reset defaults", reset, true, cursor == 10 and "default" or "outline", "Reset", "Show all folders\nand sort by name"),
     }))
     controller.navigation = function(chord, raw)
         if chord == "Alt+Left" then v.filtersOpen = false; controller:save(); return true end

@@ -1,7 +1,7 @@
 local Ui = require("./UiConstants.luau")
-local SquareActionButton = {}
+local IconButton = {}
 
-function SquareActionButton.render(label, glyph, callback, enabled, variant, help, size, tint, disabledTint)
+function IconButton.render(label, glyph, callback, enabled, variant, help, size, tint, disabledTint)
     local side = size or Ui.control
     if tint then
         -- Native buttons fix their glyph color; Omarchy tints these outlined icons.
@@ -18,4 +18,4 @@ function SquareActionButton.render(label, glyph, callback, enabled, variant, hel
         onClick = callback })
 end
 
-return SquareActionButton
+return IconButton

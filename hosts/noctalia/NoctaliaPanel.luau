@@ -4,11 +4,13 @@ local Controller = require("./hosts/noctalia/controllers/PanelController.luau")
 local Navigation = require("./hosts/noctalia/models/PanelNavigation.luau")
 local Model = require("./hosts/noctalia/models/PanelModel.luau")
 local Palette = require("./hosts/noctalia/controllers/ThemePaletteController.luau")
-local SharedWidgetControls = require("./hosts/noctalia/ui/SharedWidgetControls.luau")
+local Caption = require("./hosts/noctalia/ui/SharedWidgetCaption.luau")
+local TextButton = require("./hosts/noctalia/ui/SharedWidgetTextButton.luau")
+local Layout = require("./hosts/noctalia/ui/SharedWidgetLayout.luau")
 local Header = require("./hosts/noctalia/ui/Header.luau")
 local BodyTabFolders = require("./hosts/noctalia/ui/BodyTabFolders.luau")
 local BodyTabDevices = require("./hosts/noctalia/ui/BodyTabDevices.luau")
-local BodyInvitations = require("./hosts/noctalia/ui/BodyInvitations.luau")
+local BodyPendingRequests = require("./hosts/noctalia/ui/BodyPendingRequests.luau")
 local BodyMore = require("./hosts/noctalia/ui/BodyMore.luau")
 local BodyTabFoldersAddForm = require("./hosts/noctalia/ui/BodyTabFoldersAddForm.luau")
 local AddDeviceForm = require("./hosts/noctalia/ui/BodyTabDevicesAddForm.luau")
@@ -50,11 +52,11 @@ local function render()
     panel.setNeedsFrameTick(snapshotsStepping or controller:animating() or controller:syncing())
     if v.details then
         panel.render(ui.column({ key = "details", flexGrow = 1, padding = 12, gap = 8 }, {
-            SharedWidgetControls.label(v.details.title),
-            ui.scroll({ flexGrow = 1 }, { SharedWidgetControls.label(v.details.text) }),
+            Caption.label(v.details.title),
+            ui.scroll({ flexGrow = 1 }, { Caption.label(v.details.text) }),
             ui.row({ gap = 8 }, {
-                SharedWidgetControls.button("Back", function() v.details = nil; controller:save() end),
-                SharedWidgetControls.button("Copy full details", function() controller:copy(v.details.text) end),
+                TextButton.render("Back", function() v.details = nil; controller:save() end),
+                TextButton.render("Copy full details", function() controller:copy(v.details.text) end),
             }),
         }))
         return
@@ -86,7 +88,7 @@ local function render()
         end
         -- Omarchy's list floats over the card and leaves these in view.
         if not (controller.dropdownList and (v.filtersOpen or controller.dropdownLong)) then
-            local invitations = BodyInvitations.render(controller)
+            local invitations = BodyPendingRequests.render(controller)
             if invitations then table.insert(body, invitations) end
             table.insert(body, BodyMore.render(controller))
         end
@@ -95,11 +97,11 @@ local function render()
     local bodyKey = v.form and ("form-" .. tostring(v.form.token)) or ("overview-" .. v.section)
     -- Omarchy's settings menu replaces the whole panel.
     local top = (v.form and v.form.kind == "settings") and {} or { Header.render(controller, v.form ~= nil) }
-    if #top > 0 then table.insert(top, SharedWidgetControls.separator()) end
+    if #top > 0 then table.insert(top, Layout.separator()) end
     -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
     -- this fixed surface lends them the footer's space.
     local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
-        or { SharedWidgetControls.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
+        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
     -- The host insets a scroll's content, so the edges above and below follow it.

@@ -1,16 +1,19 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
+local StateChip = require("./SharedWidgetStateChip.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local BusyIcon = require("./SharedWidgetBusyIcon.luau")
 local IdCopyButton = require("./SharedWidgetIdCopyButton.luau")
 local SharedWidgetCard = require("./SharedWidgetCard.luau")
+local DetailLine = require("./SharedWidgetDetailLine.luau")
 local Card = {}
 
-local detail = SharedWidgetCard.detail
+local detail = DetailLine.render
 
 function Card.render(controller, device)
-    if not device then return SharedWidgetControls.label("Select a device. The previous selection may no longer exist.") end
+    if not device then return Caption.label("Select a device. The previous selection may no longer exist.") end
     local connection = controller.snapshot.connection or {}
     local online = connection.online == true
     local enabled = online and not controller:busy()
@@ -22,7 +25,7 @@ function Card.render(controller, device)
     end
     local pending = device.paused and "device.resume" or "device.pause"
     local action = (controller.view.pending or {}).action == pending
-        and SharedWidgetControls.tinted("device-pause", device.paused and "RESUMING" or "PAUSING",
+        and TextButton.tinted("device-pause", device.paused and "RESUMING" or "PAUSING",
             -- Omarchy spins the action's own icon.
             BusyIcon.spin(controller, device.paused and "play" or "pause", Palette.roles.warning, device.paused and "player-play-filled" or "player-pause-filled"),
             Palette.roles.warning, nil, true, device.paused and "Resume synchronization with this device" or "Pause synchronization with this device")
@@ -32,11 +35,11 @@ function Card.render(controller, device)
         onClick = function() controller:send(pending, { deviceId = device.id }) end })
     return SharedWidgetCard.render({
         key = "device-" .. device.id,
-        chip = SharedWidgetControls.chip("edit-device-" .. device.id, "device-desktop", Model.deviceLabel(device), function()
+        chip = TextButton.chip("edit-device-" .. device.id, "device-desktop", Model.deviceLabel(device), function()
             controller:openWebUi()
         end, online, "Open this device in the Web UI"),
         copy = IdCopyButton.render(controller, device.id, "copy-device-" .. device.id, "Copy device ID", "Remote device ID copied"),
-        state = SharedWidgetControls.badge("device-state-" .. device.id, state,
+        state = StateChip.render("device-state-" .. device.id, state,
             state == "DISCONNECTED" and (Palette.roles.muted .. "/0.6") or Palette.roles[Model.deviceStateRole(device)]),
         rows = {
             detail("folder-filled", tostring(shared) .. "/" .. tostring(total) .. " folder" .. (total == 1 and "" or "s") .. " shared"),

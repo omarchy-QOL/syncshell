@@ -1,9 +1,9 @@
 local Ui = require("./UiConstants.luau")
-local ActionButton = require("./SharedWidgetSquareActionButton.luau")
+local IconButton = require("./SharedWidgetIconButton.luau")
 local IdCopyButton = {}
 
 function IdCopyButton.render(controller, value, key, help, notice, size)
-    return ActionButton.render(key, "copy", function()
+    return IconButton.render(key, "copy", function()
         controller:copy(value, notice or "ID copied")
     end, value ~= nil and value ~= "", nil, help, size or Ui.cardControl)
 end

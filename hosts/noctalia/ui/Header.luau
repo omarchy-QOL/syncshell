@@ -1,9 +1,21 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
 local InfoPair = require("./SharedWidgetInfoPair.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local Header = {}
+
+-- Only the header shows action notices, so this stays out of the shared widgets.
+local function notice(controller, text, color, title)
+    text = tostring(text or "")
+    local children = { ui.label({ text = text, color = color or "on_surface", fontSize = Ui.bodySmall, maxLines = 3 }) }
+    if #text > 180 or select(2, string.gsub(text, "\n", "")) > 2 then
+        table.insert(children, TextButton.render("Full " .. title, function()
+            controller.view.details = { title = title, text = text }; controller:save()
+        end, true, "ghost"))
+    end
+    return ui.column({ gap = 4 }, children)
+end
 
 local function truncated(values)
     for _, key in { "devices", "folders", "folderDevices", "pendingFolders", "pendingOffers", "pendingDevices", "nearbyDevices" } do
@@ -88,9 +100,9 @@ function Header.render(controller, compact)
     local actionFailure = (v2.noticeKind == "error" or v2.noticeKind == "uncertain") and v2.message ~= "" and v2.message or nil
     -- One row, in Omarchy's priority: actions, settings, then the connection.
     local failure = actionFailure or controller.status.backgroundError or (not missing and controller.status.error) or connectionFailure
-    if failure then table.insert(children, SharedWidgetControls.notice(controller, failure, "error", "action details")) end
+    if failure then table.insert(children, notice(controller, failure, "error", "action details")) end
     if v2.noticeKind == "success" and v2.message ~= "" then
-        table.insert(children, SharedWidgetControls.notice(controller, v2.message, Palette.roles.success, "action details"))
+        table.insert(children, notice(controller, v2.message, Palette.roles.success, "action details"))
     end
     -- Omarchy sets status rows off from the counts.
     if #children > 1 and not compact then table.insert(children, ui.box({ height = 2, fill = "#00000000" })) end

@@ -6,13 +6,6 @@ local Card = {}
 -- Missing rows stay as blank placeholders, so the card keeps its height.
 local ROWS = 3
 
-function Card.detail(glyph, text)
-    return ui.row({ gap = 6, align = "center" }, {
-        ui.glyph({ name = glyph, size = Ui.caption, color = "on_surface_variant" }),
-        ui.label({ text = text, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 }),
-    })
-end
-
 function Card.render(spec)
     local body = {}
     for index = 1, ROWS do

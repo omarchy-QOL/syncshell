@@ -1,10 +1,10 @@
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
-local ActionButton = require("./SharedWidgetSquareActionButton.luau")
+local IconButton = require("./SharedWidgetIconButton.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 -- Both tabs use Omarchy's pending request row: selector, accept, reject.
-local BodyInvitations = {}
+local BodyPendingRequests = {}
 
 local function deviceRows(snapshot)
     local rows = {}
@@ -44,7 +44,7 @@ local function folderRows(snapshot)
     return rows
 end
 
-function BodyInvitations.render(controller)
+function BodyPendingRequests.render(controller)
     local snapshot, v = controller.snapshot, controller.view
     local connection = snapshot.connection or {}
     local busy = controller:busy()
@@ -55,17 +55,17 @@ function BodyInvitations.render(controller)
     local selected = rows[1]
     for _, row in rows do if row.id == v.invitationSelected[v.section] then selected = row end end
     return ui.column({ key = "invitations-" .. v.section, gap = 6 }, {
-        SharedWidgetControls.caption(devices and "PENDING DEVICE REQUESTS" or "PENDING FOLDER REQUESTS"),
+        Caption.render(devices and "PENDING DEVICE REQUESTS" or "PENDING FOLDER REQUESTS"),
         ui.row({ gap = 6, align = "start" }, {
             ui.column({ flexGrow = 1, minWidth = 0 }, {
                 Dropdown.render(controller, v, "invitation-" .. v.section, "Pending request", rows, selected.id,
                     function(id) v.invitationSelected[v.section] = id end, { placeholder = "Find a request...", help = selected.help }),
             }),
-            ActionButton.render("Accept", "check", function()
+            IconButton.render("Accept", "check", function()
                 if devices then controller:openForm("acceptDevice", selected.device)
                 else controller:openForm("acceptFolder", { id = selected.folderId, deviceId = selected.deviceId, label = selected.offer.label ~= "" and selected.offer.label or selected.folderId }) end
             end, not busy and (devices or connection.online == true), nil, devices and "Accept remote device connection" or "Accept folder request", nil, Palette.roles.success),
-            ActionButton.render("Dismiss", "x", function()
+            IconButton.render("Dismiss", "x", function()
                 if devices then
                     controller:confirm("Dismiss pending request from " .. selected.confirmName .. "?\n\nIt can reappear if the device connects again.",
                         "device.dismiss-pending", { deviceId = selected.id })
@@ -78,4 +78,4 @@ function BodyInvitations.render(controller)
     })
 end
 
-return BodyInvitations
+return BodyPendingRequests
