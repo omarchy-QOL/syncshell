@@ -19,7 +19,10 @@ QQC.Popup {
     focus: true
     // Omarchy's dim answers no; an answer already sent can no longer be taken back.
     closePolicy: root.controller.busy ? QQC.Popup.NoAutoClose : QQC.Popup.CloseOnPressOutside
-    width: Math.min(400, parent.width)
+    // Fitted to its widest part, the text or the answers, as Noctalia's and
+    // Omarchy's: the space after the content matches the padding before it.
+    width: Math.min(400, parent.width, Math.ceil(Math.max(titleText.implicitWidth, detailText.implicitWidth,
+        errorText.visible ? errorText.implicitWidth : 0, answers.implicitWidth)) + leftPadding + rightPadding)
     height: Math.min(parent.height, contentColumn.implicitHeight + padding * 2)
     x: (parent.width - width) / 2
     y: Math.max(0, (parent.height - height) / 2)
@@ -52,6 +55,7 @@ QQC.Popup {
         id: contentColumn
         spacing: root.tokens.Tokens.spacing.medium
         StyledText {
+            id: titleText
             Layout.fillWidth: true
             text: root.controller.view.confirmation?.title || ""
             textFormat: root.controller.view.confirmation?.styled ? Text.StyledText : Text.PlainText
@@ -74,6 +78,7 @@ QQC.Popup {
                 id: details
                 width: parent.width
                 StyledText {
+                    id: detailText
                     Layout.fillWidth: true
                     text: root.controller.view.confirmation?.detail || ""
                     textFormat: Text.PlainText
@@ -81,6 +86,7 @@ QQC.Popup {
                     wrapMode: Text.Wrap
                 }
                 StyledText {
+                    id: errorText
                     Layout.fillWidth: true
                     text: root.controller.error
                     textFormat: Text.PlainText
@@ -92,6 +98,7 @@ QQC.Popup {
         }
         // Omarchy's order: confirm first, focus on the cancel choice.
         RowLayout {
+            id: answers
             SharedWidgetBusyButton {
                 id: confirmButton
                 readonly property bool destructive: root.controller.view.confirmation?.destructive !== false
