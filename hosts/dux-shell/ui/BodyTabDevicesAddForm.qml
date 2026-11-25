@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
-import "UiConstants.js" as UiConstants
 
 ColumnLayout {
     id: root
@@ -44,13 +43,9 @@ ColumnLayout {
     SharedWidgetCaption {
         text: "Device ID"
     }
-    DTextField {
+    SharedWidgetFormField {
         id: deviceIdField
         Layout.fillWidth: true
-        implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-        topPadding: 2
-        bottomPadding: 2
-        font.pixelSize: Theme.fontSizeSmall
         text: root.controller.draft.deviceId || ""
         placeholderText: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
         enabled: !root.controller.busy
@@ -67,18 +62,14 @@ ColumnLayout {
         font.pixelSize: Theme.fontSizeSmall
         color: Theme.onSurfaceVariant
     }
-    DTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
-        implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-        topPadding: 2
-        bottomPadding: 2
-        font.pixelSize: Theme.fontSizeSmall
         text: root.controller.draft.name || ""
         placeholderText: "Optional; adopted from the remote when empty"
         enabled: !root.controller.busy
         onTextEdited: root.controller.setDraft("name", text)
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         text: "Add remote device"
         busyText: "Adding..."

@@ -66,6 +66,7 @@ responsibilities use the same filenames; native APIs are not interchangeable.
 | Header and More            | `ui/Header.qml`, `ui/BodyMore.qml`                                   |
 | Footer                     | `ui/FooterActions.qml`, `ui/FooterShortcutHint.qml`                  |
 | Folder/device cards        | `ui/BodyTabFoldersCard.qml`, `ui/BodyTabDevicesCard.qml`             |
+| Pending requests           | `ui/BodyPendingRequests.qml`                                         |
 | Folder creation            | `ui/BodyTabFoldersAddForm.qml`                                       |
 | Device creation/acceptance | `ui/BodyTabDevicesAddForm.qml`, `ui/BodyTabDevicesAcceptForm.qml`    |
 | Sharing forms              | `ui/BodyTabFoldersShareForm.qml`, `ui/BodyTabDevicesFoldersForm.qml` |
@@ -81,8 +82,9 @@ DMS shows in its own Settings window. Omarchy files without a DMS twin: the DMS
 plugin manager owns removal (`SettingsSelfRemovalDialog`), and no host dialog
 needs `SharedDialogChoice`. The panel follows Omarchy's three parts: `Header`, a
 rule, the `Body*` area, and `FooterActions`, which starts with the second rule.
-Control sizes come from `ui/UiConstants.js`; the compact buttons keep their own
-wrappers because `DButton` and `DIconButton` start at 32 and 40 px.
+Control sizes come from `ui/UiConstants.js`; the compact buttons
+(`SharedWidgetTextButton`, `SharedWidgetIconButton`) keep their own wrappers
+because `DButton` and `DIconButton` start at 32 and 40 px.
 
 Status colors follow `docs/status-colors.md`: Omarchy's meanings with DMS's
 `success`, `warning`, `error`, `info` and `onSurfaceVariant` roles.

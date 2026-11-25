@@ -10,7 +10,7 @@ ColumnLayout {
     GridLayout {
         columns: 3
         Layout.fillWidth: true
-        SharedWidgetTooltipButton {
+        SharedWidgetTextButton {
             Layout.fillWidth: true
             text: root.controller.groups.length > 0 && root.controller.groups.length < 5 ? "All (mixed)" : "All"
             checked: root.controller.groups.length === 5
@@ -18,7 +18,7 @@ ColumnLayout {
         }
         Repeater {
             model: ["ready", "active", "errors", "paused", "unknown"]
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 required property string modelData
                 Layout.fillWidth: true
                 text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
@@ -44,7 +44,7 @@ ColumnLayout {
                     label: "Errors first"
                 }
             ]
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 required property var modelData
                 text: modelData.label
                 checked: root.controller.sort === modelData.value
@@ -52,7 +52,7 @@ ColumnLayout {
             }
         }
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         text: "Reset filters"
         onClicked: root.controller.resetFilters()
     }

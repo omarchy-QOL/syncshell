@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
-import "UiConstants.js" as UiConstants
 
 ColumnLayout {
     id: root
@@ -25,13 +24,9 @@ ColumnLayout {
             text: "Name"
             color: Theme.onSurfaceVariant
         }
-        DTextField {
+        SharedWidgetFormField {
             id: nameField
             Layout.fillWidth: true
-            implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-            topPadding: 2
-            bottomPadding: 2
-            font.pixelSize: Theme.fontSizeSmall
             text: root.controller.draft.name || ""
             placeholderText: "Optional name"
             enabled: !root.controller.busy
@@ -57,7 +52,7 @@ ColumnLayout {
             helpText: "Copy device ID"
         }
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         text: "Accept remote device connection"
         busyText: "Accepting..."

@@ -19,19 +19,19 @@ ColumnLayout {
             controller: root.controller
             parentPopout: root.parentPopout
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "add"
             help: "Add folder (locally)"
             enabled: root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("add-folder", {}, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "share"
             help: "Share folder\n(other device)"
             enabled: !!root.controller.folder && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("share-folder", root.controller.folder, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             readonly property bool paused: !!root.controller.folder && root.controller.folder.paused
             iconName: paused ? "link" : "close"
             help: root.controller.folder ? (paused ? "Link folder" : "Unlink folder (locally)") : "Select a folder"
@@ -48,7 +48,7 @@ ColumnLayout {
         controller: root.controller
     }
     // Omarchy's pending requests: one selector with accept and reject.
-    SharedWidgetPendingRequests {
+    BodyPendingRequests {
         title: "Pending folder requests"
         rows: root.offers
         options: root.offers.map(offer => ({

@@ -37,7 +37,7 @@ ColumnLayout {
         enabled: !root.controller.busy
         onToggled: value => root.controller.toggleDraft(value)
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         visible: root.controller.shareableDeviceOptions.length > 0
         Layout.fillWidth: true
         text: "Save sharing"

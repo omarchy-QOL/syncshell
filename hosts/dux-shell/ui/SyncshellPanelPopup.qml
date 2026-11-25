@@ -240,12 +240,12 @@ FocusScope {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacingS
-                    SharedWidgetTooltipButton {
+                    SharedWidgetTextButton {
                         text: "Folders (" + (root.controller.service ? root.controller.service.folders.length : 0) + ")"
                         checked: root.controller.tab === "folders"
                         onClicked: root.controller.tab = "folders"
                     }
-                    SharedWidgetTooltipButton {
+                    SharedWidgetTextButton {
                         text: "Devices (" + (root.controller.service ? root.controller.service.remoteDevices().length : 0) + ")"
                         checked: root.controller.tab === "devices"
                         onClicked: root.controller.tab = "devices"

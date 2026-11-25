@@ -57,7 +57,7 @@ StyledRect {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingXS
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 id: nameButton
                 Layout.maximumWidth: content.width - copyButton.width - root.sideWidth - Theme.spacingXS * 2 - Theme.spacingM
                 leftAlign: true
@@ -116,7 +116,7 @@ StyledRect {
                 Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 Layout.alignment: Qt.AlignBottom
                 Layout.preferredWidth: root.sideWidth
                 controlHeight: UiConstants.SMALL_CONTROL_HEIGHT

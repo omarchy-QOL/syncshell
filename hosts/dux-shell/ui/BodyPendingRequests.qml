@@ -36,14 +36,14 @@ ColumnLayout {
             parentPopout: root.parentPopout
             onSelected: value => root.selectedValue = value
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "check"
             success: true
             help: root.acceptHelp
             enabled: !!root.selected && root.enabled
             onClicked: root.accepted(root.selected, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "close"
             danger: true
             help: root.rejectHelp

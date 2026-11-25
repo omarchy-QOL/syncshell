@@ -17,7 +17,7 @@ SharedWidgetDropdown {
         Column {
             width: parent.width
             spacing: Theme.spacingS
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 iconName: "filter_list"
                 text: root.filtersOpen ? "Hide filters" : "Filter and sort"
                 onClicked: root.filtersOpen = !root.filtersOpen

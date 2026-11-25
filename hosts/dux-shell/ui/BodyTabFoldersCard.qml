@@ -48,7 +48,7 @@ SharedWidgetCard {
             // An error shares the line with the hint below, so its whole text is on hover.
             tooltip: root.errors
         }
-        SharedWidgetTooltipButton {
+        SharedWidgetTextButton {
             // Inside a fixed-height line: hiding it moves nothing vertically.
             visible: root.errors
             flat: true

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
-import "UiConstants.js" as UiConstants
 
 ColumnLayout {
     id: root
@@ -23,19 +22,15 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        DTextField {
+        SharedWidgetFormField {
             id: pathField
             Layout.fillWidth: true
-            implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-            topPadding: 2
-            bottomPadding: 2
-            font.pixelSize: Theme.fontSizeSmall
             text: root.controller.draft.path || ""
             placeholderText: "/path/to/my/folder"
             enabled: !root.controller.busy
             onTextEdited: root.controller.setDraft("path", text)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "folder_open"
             help: "Browse for directory"
             enabled: !root.controller.busy
@@ -45,12 +40,8 @@ ColumnLayout {
     SharedWidgetCaption {
         text: "Label"
     }
-    DTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
-        implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-        topPadding: 2
-        bottomPadding: 2
-        font.pixelSize: Theme.fontSizeSmall
         text: root.controller.draft.label || ""
         placeholderText: "Derived from the directory name when empty"
         enabled: !root.controller.busy
@@ -61,18 +52,14 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        DTextField {
+        SharedWidgetFormField {
             Layout.fillWidth: true
-            implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-            topPadding: 2
-            bottomPadding: 2
-            font.pixelSize: Theme.fontSizeSmall
             text: root.controller.draft.folderId || ""
             enabled: !root.controller.busy && !root.controller.draft.pendingDeviceId
             onTextEdited: root.controller.setDraft("folderId", text)
             onAccepted: root.controller.submit()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "refresh"
             help: "Generate a new folder ID"
             enabled: !root.controller.busy && !root.controller.draft.pendingDeviceId
@@ -101,7 +88,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: (root.controller.draft.ids || []).length ? "Selected devices receive a share offer and may need to accept it." : "Local only: not shared with other devices."
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         text: "Add folder"
         busyText: "Adding..."

@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property string statusWord: problemFolders.length > 0 ? "errors" : root.controller.fresh ? "clean" : "unavailable"
     readonly property var installation: service ? service.installation : ({})
     spacing: Theme.spacingS
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         flat: true
         leftAlign: true
@@ -110,7 +110,7 @@ ColumnLayout {
                     text: root.installation.executablePath || ""
                 }
             }
-            SharedWidgetSquareActionButton {
+            SharedWidgetIconButton {
                 iconName: "help"
                 help: "Open Syncthing installation\nand removal documentation"
                 // Through DMS, like every other desktop launch of this adapter.

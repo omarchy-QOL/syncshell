@@ -24,19 +24,19 @@ ColumnLayout {
             parentPopout: root.parentPopout
             onSelected: value => root.controller.selectedDeviceId = value
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "add"
             help: "Add device"
             enabled: root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("add-device", {}, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "folder_shared"
             help: "View folder shared\nwith selected device"
             enabled: !!root.controller.device && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("device-folders", root.controller.device, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "close"
             danger: true
             help: "Remove selected device"
@@ -50,7 +50,7 @@ ColumnLayout {
         controller: root.controller
     }
     // Omarchy's pending requests: one selector with accept and dismiss.
-    SharedWidgetPendingRequests {
+    BodyPendingRequests {
         title: "Pending device requests"
         rows: root.pendingRows
         options: root.pendingRows.map(device => ({

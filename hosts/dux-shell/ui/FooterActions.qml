@@ -40,7 +40,7 @@ ColumnLayout {
     }
     Row {
         spacing: Theme.spacingS
-        SharedWidgetTooltipButton {
+        SharedWidgetTextButton {
             text: "Web UI"
             iconName: "open_in_new"
             help: "Open the Syncthing Web UI"
@@ -49,7 +49,7 @@ ColumnLayout {
         }
         Repeater {
             model: ["TUI", "GUI"]
-            SharedWidgetTooltipButton {
+            SharedWidgetTextButton {
                 required property string modelData
                 text: modelData
                 help: "To be added soon."
@@ -62,7 +62,7 @@ ColumnLayout {
         spacing: Theme.spacingS
         // Equal halves: natural widths shift with busy captions and starved
         // the rescan label.
-        SharedWidgetTooltipButton {
+        SharedWidgetTextButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             text: "Rescan all folders"
@@ -73,7 +73,7 @@ ColumnLayout {
             help: !root.controller.fresh ? "Refresh current status before rescanning" : "Rescan all folders for local changes."
             onClicked: root.controller.service.rescanAllFolders()
         }
-        SharedWidgetTooltipButton {
+        SharedWidgetTextButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             text: "Refresh Sync.status"
@@ -85,7 +85,7 @@ ColumnLayout {
             // Omarchy rechecks folder errors instead of a plain refresh when any exist.
             onClicked: root.controller.service.folderProblemCount > 0 ? root.controller.service.recheckErrors() : root.controller.service.refresh()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "settings"
             help: "Syncshell settings"
             onClicked: root.openSettings()

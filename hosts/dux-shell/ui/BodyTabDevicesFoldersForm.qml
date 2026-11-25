@@ -100,7 +100,7 @@ ColumnLayout {
             color: Theme.warning
         }
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         visible: root.hasShares
         Layout.fillWidth: true
         text: "Save sharing"
