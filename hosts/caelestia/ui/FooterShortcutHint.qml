@@ -33,14 +33,16 @@ Item {
                     objectName: "shortcutKey"
                     text: "[" + shortcut.modelData[0] + "]"
                     textFormat: Text.PlainText
-                    font: Tokens.font.label.small
+                    // Omarchy's footer spacing.
+                    font: Tokens.font.label.builders.small.letterSpacing(0.8).build()
                     color: Model.WARNING
                 }
 
                 StyledText {
                     text: shortcut.modelData[1]
                     textFormat: Text.PlainText
-                    font: Tokens.font.label.small
+                    // Omarchy's footer spacing.
+                    font: Tokens.font.label.builders.small.letterSpacing(0.8).build()
                     color: Colours.palette.m3onSurfaceVariant
                 }
             }

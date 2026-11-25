@@ -427,8 +427,11 @@ scenario("P03 actual bar and panel distinguish scanning, activity and stopped se
     h:snapshot(s); summary()
     assert(string.find(h:text(), "SYNCING", 1, true))
     assert(string.find(tooltip, "Sync in progress...", 1, true) and string.find(icon, "sync.svg", 1, true))
-    assert(h.seconds); h:advance(1000)
-    assert(string.find(h:text(), "File syncing\n.", 1, true))
+    -- Omarchy's 500 ms step: frame ticks move the dots, not the second tick.
+    assert(h.ticks, "a syncing panel asks for frame ticks")
+    local before = h:text()
+    h:advance(500)
+    assert(h:text() ~= before and string.find(h:text(), "File syncing\n", 1, true), "dots did not move after 500 ms")
     s.lifecycle.active, s.lifecycle.canStart, s.lifecycle.targetMatch = false, true, true; h:snapshot(s); summary()
     assert(string.find(icon, "pause.svg", 1, true) and tooltip == "Syncthing: Syncing stopped")
     local serviceToggle
@@ -615,7 +618,7 @@ scenario("fresh map: list, dialog and cursor rules follow Omarchy", function()
     assert(h.host.state.get("view").filtersOpen, "reset closed the view options")
     local separators = 0
     for _, node in h:find("view-options").children do
-        if node.props.height == 1 and node.props.fill == "outline" then separators += 1 end
+        if node.props.height == 1 and node.props.fill == "outline_variant" then separators += 1 end
     end
     assert(separators == 2, "Omarchy divides the sort from the filters and from Reset")
     -- The popup takes j, k, h, l, space and q, as in Omarchy, while the search steps aside.
@@ -674,15 +677,12 @@ scenario("fresh map: list, dialog and cursor rules follow Omarchy", function()
     -- Space around a dialog cancels it, as Omarchy's scrim does.
     h:click("Unlink"); h:advance(301)
     assert(h.host.state.get("view").confirm)
-    local cancelled = false
-    for _, node in h:nodes() do
-        if node.type == "box" and node.props.onClick then
-            -- A box without a fill renders black in the host.
-            assert(node.props.fill == "#00000000", "scrim must be transparent")
-            node.props.onClick(); cancelled = true; break
-        end
-    end
-    assert(cancelled and not h.host.state.get("view").confirm, "scrim did not cancel")
+    -- The dimmed header and footer stand in for Omarchy's scrim: a click there
+    -- cancels, and the panel stays as tall as the dialog needs.
+    local top = h:find("panel-top")
+    assert(top and top.props.onClick, "the dimmed header does not cancel")
+    top.props.onClick()
+    assert(not h.host.state.get("view").confirm, "the dimmed header did not cancel")
 end)
 
 scenario("busy buttons animate as in Omarchy", function()
@@ -1096,6 +1096,24 @@ scenario("only opening More scrolls the page to the bottom", function()
     assert(revision(), "opening More must scroll to it")
     h:click("Settings")
     assert(revision() == nil, "a new page would jump to its end")
+end)
+
+scenario("the switch ignores clicks while a rescan the core stopped waiting for still runs", function()
+    local s = Harness.fixture()
+    s.lifecycle = { active = true, canControl = true, canStart = true, targetMatch = true }
+    s.folders = { { id = "one", path = "/one", devices = {}, status = { state = "scanning" } } }
+    local h = start(s)
+    h.host.state.set("status", { generation = "test-generation", ready = true,
+        rescan = { action = "folder.rescan", folderId = "one", running = { "one" }, notice = "" } })
+    h:advance(10)
+    local toggle
+    for _, node in h:nodes() do if node.type == "toggle" then toggle = node end end
+    assert(toggle, "no service switch")
+    local before = h.host.state.get("intent")
+    toggle.props.onChange(false)
+    local after = h.host.state.get("intent")
+    assert(after == before or (after and after.request and after.request.action ~= "lifecycle.stop"),
+        "the switch stopped the service during a running rescan")
 end)
 
 assert(failures == 0, tostring(failures) .. " parity regressions failed")

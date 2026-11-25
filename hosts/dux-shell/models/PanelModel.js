@@ -142,7 +142,9 @@ function deviceOptions(devices, fresh) {
             label: String(device.name || device.id),
             description: String(device.address || device.id),
             status: deviceStatus(device, fresh),
-            statusRole: deviceStateRole(deviceStatus(device, fresh))
+            statusRole: deviceStateRole(deviceStatus(device, fresh)),
+            // Omarchy's hover text for the status tag.
+            help: deviceStateHelp(deviceStatus(device, fresh))
         };
     });
 }
@@ -222,6 +224,9 @@ function folderStatus(folder, fresh, recentlyLinkedId, activity, rescanning) {
     if (syncing) return "SYNCING";
     return s.state === "idle" ? "SYNCED" : "UNKNOWN";
 }
+function deviceStateHelp(state) {
+    return { PAUSED: "PAUSED · Connections disabled", CONNECTED: "CONNECTED · Available" }[state] || state;
+}
 function stateHelp(state) {
     return state + " · " + ({ UNKNOWN: "Status unavailable", UNLINKED: "Syncing paused",
         ERROR: "Needs attention", SCANNING: "Rescanning local files",
@@ -244,9 +249,8 @@ function folderMeta(folder, fresh, localDeviceId, rescanning) {
     var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
     return formatCount(s.globalFiles) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
 }
-function folderActivity(folder, fresh, activity) {
-    return folder && fresh && activity && activity.folderId === folder.id && activity.detail
-        ? String(activity.action || "Syncing") + " " + activity.detail : "";
+function folderActive(folder, fresh, activity) {
+    return !!(folder && fresh && activity && activity.folderId === folder.id && activity.detail);
 }
 
 function remoteShare(folder, device, fresh) {
@@ -335,7 +339,7 @@ function confirmWording(action, t) {
             message: "Syncthing will pause synchronization. Its configuration and local files remain." };
     if (action === "folder.resume")
         return { title: folderPrompt("Link", folderName(t), t.id), styled: true,
-            message: "Syncthing will resume synchronization for this folder." };
+            message: "Syncthing will resume synchronization for this folder.", destructive: false };
     if (action === "device.remove")
         return { title: "Remove " + name + " from this device?",
             message: "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged." };
@@ -345,7 +349,7 @@ function confirmWording(action, t) {
         return { title: "Change Syncthing service?", message: "This changes the authorized systemd user service for this Syncthing instance.",
             confirm: "Yes", destructive: false };
     return { title: "Reject folder request for " + (t.label || t.folderId) + (t.deviceName ? " (by " + t.deviceName + ")" : "") + "?",
-        message: "This removes the pending announcement without adding the folder." };
+        message: "The folder is not added, and this device will not offer it again." };
 }
 
 // A verified stopped unit is a status, not a failed API connection.

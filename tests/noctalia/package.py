@@ -9,7 +9,10 @@ import tomllib
 root = pathlib.Path(sys.argv[1]).resolve()
 manifest = tomllib.loads((root / "plugin.toml").read_text())
 assert manifest["id"] == "syncshell/syncshell"
-assert manifest["plugin_api"] == 31
+# Noctalia 5.6: content-sized panels need plugin_api 42 or later.
+assert manifest["plugin_api"] == 56
+panel = manifest["panel"][0]
+assert panel["height"] == "content" and panel["max_height"] > 0, "menus and forms follow their content"
 assert re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", manifest["version"])
 keys = manifest["panel"][0]["capture_keys"]
 assert "Return" not in keys and "Left" not in keys and "Right" not in keys, "capture steals editor keys"

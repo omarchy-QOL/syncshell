@@ -28,12 +28,11 @@ ColumnLayout {
                 label: device.name || device.id, description: (device.addresses || []).join(", ")})))
         onChosen: id => root.controller.chooseDeviceSource(id)
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         visible: !root.accepting && root.controller.service.nearbyDevices.length === 0
         text: "No nearby devices discovered. Copy the device ID from the other peer and enter it manually."
-        muted: true
     }
     SharedWidgetFormField {
         id: deviceId
@@ -71,11 +70,10 @@ ColumnLayout {
         onEdited: value => root.controller.edit("deviceName", value)
         onAccepted: root.controller.save()
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: "Add this device on the other peer to complete the connection. Share folders separately."
-        muted: true
     }
     SharedWidgetNativeText {
         objectName: "device-validation"
@@ -85,7 +83,7 @@ ColumnLayout {
         visible: text !== ""
         tone: "warning"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "save-device"
         style: root.style
         text: root.accepting ? "Accept device" : "Add device"

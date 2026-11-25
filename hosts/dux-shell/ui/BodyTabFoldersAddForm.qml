@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
-import "UiConstants.js" as UiConstants
 
 ColumnLayout {
     id: root
@@ -18,79 +17,58 @@ ColumnLayout {
         enabled: !root.controller.submitting
         onCancelled: root.controller.closeForm()
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Local directory"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     RowLayout {
         Layout.fillWidth: true
-        DTextField {
+        SharedWidgetFormField {
             id: pathField
             Layout.fillWidth: true
-            implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-            topPadding: 2
-            bottomPadding: 2
-            font.pixelSize: Theme.fontSizeSmall
             text: root.controller.draft.path || ""
             placeholderText: "/path/to/my/folder"
             enabled: !root.controller.busy
             onTextEdited: root.controller.setDraft("path", text)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "folder_open"
             help: "Browse for directory"
             enabled: !root.controller.busy
             onClicked: root.controller.directoryPickerRequested()
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Label"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
-    DTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
-        implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-        topPadding: 2
-        bottomPadding: 2
-        font.pixelSize: Theme.fontSizeSmall
         text: root.controller.draft.label || ""
         placeholderText: "Derived from the directory name when empty"
         enabled: !root.controller.busy
         onTextEdited: root.controller.setDraft("label", text)
     }
-    StyledText {
+    SharedWidgetCaption {
         text: "Folder ID"
-        font.pixelSize: Theme.fontSizeSmall
-        color: Theme.onSurfaceVariant
     }
     RowLayout {
         Layout.fillWidth: true
-        DTextField {
+        SharedWidgetFormField {
             Layout.fillWidth: true
-            implicitHeight: UiConstants.CONTROL_HEIGHT + 4
-            topPadding: 2
-            bottomPadding: 2
-            font.pixelSize: Theme.fontSizeSmall
             text: root.controller.draft.folderId || ""
             enabled: !root.controller.busy && !root.controller.draft.pendingDeviceId
             onTextEdited: root.controller.setDraft("folderId", text)
             onAccepted: root.controller.submit()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "refresh"
             help: "Generate a new folder ID"
             enabled: !root.controller.busy && !root.controller.draft.pendingDeviceId
             onClicked: root.controller.suggestFolderId()
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: "Reuse the exact ID to rejoin an existing remote folder. A new ID creates a different folder identity."
-        color: Theme.onSurfaceVariant
-        font.pixelSize: Theme.fontSizeSmall
-        wrapMode: Text.WordWrap
     }
     StyledText {
         text: "Share with devices"
@@ -106,13 +84,11 @@ ColumnLayout {
         enabled: !root.controller.busy
         onToggled: value => root.controller.toggleDraft(value)
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: (root.controller.draft.ids || []).length ? "Selected devices receive a share offer and may need to accept it." : "Local only: not shared with other devices."
-        color: Theme.onSurfaceVariant
-        font.pixelSize: Theme.fontSizeSmall
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         text: "Add folder"
         busyText: "Adding..."

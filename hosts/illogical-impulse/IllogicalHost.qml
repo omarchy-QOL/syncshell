@@ -143,6 +143,14 @@ Scope {
         monochromeIcon: settingsController.values.monochrome
         probeIntervalSeconds: settingsController.values.probeIntervalSeconds
         refreshIntervalSeconds: settingsController.values.refreshIntervalSeconds
+        // Optional, as in the other adapters: which instance and which unit control it.
+        configPath: settingsController.values.configPath || ""
+        lifecyclePolicy: ({
+                kind: "systemd-user",
+                unit: settingsController.values.lifecycleUnit || "syncthing.service",
+                configPath: settingsController.values.lifecycleConfig || "",
+                authorized: true
+            })
     }
     PanelController {
         id: panelController

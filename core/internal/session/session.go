@@ -47,12 +47,13 @@ type Session struct {
 	readOnly       bool
 	desktopEnabled bool
 	desktop        *desktop.Bridge
-	executable     string
-	client         *syncthing.Client
-	target         syncthing.Target
-	binding        systemduser.Binding
-	lifecycle      systemduser.Controller
-	webProfile     webprofile.Policy
+	// Resolved on every hydrate, so an install after startup is found on refresh.
+	syncthingBinary string
+	client          *syncthing.Client
+	target          syncthing.Target
+	binding         systemduser.Binding
+	lifecycle       systemduser.Controller
+	webProfile      webprofile.Policy
 
 	refreshMu sync.Mutex
 	actionMu  sync.Mutex
@@ -99,7 +100,7 @@ func New(ctx context.Context, config Config) (*Session, error) {
 	}
 	return &Session{
 		readOnly:            config.ReadOnly,
-		executable:          syncthing.FindExecutable(config.Discovery.SyncthingBinary),
+		syncthingBinary:     config.Discovery.SyncthingBinary,
 		client:              client,
 		target:              target,
 		binding:             config.Lifecycle,
@@ -146,6 +147,10 @@ func (s *Session) Refresh(ctx context.Context) (PublishedSnapshot, error) {
 	return published, refreshErr
 }
 
+func installation(executable string) Installation {
+	return Installation{ExecutablePath: boundedPath(executable), Available: executable != ""}
+}
+
 func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 	previous := s.Current().State
 	snapshot := Snapshot{
@@ -158,9 +163,8 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 		NearbyDevices:  previous.NearbyDevices,
 		Activity:       previous.Activity,
 		WebUI:          previous.WebUI,
-		Installation: Installation{ExecutablePath: boundedPath(s.executable),
-			Available: s.executable != ""},
-		Truncation: previous.Truncation,
+		Installation:   installation(syncthing.FindExecutable(s.syncthingBinary)),
+		Truncation:     previous.Truncation,
 	}
 	if err := s.client.Health(ctx); err != nil {
 		snapshot.Connection.Phase = "error"

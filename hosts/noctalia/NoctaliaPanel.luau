@@ -4,11 +4,13 @@ local Controller = require("./hosts/noctalia/controllers/PanelController.luau")
 local Navigation = require("./hosts/noctalia/models/PanelNavigation.luau")
 local Model = require("./hosts/noctalia/models/PanelModel.luau")
 local Palette = require("./hosts/noctalia/controllers/ThemePaletteController.luau")
-local SharedWidgetControls = require("./hosts/noctalia/ui/SharedWidgetControls.luau")
+local Caption = require("./hosts/noctalia/ui/SharedWidgetCaption.luau")
+local TextButton = require("./hosts/noctalia/ui/SharedWidgetTextButton.luau")
+local Layout = require("./hosts/noctalia/ui/SharedWidgetLayout.luau")
 local Header = require("./hosts/noctalia/ui/Header.luau")
 local BodyTabFolders = require("./hosts/noctalia/ui/BodyTabFolders.luau")
 local BodyTabDevices = require("./hosts/noctalia/ui/BodyTabDevices.luau")
-local BodyInvitations = require("./hosts/noctalia/ui/BodyInvitations.luau")
+local BodyPendingRequests = require("./hosts/noctalia/ui/BodyPendingRequests.luau")
 local BodyMore = require("./hosts/noctalia/ui/BodyMore.luau")
 local BodyTabFoldersAddForm = require("./hosts/noctalia/ui/BodyTabFoldersAddForm.luau")
 local AddDeviceForm = require("./hosts/noctalia/ui/BodyTabDevicesAddForm.luau")
@@ -47,14 +49,14 @@ local function render()
     controller.dropdownLong = nil
     controller.navigation, controller.actionNavigation, controller.dropdownList = nil, nil, nil
     panel.setWantsSecondTicks(controller:needsTicks())
-    panel.setNeedsFrameTick(snapshotsStepping or controller:animating())
+    panel.setNeedsFrameTick(snapshotsStepping or controller:animating() or controller:syncing())
     if v.details then
         panel.render(ui.column({ key = "details", flexGrow = 1, padding = 12, gap = 8 }, {
-            SharedWidgetControls.label(v.details.title),
-            ui.scroll({ flexGrow = 1 }, { SharedWidgetControls.label(v.details.text) }),
+            Caption.label(v.details.title),
+            ui.scroll({ flexGrow = 1 }, { Caption.label(v.details.text) }),
             ui.row({ gap = 8 }, {
-                SharedWidgetControls.button("Back", function() v.details = nil; controller:save() end),
-                SharedWidgetControls.button("Copy full details", function() controller:copy(v.details.text) end),
+                TextButton.render("Back", function() v.details = nil; controller:save() end),
+                TextButton.render("Copy full details", function() controller:copy(v.details.text) end),
             }),
         }))
         return
@@ -65,7 +67,7 @@ local function render()
     else
         local function tab(key, text, section)
             -- Omarchy marks the open tab with a quiet fill; the host's selected button is loud.
-            return ui.row({ key = key, height = Ui.control, paddingH = 10, align = "center", radius = 3, border = "outline", borderWidth = 1,
+            return ui.row({ key = key, height = Ui.control, paddingH = 10, align = "center", radius = 3, border = "outline_variant", borderWidth = 1,
                 fill = v.section == section and "on_surface/0.18" or "#00000000",
                 onClick = function()
                     -- Omarchy closes open lists with the tab.
@@ -86,7 +88,7 @@ local function render()
         end
         -- Omarchy's list floats over the card and leaves these in view.
         if not (controller.dropdownList and (v.filtersOpen or controller.dropdownLong)) then
-            local invitations = BodyInvitations.render(controller)
+            local invitations = BodyPendingRequests.render(controller)
             if invitations then table.insert(body, invitations) end
             table.insert(body, BodyMore.render(controller))
         end
@@ -95,11 +97,11 @@ local function render()
     local bodyKey = v.form and ("form-" .. tostring(v.form.token)) or ("overview-" .. v.section)
     -- Omarchy's settings menu replaces the whole panel.
     local top = (v.form and v.form.kind == "settings") and {} or { Header.render(controller, v.form ~= nil) }
-    if #top > 0 then table.insert(top, SharedWidgetControls.separator()) end
+    if #top > 0 then table.insert(top, Layout.separator()) end
     -- Omarchy's forms open beside the panel, its view options and long lists over the footer;
     -- this fixed surface lends them the footer's space.
     local bottom = (v.form or (controller.dropdownList and (v.filtersOpen or controller.dropdownLong))) and {}
-        or { SharedWidgetControls.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
+        or { Layout.separator(), FooterActions.render(controller, enabled), FooterShortcutHint.render() }
     -- Retained native nodes keep an omitted prop, so opacity is always explicit.
     local opacity = v.confirm and 0.35 or 1
     -- The host insets a scroll's content, so the edges above and below follow it.
@@ -123,18 +125,20 @@ local function render()
         Confirmation.dim(top_); Confirmation.dim(bottom_)
         panel.render(ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
             top_,
-            ui.column({ key = "panel-dialog", flexGrow = 1, paddingH = 4, justify = "center" }, { SharedDialogChoice.render(controller, drift) }),
+            ui.column({ key = "panel-dialog", paddingH = 4 }, { SharedDialogChoice.render(controller, drift) }),
             bottom_,
         }))
         return
     end
     if v.confirm then
         Confirmation.dim(top_); Confirmation.dim(bottom_)
-        -- Omarchy's scrim cancels; the space around the dialog stands in for it.
-        local function scrim() return ui.box({ flexGrow = 1, fill = "#00000000", onClick = function() controller:cancel() end }) end
+        -- Omarchy's scrim cancels: here the dimmed header and footer do, so the
+        -- panel stays as tall as its content instead of padding the dialog.
+        local cancel = function() controller:cancel() end
+        top_.props.onClick, bottom_.props.onClick = cancel, cancel
         panel.render(ui.column({ flexGrow = 1, padding = 12, gap = 8 }, {
             top_,
-            ui.column({ key = "panel-dialog", flexGrow = 1, paddingH = 4 }, { scrim(), Confirmation.render(controller), scrim() }),
+            ui.column({ key = "panel-dialog", paddingH = 4 }, { Confirmation.render(controller) }),
             bottom_,
         }))
         return
@@ -157,14 +161,15 @@ local snapshots = SnapshotStore.reader(noctalia, function(value)
     controller:save()
 end, function(active)
     snapshotsStepping = active
-    panel.setNeedsFrameTick(opened and (active or controller:animating()))
+    panel.setNeedsFrameTick(opened and (active or controller:animating() or controller:syncing()))
 end)
 noctalia.state.watch("snapshot", function(value) snapshots.select(value) end)
 
 function onConfigChanged() render() end
 function onFrameTick()
     snapshots.step()
-    if controller:animating() then render() else panel.setNeedsFrameTick(snapshotsStepping) end
+    if controller:animating() or controller:advanceActivity() then render()
+    elseif not controller:syncing() then panel.setNeedsFrameTick(snapshotsStepping) end
 end
 function update() controller:tick() end
 

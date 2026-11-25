@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.components.controls
 import qs.services
 import "."
@@ -18,17 +16,13 @@ ColumnLayout {
                 label: d.name || d.id,
                 detail: [d.id, (d.addresses || []).join(", ")].filter(Boolean).join(" · ")
             }))
-    component Caption: StyledText {
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
-    }
     BodyFormHeader {
         Layout.fillWidth: true
         title: "Add remote device"
         busy: root.controller.busy
         onCancelled: root.controller.cancelForm()
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Device source"
     }
     SharedWidgetDropdown {
@@ -44,10 +38,10 @@ ColumnLayout {
                 deviceId: id
             })
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Device ID"
     }
-    SharedWidgetTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
         objectName: "syncshellInitialFocus"
         hint: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
@@ -57,18 +51,17 @@ ColumnLayout {
             deviceId: text
         })
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: !root.nearby.length
         text: "No nearby device found. Use the device ID."
-        font: Tokens.font.label.medium
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Remote device name"
     }
-    SharedWidgetTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
         hint: "Optional; adopted from the remote when empty"
         text: root.controller.view.draft.deviceName || ""
@@ -77,7 +70,7 @@ ColumnLayout {
             deviceName: text
         })
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         caption: "Add remote device"
         primary: true

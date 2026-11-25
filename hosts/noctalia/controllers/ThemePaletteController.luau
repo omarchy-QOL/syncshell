@@ -42,10 +42,10 @@ end
 function Palette.read(host)
     Palette.refresh(host)
     local colors = {}
-    for key, role in { background = "surface", surface = "surface", surfaceVariant = "surface_variant",
+    for key, role in { background = "surface", surface = "surface", surfaceVariant = "surface_container",
         foreground = "on_surface", muted = Palette.roles.muted, accent = "primary",
         success = Palette.roles.success, warning = Palette.roles.warning,
-        danger = Palette.roles.error, border = "outline", info = Palette.roles.info } do
+        danger = Palette.roles.error, border = "outline_variant", info = Palette.roles.info } do
         local color = host.getColor(role)
         if type(color) ~= "string" or not string.match(color, "^#%x%x%x%x%x%x$") then
             return nil, "Noctalia did not provide the required palette role: " .. role

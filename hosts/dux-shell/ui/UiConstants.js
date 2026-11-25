@@ -11,3 +11,8 @@ var FOCUS_RING_ROOM = 6;
 // Omarchy's action notices stay this long, then fade out.
 var NOTICE_VISIBLE_MS = 10000;
 var NOTICE_FADE_MS = 350;
+// Toolbar rows: actions sit close together, the selector keeps more room.
+var ACTION_GAP = 6;
+var SELECTOR_GAP = 12;
+// One card detail line, icon or not; cards reserve room for three.
+var DETAIL_LINE_EXTRA = 6;

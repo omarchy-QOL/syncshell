@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Ui as Ui
 
+// Not folded into SharedWidgetTextButton: that swaps in an inert copy when disabled.
 Ui.Button {
     id: root
 

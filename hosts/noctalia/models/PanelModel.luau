@@ -311,6 +311,15 @@ local function folderSuffix(folder)
     return (folder.label or "") ~= "" and folder.label ~= Model.folderLabel(folder) and (" · " .. folder.label) or ""
 end
 
+-- The core's installation report decides once it arrives; the start-up PATH
+-- check only stands in before the first snapshot, so installing Syncthing and
+-- refreshing clears the hint without a shell restart.
+function Model.syncthingMissing(status, snapshot)
+    local available = (snapshot.installation or {}).available
+    if available ~= nil then return available == false end
+    return status.syncthingMissing == true
+end
+
 function Model.folderMeta(snapshot, folder, scanning)
     local status = folder.status or {}
     if Model.folderProblem(folder) then
@@ -367,9 +376,8 @@ function Model.indicator(snapshot, status)
     local problems = counts.folderProblems or 0
     local serviceOff = Model.lifecycleAvailable(lifecycle) and lifecycle.active ~= true
     local summary = "Up to date"
-    if status.syncthingMissing and not connection.online then summary = "Syncthing is not installed"
+    if Model.syncthingMissing(status, snapshot) and not connection.online then summary = "Syncthing is not installed"
     elseif not status.ready then summary = status.error and "Syncthing unavailable" or "Starting Syncshell"
-    elseif installation.available == false and not connection.online then summary = "Syncthing is not installed"
     elseif serviceOff then summary = "Syncing stopped"
     elseif phase == "discovering" then summary = "Finding Syncthing"
     elseif phase == "loading" then summary = "Reading status"

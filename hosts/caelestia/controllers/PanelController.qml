@@ -207,7 +207,9 @@ QtObject {
                 detail: detail,
                 confirm: choice.confirm || "Yes",
                 cancel: choice.cancel || "No",
-                destructive: choice.destructive !== false,
+                // As Dux: relinking and service changes are not destructive.
+                destructive: choice.destructive !== undefined ? choice.destructive !== false
+                    : !(action === "folder.resume" || String(action).indexOf("lifecycle.") === 0),
                 styled: choice.styled === true
             }
         });

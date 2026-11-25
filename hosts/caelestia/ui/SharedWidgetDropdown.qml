@@ -125,7 +125,7 @@ Item {
             id: contentColumn
             RowLayout {
                 Layout.fillWidth: true
-                SharedWidgetTextField {
+                SharedWidgetFormField {
                     id: search
                     Layout.fillWidth: true
                     hint: "Search"
@@ -149,7 +149,7 @@ Item {
                             root.select(row.value);
                     }
                 }
-                SharedWidgetSquareActionButton {
+                SharedWidgetIconButton {
                     visible: !!root.filterController
                     icon: "filter_list"
                     help: "Folder filters and sort order"
@@ -258,7 +258,7 @@ Item {
                 visible: !root.filtered.length
                 text: "No matches"
             }
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 visible: root.multiple
                 caption: "Done"
                 onClicked: menu.close()

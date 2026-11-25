@@ -7,11 +7,6 @@ Shared.AdapterService {
     id: root
     property bool active: false
     property bool monochromeIcon: false
-    lifecyclePolicy: ({
-            kind: "systemd-user",
-            unit: "syncthing.service",
-            authorized: true
-        })
     desiredServiceState: "disabled"
     desktopAuthorized: true
     profilePolicy: ({

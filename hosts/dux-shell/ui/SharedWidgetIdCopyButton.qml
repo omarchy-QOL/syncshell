@@ -5,7 +5,7 @@ import "UiConstants.js" as UiConstants
 
 // Compact "copy ID" chip as in Omarchy: icon plus a short caption, never the
 // ID. Without a caption it is the square icon button Omarchy puts beside names.
-SharedWidgetTooltipButton {
+SharedWidgetTextButton {
     id: root
     property string value: ""
     property string caption: "ID"

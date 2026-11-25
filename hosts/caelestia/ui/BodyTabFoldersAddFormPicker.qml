@@ -33,11 +33,11 @@ ColumnLayout {
         onAccepted: root.directory = Paths.resolveFolderPath(text, Quickshell.env("HOME"))
     }
     RowLayout {
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             caption: "Up"
             onClicked: root.directory = root.directory.replace(/\/+$/, "").replace(/\/[^/]*$/, "") || "/"
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             caption: "Go"
             onClicked: root.directory = Paths.resolveFolderPath(path.text, Quickshell.env("HOME"))
         }
@@ -60,7 +60,7 @@ ColumnLayout {
         QQC.ScrollBar.vertical: StyledScrollBar {
             flickable: list
         }
-        delegate: SharedWidgetBusyButton {
+        delegate: SharedWidgetTextButton {
             required property string fileName
             required property string filePath
             width: ListView.view.width
@@ -74,11 +74,11 @@ ColumnLayout {
         wrapMode: Text.Wrap
     }
     RowLayout {
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             caption: "Cancel"
             onClicked: root.cancelled()
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             caption: "Choose"
             disabled: directories.status !== FolderListModel.Ready
             onClicked: root.selected(root.directory)

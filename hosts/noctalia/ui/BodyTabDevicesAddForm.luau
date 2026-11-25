@@ -1,6 +1,8 @@
 local Palette = require("../controllers/ThemePaletteController.luau")
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
+local FormField = require("./SharedWidgetFormField.luau")
 local Validation = require("../models/FormModel.luau")
 local Model = require("../models/PanelModel.luau")
 local Dropdown = require("./SharedWidgetDropdown.luau")
@@ -18,7 +20,7 @@ local function sourceSelector(controller, form)
     end
     form.nearbyEmpty = #rows == 1
     return ui.column({ gap = 4 }, {
-        SharedWidgetControls.caption("Device source"),
+        Caption.render("Device source"),
         Dropdown.render(controller, form, "device-source", "Device source", rows, form.sourceId or "", function(id)
             local source = sources[id]
             form.sourceId, form.deviceId, form.address = id, id, source.address or ""
@@ -29,7 +31,7 @@ local function sourceSelector(controller, form)
 end
 
 local function inline(caption, value)
-    return ui.row({ gap = 8, align = "center" }, { SharedWidgetControls.caption(caption), value })
+    return ui.row({ gap = 8, align = "center" }, { Caption.render(caption), value })
 end
 
 -- Omarchy's accept form keeps each caption beside its value.
@@ -47,7 +49,7 @@ local function acceptForm(controller, form)
         ui.label({ text = Model.middlePath(form.deviceId, 40), fontSize = Ui.caption, maxLines = 1, flexGrow = 1, textAlign = "end" }),
         IdCopyButton.render(controller, form.deviceId, "Copy device ID", "Copy device ID", "Device ID copied", Ui.smallControl),
     })))
-    table.insert(children, SharedWidgetControls.button(controller:actionLabel("device.add", "ACCEPT REMOTE DEVICE CONNECTION", "ACCEPTING..."),
+    table.insert(children, TextButton.render(controller:actionLabel("device.add", "ACCEPT REMOTE DEVICE CONNECTION", "ACCEPTING..."),
         function() controller:submitForm() end, not controller:busy() and controller.status.ready, "outline", "submit-device"))
     return ui.column({ gap = 8 }, children)
 end
@@ -55,19 +57,19 @@ end
 function Form.render(controller, form)
     if form.kind == "acceptDevice" then return acceptForm(controller, form) end
     local children = { BodyFormHeader.render(controller, "ADD REMOTE DEVICE"), sourceSelector(controller, form) }
-    table.insert(children, SharedWidgetControls.field(controller, form, "deviceId", "Device ID", {
+    table.insert(children, FormField.render(controller, form, "deviceId", "Device ID", {
         enabled = not form.sourceId or form.sourceId == "",
         revision = form.sourceRevision, placeholder = "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..." }))
     if form.nearbyEmpty then
         table.insert(children, ui.row({ gap = 4, align = "center" }, {
             ui.glyph({ name = "alert-triangle", size = Ui.caption, color = Palette.roles.warning }),
-            SharedWidgetControls.hint("No nearby device found. Use the device ID.", Palette.roles.warning),
+            Caption.hint("No nearby device found. Use the device ID.", Palette.roles.warning),
         }))
     end
-    table.insert(children, SharedWidgetControls.field(controller, form, "name", "Remote Device Name", {
+    table.insert(children, FormField.render(controller, form, "name", "Remote Device Name", {
         revision = form.sourceRevision,
         placeholder = "Optional; adopted from the remote when empty" }))
-    table.insert(children, SharedWidgetControls.button(controller:actionLabel("device.add", "ADD REMOTE DEVICE", "ADDING..."), function() controller:submitForm() end,
+    table.insert(children, TextButton.render(controller:actionLabel("device.add", "ADD REMOTE DEVICE", "ADDING..."), function() controller:submitForm() end,
         Model.validDeviceId(Validation.deviceId(form.deviceId)) and not controller:busy() and controller.status.ready, "outline", "submit-device"))
     return ui.column({ gap = 8 }, children)
 end

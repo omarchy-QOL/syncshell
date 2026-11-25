@@ -121,7 +121,7 @@ Item {
         else popup.close();
     }
     Component.onCompleted: if (expanded) popup.open()
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         id: trigger
         objectName: root.selectorKey + "-trigger"
         anchors.fill: parent
@@ -199,14 +199,13 @@ Item {
                     sourceComponent: root.optionsContent
                 }
             }
-            SharedWidgetNativeText {
+            SharedWidgetCaption {
                 style: root.style
                 visible: !root.controller.viewOptionsOpen
                 Layout.fillWidth: true
-                muted: true
                 text: root.filtered.length + " of " + root.options.length + " results"
             }
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 objectName: root.selectorKey + "-all"
                 style: root.style
                 visible: root.multiple && !root.controller.viewOptionsOpen

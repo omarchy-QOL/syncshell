@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../hosts/illogical-impulse/models/PanelModel.js" as Model
+import "../../hosts/illogical-impulse/models/FormModel.js" as FormModel
 
 TestCase {
     name: "IllogicalParityModels"
@@ -17,10 +18,10 @@ TestCase {
     }
     function test_identity_validation() {
         var own = "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA";
-        verify(Model.deviceValidation("bad", own, []) !== "");
-        verify(Model.deviceValidation(own.toLowerCase(), own, []).indexOf("this device") >= 0);
-        verify(Model.deviceValidation(own, "OTHER", [{id: own}]).indexOf("already") >= 0);
-        compare(Model.deviceValidation(own.toLowerCase(), "OTHER", []), "");
+        verify(FormModel.deviceValidation("bad", own, []) !== "");
+        verify(FormModel.deviceValidation(own.toLowerCase(), own, []).indexOf("this device") >= 0);
+        verify(FormModel.deviceValidation(own, "OTHER", [{id: own}]).indexOf("already") >= 0);
+        compare(FormModel.deviceValidation(own.toLowerCase(), "OTHER", []), "");
     }
     function test_icon_truth_and_error_totals() {
         compare(Model.iconVariant({phase: "core-unavailable", online: false, lifecycle: {}}), "notify");

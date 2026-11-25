@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Illogical lists invitations below both tabs instead of inside each tab;
-// hence a Body file of its own.
+// Device requests and folder offers; Illogical lists them below both tabs.
 ColumnLayout {
     id: root
     required property var style
@@ -14,11 +13,10 @@ ColumnLayout {
         Layout.fillWidth: true
         text: "Invitations · " + root.service.pendingDevices.length + " devices · " + root.controller.offerRows.length + " folders"
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: "No pending invitations"
-        muted: true
         visible: root.service.pendingDevices.length === 0 && root.controller.offerRows.length === 0
     }
     SharedWidgetDropdown {
@@ -35,7 +33,7 @@ ColumnLayout {
     }
     RowLayout {
         visible: root.controller.pendingDevice !== null
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "accept-pending-device"
             style: root.style
             text: "Accept device"
@@ -45,7 +43,7 @@ ColumnLayout {
                 root.controller.addDevice(root.controller.pendingDevice, true);
             }
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "dismiss-pending-device"
             style: root.style
             text: "Dismiss"
@@ -69,12 +67,11 @@ ColumnLayout {
         options: root.controller.offerRows
         onChosen: id => root.controller.pendingOfferId = id
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         visible: root.controller.selectedOffer !== null
         text: root.controller.selectedOffer ? root.controller.selectedOffer.description : ""
-        muted: true
     }
     SharedWidgetNativeText {
         style: root.style
@@ -85,7 +82,7 @@ ColumnLayout {
     }
     RowLayout {
         visible: root.controller.selectedOffer !== null
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "accept-pending-folder"
             style: root.style
             text: root.controller.selectedOffer && root.controller.selectedOffer.offer.encrypted ? "Open Web UI" : "Accept folder"
@@ -95,7 +92,7 @@ ColumnLayout {
                 root.controller.addFolder(root.controller.selectedOffer.offer);
             }
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "dismiss-pending-folder"
             style: root.style
             text: "Dismiss"

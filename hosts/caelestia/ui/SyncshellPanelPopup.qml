@@ -169,7 +169,7 @@ FocusScope {
                     width: parent.width
                     spacing: root.gap
                     RowLayout {
-                        SharedWidgetBusyButton {
+                        SharedWidgetTextButton {
                             id: folderTab
                             caption: "Folders (" + root.controller.service.folderCount + ")"
                             isToggle: true
@@ -179,7 +179,7 @@ FocusScope {
                                 tab: "folders"
                             })
                         }
-                        SharedWidgetBusyButton {
+                        SharedWidgetTextButton {
                             caption: "Devices (" + root.controller.service.remoteDevices().length + ")"
                             isToggle: true
                             type: TextButton.Tonal
@@ -189,7 +189,7 @@ FocusScope {
                             })
                         }
                     }
-                    RowLayout {
+                    SharedWidgetToolbar {
                         SharedWidgetDropdown {
                             id: mainSelector
                             Layout.fillWidth: true
@@ -205,21 +205,21 @@ FocusScope {
                                     deviceId: value
                                 })
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             id: add
                             icon: "add"
                             help: root.controller.view.tab === "folders" ? "Add folder (locally)" : "Add device"
                             disabled: !root.controller.fresh || root.controller.busy
                             onClicked: root.form(root.controller.view.tab === "folders" ? "add-folder" : "add-device", null, add)
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             id: share
                             icon: root.controller.view.tab === "folders" ? "share" : "folder_shared"
                             help: root.controller.view.tab === "folders" ? "Share folder\n(other device)" : "View folder shared\nwith selected device"
                             disabled: !root.controller.fresh || root.controller.busy || !(root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device)
                             onClicked: root.form(root.controller.view.tab === "folders" ? "share-folder" : "device-folders", root.controller.view.tab === "folders" ? root.controller.folder : root.controller.device, share)
                         }
-                        SharedWidgetSquareActionButton {
+                        SharedWidgetIconButton {
                             readonly property bool folders: root.controller.view.tab === "folders"
                             readonly property bool paused: folders && !!root.controller.folder?.paused
                             icon: paused ? "link" : "close"
@@ -253,18 +253,12 @@ FocusScope {
                             opacity: tabPages.folders ? 1 : 0
                             enabled: tabPages.folders
                             spacing: root.gap
-                            StyledText {
-                                Layout.fillWidth: true
-                                visible: tabPages.folders && !!root.controller.folder && !mainSelector.filtered.some(o => o.value === root.controller.view.folderId)
-                                text: "Selected folder is hidden by the filter"
-                                wrapMode: Text.Wrap
-                            }
                             BodyTabFoldersCard {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 controller: root.controller
                             }
-                            BodyInvitations {
+                            BodyPendingRequests {
                                 Layout.fillWidth: true
                                 controller: root.controller
                                 folders: true
@@ -282,7 +276,7 @@ FocusScope {
                                 Layout.fillHeight: true
                                 controller: root.controller
                             }
-                            BodyInvitations {
+                            BodyPendingRequests {
                                 Layout.fillWidth: true
                                 controller: root.controller
                                 folders: false
@@ -294,6 +288,9 @@ FocusScope {
                     IconTextButton {
                         id: moreToggle
                         type: TextButton.Text
+                        // Word first, chevron after, as in Omarchy's More/Less.
+                        LayoutMirroring.enabled: true
+                        LayoutMirroring.childrenInherit: true
                         icon: root.controller.view.more ? "expand_less" : "expand_more"
                         text: root.controller.view.more ? "Less" : "More"
                         activeFocusOnTab: true

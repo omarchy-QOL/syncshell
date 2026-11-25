@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 
 Column {
     id: root
@@ -29,13 +28,13 @@ Column {
     readonly property var pendingRows: controller.pendingDeviceRows()
     readonly property var selectedDevice: rowById(remoteRows, selectedDeviceId)
     readonly property var selectedPending: rowById(pendingRows, selectedPendingId)
-    readonly property bool popupOpen: deviceSelector.popupOpen || pendingSelector.popupOpen || addForm.popupOpen || foldersForm.popupOpen
+    readonly property bool popupOpen: deviceSelector.popupOpen || pendingRequests.popupOpen || addForm.popupOpen || foldersForm.popupOpen
     readonly property var keyboardRows: {
         var rows = [[deviceSelector, addDeviceButton, deviceFoldersButton, removeDeviceButton]];
         if (deviceCard.visible)
             rows = rows.concat(deviceCard.keyboardRows);
-        if (pendingSelector.visible)
-            rows.push([pendingSelector, acceptDeviceButton, dismissDeviceButton]);
+        if (pendingRequests.visible)
+            rows.push(pendingRequests.keyboardRow);
         return rows;
     }
 
@@ -128,7 +127,7 @@ Column {
 
     function closePopups() {
         deviceSelector.close();
-        pendingSelector.close();
+        pendingRequests.close();
         addForm.closePopups();
         foldersForm.closePopups();
     }
@@ -161,10 +160,7 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Style.space(8)
 
-    RowLayout {
-        width: parent.width
-        spacing: Style.space(6)
-
+    SharedWidgetToolbar {
         SharedWidgetDropdown {
             id: deviceSelector
             visible: root.remoteRows.length > 0
@@ -197,7 +193,7 @@ Column {
             font.pixelSize: Style.font.bodySmall
         }
 
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             id: addDeviceButton
             glyph: "\uf067"
             helpText: "Add device"
@@ -217,7 +213,7 @@ Column {
             }
         }
 
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             id: deviceFoldersButton
             visible: root.remoteRows.length > 0
             glyph: "󰉓"
@@ -238,7 +234,7 @@ Column {
             }
         }
 
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             id: removeDeviceButton
             glyph: "\uf00d"
             helpText: "Remove selected device"
@@ -280,14 +276,12 @@ Column {
         }
     }
 
-    Text {
+    SharedWidgetCaption {
         visible: root.selectedDevice && root.selectedDevice.folderIds.length === 0 && !root.foldersOpen
         width: parent.width
         text: "No folders are shared. Use the \uf1e0-button to share a folder."
-        textFormat: Text.PlainText
         color: root.warning
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.caption
+        fontFamily: root.fontFamily
         wrapMode: Text.WordWrap
     }
 
@@ -345,78 +339,33 @@ Column {
         }
     }
 
-    Column {
-        visible: root.pendingRows.length > 0
-        width: parent.width
-        spacing: Style.space(6)
-
-        PanelSectionHeader {
-            text: "PENDING DEVICE REQUESTS"
-            foreground: root.foreground
-            fontFamily: root.fontFamily
+    BodyPendingRequests {
+        id: pendingRequests
+        title: "PENDING DEVICE REQUESTS"
+        value: root.selectedPendingId
+        options: root.pendingOptions()
+        helpText: root.selectedPending ? "Remote device " + (root.selectedPending.name || root.selectedPending.shortId) + " attempted to connect." : ""
+        acceptHelp: "Accept remote device connection"
+        rejectHelp: "Dismiss incoming device request"
+        actionsEnabled: root.selectedPending && !root.syncthing.folderMutationBusy
+        foreground: root.foreground
+        success: root.success
+        urgent: root.urgent
+        fontFamily: root.fontFamily
+        keyboardCursor: root.keyboardCursor
+        onActionHovered: function (action) {
+            root.actionHovered(action);
         }
-
-        RowLayout {
-            width: parent.width
-            spacing: Style.space(6)
-
-            SharedWidgetDropdown {
-                id: pendingSelector
-                Layout.fillWidth: true
-                Layout.preferredHeight: Style.spacing.controlHeight
-                showLabel: false
-                rowHeight: Style.spacing.controlHeight
-                value: root.selectedPendingId
-                options: root.pendingOptions()
-                interactive: options.length > 1
-                helpText: root.selectedPending ? "Remote device " + (root.selectedPending.name || root.selectedPending.shortId) + " attempted to connect." : ""
-                foreground: root.foreground
-                fontFamily: root.fontFamily
-                hasCursor: root.keyboardCursor === pendingSelector
-                onHovered: function (hovered) {
-                    if (hovered)
-                        root.actionHovered(pendingSelector);
-                }
-                onChanged: function (value) {
-                    root.selectedPendingId = value;
-                }
-            }
-
-            SharedWidgetSquareActionButton {
-                id: acceptDeviceButton
-                glyph: "\uf00c"
-                helpText: "Accept remote device connection"
-                foreground: root.success
-                fontFamily: root.fontFamily
-                enabled: root.selectedPending && !root.syncthing.folderMutationBusy
-                hasCursor: root.keyboardCursor === acceptDeviceButton
-                onHovered: function (hovered) {
-                    if (hovered)
-                        root.actionHovered(acceptDeviceButton);
-                }
-                onClicked: root.openAccept()
-            }
-
-            SharedWidgetSquareActionButton {
-                id: dismissDeviceButton
-                glyph: "\uf00d"
-                helpText: "Dismiss incoming device request"
-                foreground: root.urgent
-                fontFamily: root.fontFamily
-                enabled: root.selectedPending && !root.syncthing.folderMutationBusy
-                hasCursor: root.keyboardCursor === dismissDeviceButton
-                onHovered: function (hovered) {
-                    if (hovered)
-                        root.actionHovered(dismissDeviceButton);
-                }
-                onClicked: root.controller.requestPendingDeviceDismiss(root.selectedPending)
-            }
+        onSelected: function (value) {
+            root.selectedPendingId = value;
         }
+        onAccepted: root.openAccept()
+        onRejected: root.controller.requestPendingDeviceDismiss(root.selectedPending)
     }
 
     BodyFormSideCard {
         panel: root.cardAnchor
-        trigger: acceptDeviceButton
+        trigger: pendingRequests.acceptButton
         shown: root.acceptOpen && root.selectedPending && root.visible && root.controller.opened
         onOpened: acceptForm.reset()
         onClosed: {

@@ -224,7 +224,7 @@ equal(c.view.form.path, "/draft", "late picker callback preserves canceled draft
 equal(c.view.form.picker, nil, "late picker callback cannot reopen browser")
 print("Noctalia model, controller, JSON, frame and form checks passed")
 local MultiSelect = require("../../hosts/noctalia/ui/SharedWidgetMultiSelect.luau")
-local BodyInvitations = require("../../hosts/noctalia/ui/BodyInvitations.luau")
+local BodyPendingRequests = require("../../hosts/noctalia/ui/BodyPendingRequests.luau")
 local many = {}
 for index = 1, 256 do table.insert(many, { id = tostring(index), name = "Duplicate name" }) end
 local manyForm = { token = 200, search = "", selected = { ["unavailable"] = true } }
@@ -236,9 +236,17 @@ for folder = 1, 32 do
     c.snapshot.pendingFolders[tostring(folder)] = { offeredBy = offered }
 end
 local invitationTree
-withBudget(function() invitationTree = BodyInvitations.render(c) end, 25)
+withBudget(function() invitationTree = BodyPendingRequests.render(c) end, 25)
 validate(invitationTree)
 c.view.form = { token = 201, picker = { path = "/", location = "/", after = "", history = {}, cursor = 1, parent = "/", entries = {} } }
 for index = 1, 256 do table.insert(c.view.form.picker.entries, { name = tostring(index), path = "/" .. tostring(index) }) end
 validate(Picker.render(c, c.view.form))
 print("Noctalia maximum native list sizes passed")
+
+-- Installing Syncthing, then refreshing, clears the hint: the core's report wins
+-- over the start-up PATH check once a snapshot arrives.
+equal(Model.syncthingMissing({ syncthingMissing = true }, {}), true, "missing before the first snapshot")
+equal(Model.syncthingMissing({ syncthingMissing = true }, { installation = { available = true } }), false,
+    "installed after a refresh")
+equal(Model.syncthingMissing({}, { installation = { available = false } }), true, "core reports it missing")
+print("Noctalia installation decision checks passed")

@@ -72,20 +72,6 @@ function toggleAll(ids, visible) {
     return ids.concat(visible.filter(function (id) { return ids.indexOf(id) < 0; }));
 }
 
-function folderDraft(offer) {
-    return {folderId: offer ? offer.folderId : "", path: "", label: offer ? offer.label : "",
-        deviceIds: offer ? [offer.deviceId] : [], pendingDeviceId: offer ? offer.deviceId : ""};
-}
-
-function folderValidation(draft, folders) {
-    if (!/^[-A-Za-z0-9._]{1,128}$/.test(draft.folderId)) return "Enter a valid folder ID";
-    if (!String(draft.path || "").trim()) return "Choose or enter a directory";
-    if (byId(folders, draft.folderId)) return "This folder ID is already configured";
-    if (draft.pendingDeviceId && (draft.deviceIds || []).indexOf(draft.pendingDeviceId) < 0)
-        return "Keep the offering device selected to accept its invitation";
-    return "";
-}
-
 function bytes(value) {
     var size = Math.max(0, Number(value || 0)), unit = 0;
     var units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -194,21 +180,6 @@ function iconVariant(state) {
     return "default";
 }
 
-function normalizeDeviceId(value) {
-    return String(value || "").trim().toUpperCase();
-}
-
-function deviceValidation(value, localId, devices) {
-    var id = normalizeDeviceId(value);
-    if (!id) return "Enter a device ID or choose a nearby device";
-    if (!/^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$/.test(id))
-        return "Use eight groups of seven letters A-Z or digits 2-7, separated by hyphens";
-    if (id === normalizeDeviceId(localId)) return "This ID belongs to this device";
-    if ((devices || []).some(device => normalizeDeviceId(device.id) === id))
-        return "This device is already configured";
-    return "";
-}
-
 function offerKey(offer) {
     return JSON.stringify([String(offer.folderId), String(offer.deviceId)]);
 }
@@ -221,44 +192,9 @@ function offerOptions(offers, deviceName) {
         role: offer.encrypted ? "warning" : "accent", offer: offer}));
 }
 
-function actionDescription(action, args, target) {
-    var label = target || args.folderId || args.deviceId || "Syncthing";
-    var descriptions = {
-        "folder.pause": ["Pause folder", "Pausing", "Paused " + label],
-        "folder.resume": ["Resume folder", "Resuming", "Resumed " + label],
-        "folder.forget": ["Forget folder", "Forgetting", "Forgot " + label + "; files were kept"],
-        "folder.add-existing": [args.createDirectory ? "Create directory and add" : "Add folder", "Adding folder", "Added " + label],
-        "folder.set-sharing": ["Save sharing", "Saving sharing", "Updated sharing for " + label],
-        "device.add": ["Add device", "Adding device", "Added " + label],
-        "device.remove": ["Remove device", "Removing device", "Removed " + label + "; files were kept"],
-        "device.pause": ["Pause device", "Pausing device", "Paused " + label],
-        "device.resume": ["Resume device", "Resuming device", "Resumed " + label],
-        "device.remove-folder-shares": ["Remove selected shares", "Removing shares", "Removed " + (args.folderIds || []).length + " shares from " + label + "; files were kept"],
-        "device.dismiss-pending": ["Dismiss invitation", "Dismissing", "Dismissed invitation from " + label],
-        "folder.dismiss-pending": ["Dismiss invitation", "Dismissing", "Dismissed " + label + " from " + (args.pendingDeviceId || "")],
-        "webui.remove-profile": ["Restore default and clean up", "Cleaning up profiles", "Restored default UI; owned profiles removed"],
-        "lifecycle.start": ["Start Syncthing", "Starting Syncthing", "Started Syncthing"],
-        "lifecycle.stop": ["Stop Syncthing", "Stopping Syncthing", "Stopped Syncthing"],
-        "lifecycle.enable": ["Enable on login", "Enabling service", "Enabled Syncthing on login"],
-        "lifecycle.disable": ["Disable on login", "Disabling service", "Disabled Syncthing on login"]
-    };
-    var value = descriptions[action] || ["Apply", "Applying", "Updated " + label];
-    return {label: value[0], busy: value[1], success: value[2],
-        destructive: ["folder.forget", "device.remove", "device.remove-folder-shares", "lifecycle.stop", "lifecycle.disable", "webui.remove-profile"].indexOf(action) >= 0};
-}
-
 function deviceDisplay(device, fresh) {
     return !fresh ? {label: "Unknown", role: "muted", help: "Current connection unavailable; values are last reported"}
         : device.paused ? {label: "Paused", role: "warning", help: "Connections and synchronization are paused"}
         : device.connected ? {label: "Connected", role: "success", help: "Available for synchronization"}
         : {label: "Disconnected", role: "muted", help: "Waiting for the remote device to connect"};
-}
-
-function shareDisplay(member, device, fresh) {
-    if (!fresh || !device || !device.connected || device.paused)
-        return {label: "Unconfirmed", role: "muted", help: "Remote acceptance is unconfirmed while the peer is unavailable"};
-    return member.remoteState === "valid" ? {label: "Shared", role: "success", help: "The remote device is sharing this folder back"}
-        : member.remoteState === "paused" ? {label: "Remote folder paused", role: "warning", help: "The remote device has paused this folder"}
-        : member.remoteState === "notSharing" ? {label: "Not sharing back", role: "warning", help: "The remote device has not accepted this folder"}
-        : {label: "Unconfirmed", role: "muted", help: "Remote acceptance is pending or not yet reported"};
 }

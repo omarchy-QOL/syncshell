@@ -135,6 +135,9 @@ QtObject {
                     throw new Error("Unsupported settings version");
                 if (typeof next.monochrome !== "boolean" || !Number.isInteger(next.probeIntervalSeconds) || next.probeIntervalSeconds < 1 || next.probeIntervalSeconds > 3600 || !Number.isInteger(next.refreshIntervalSeconds) || next.refreshIntervalSeconds < 60 || next.refreshIntervalSeconds > 3600 || ["default", "modern", "themed"].indexOf(next.webUi) < 0)
                     throw new Error("Invalid Syncshell settings; correct " + root.path);
+                for (let key of ["configPath", "lifecycleUnit", "lifecycleConfig"])
+                    if (next[key] !== undefined && typeof next[key] !== "string")
+                        throw new Error("Invalid Syncshell settings; correct " + root.path);
                 root.values = Object.assign({}, root.values, next);
                 root.ready = true;
             } catch (error) {

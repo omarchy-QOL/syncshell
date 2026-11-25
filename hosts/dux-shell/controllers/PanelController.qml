@@ -42,8 +42,8 @@ QtObject {
         interval: 10000
         onTriggered: root.recentlyLinkedFolderId = ""
     }
-    function folderActivity(folder) {
-        return Model.folderActivity(folder, fresh, service ? service.currentActivity : null);
+    function folderActive(folder) {
+        return Model.folderActive(folder, fresh, service ? service.currentActivity : null);
     }
     function rescanning(folder) {
         if (!service || !folder || folder.paused || !service.busy)
@@ -53,7 +53,7 @@ QtObject {
         return service._actionName === "folder.rescan-all" && (service.scanning(folder.id) || service.scanningFolderIds().length === 0);
     }
     function folderStatus(folder) {
-        return Model.folderStatus(folder, fresh, recentlyLinkedFolderId, !!folderActivity(folder), rescanning(folder));
+        return Model.folderStatus(folder, fresh, recentlyLinkedFolderId, folderActive(folder), rescanning(folder));
     }
 
     signal focusRequested(var target)

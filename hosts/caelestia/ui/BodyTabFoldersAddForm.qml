@@ -2,10 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.components.controls
-import qs.services
 import "."
 import "../models/PanelModel.js" as Model
 
@@ -16,22 +13,18 @@ ColumnLayout {
     readonly property bool locked: root.controller.busy || !!root.controller.view.confirmation
     readonly property var deviceIds: root.controller.view.draft.deviceIds || []
     signal browseRequested
-    component Caption: StyledText {
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
-    }
     BodyFormHeader {
         Layout.fillWidth: true
         title: "Add folder"
         busy: root.controller.busy
         onCancelled: root.controller.cancelForm()
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Local directory"
     }
     RowLayout {
         Layout.fillWidth: true
-        SharedWidgetTextField {
+        SharedWidgetFormField {
             objectName: "syncshellInitialFocus"
             Layout.fillWidth: true
             hint: "/path/to/my/folder"
@@ -41,17 +34,17 @@ ColumnLayout {
                 path: text
             })
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             icon: "folder_open"
             help: "Choose an existing local directory"
             disabled: root.controller.busy
             onClicked: root.browseRequested()
         }
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Label"
     }
-    SharedWidgetTextField {
+    SharedWidgetFormField {
         Layout.fillWidth: true
         hint: "Derived from the directory name when empty"
         text: root.controller.view.draft.label || ""
@@ -60,12 +53,12 @@ ColumnLayout {
             label: text
         })
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Folder ID"
     }
     RowLayout {
         Layout.fillWidth: true
-        SharedWidgetTextField {
+        SharedWidgetFormField {
             Layout.fillWidth: true
             hint: root.controller.idSuggestionPending ? "Generating..." : "Required folder identity"
             text: root.controller.view.draft.folderId || ""
@@ -75,26 +68,23 @@ ColumnLayout {
             })
             onAccepted: root.controller.submitForm()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             icon: "refresh"
             help: "Generate a new Syncthing folder ID"
             disabled: root.locked || !!root.controller.view.draft.pendingDeviceId
             onClicked: root.controller.suggestFolderId()
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: "Reuse the exact ID to rejoin an existing remote folder. A new ID creates a different folder identity."
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
         wrapMode: Text.Wrap
     }
-    Caption {
+    SharedWidgetCaption {
         text: "Share with devices"
     }
-    SharedWidgetDropdown {
+    SharedWidgetMultiSelect {
         Layout.fillWidth: true
-        multiple: true
         placeholder: "Local only"
         disabled: root.locked
         options: root.controller.service.shareableDevices().map(d => ({
@@ -107,14 +97,12 @@ ColumnLayout {
                 deviceIds: Model.toggle(selectedIds, id)
             })
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         text: root.deviceIds.length ? "Selected devices receive a share offer and may need to accept it." : "Local only: not shared with other devices."
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
         wrapMode: Text.Wrap
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         caption: "Add folder"
         primary: true

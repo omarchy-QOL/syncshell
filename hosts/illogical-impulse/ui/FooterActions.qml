@@ -15,13 +15,13 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: root.style.spacing
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Web UI"
             enabled: root.host.service.online && !root.controller.blocked
             onClicked: root.host.service.openWebUi()
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Rescan all"
             busyText: "Rescanning"
@@ -29,7 +29,7 @@ ColumnLayout {
             enabled: root.host.service.online && !root.controller.blocked
             onClicked: root.host.service.rescanAllFolders()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             style: root.style
             text: "Refresh"
             actionIcon: "refresh"
@@ -39,7 +39,7 @@ ColumnLayout {
             help: "Refresh status and recheck reported folder errors"
             onClicked: root.host.service.refreshStatus()
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             objectName: "settings"
             style: root.style
             text: "Settings"

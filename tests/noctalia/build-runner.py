@@ -8,14 +8,14 @@ import sys
 
 source, build, json_include = map(lambda value: pathlib.Path(value).resolve(), sys.argv[1:])
 revision = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"], text=True).strip()
-if revision != "8240b170dbbbf47b231170a795b24ae9ac7923f6":
+if revision != "a5444b9a2c2bc7c1aed5c59298a268e45de14055":
     raise SystemExit("unexpected Noctalia source pin")
 build.mkdir(parents=True, exist_ok=True)
 host = (source / "src/scripting/luau_host.cpp").read_text()
 start = host.index("  nlohmann::json luaToJson(")
 end = host.index("  int luau_state_set(", start)
 (build / "host-json.inc").write_text(host[start:end])
-reconciler = (source / "src/ui/ui_tree_reconciler.cpp").read_text()
+reconciler = (source / "src/scripting/ui/ui_tree_reconciler.cpp").read_text()
 props = {name: re.findall(r'"([^"\n]+)"', body) for name, body in re.findall(
     r'static const std::unordered_set<std::string> k(\w+)\s*=\s*\{(.*?)\};', reconciler, re.S)}
 mapping = {"column": "Flex", "row": "Flex", "scroll": "Scroll", "button": "Button", "label": "Label",

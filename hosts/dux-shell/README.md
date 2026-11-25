@@ -66,6 +66,7 @@ responsibilities use the same filenames; native APIs are not interchangeable.
 | Header and More            | `ui/Header.qml`, `ui/BodyMore.qml`                                   |
 | Footer                     | `ui/FooterActions.qml`, `ui/FooterShortcutHint.qml`                  |
 | Folder/device cards        | `ui/BodyTabFoldersCard.qml`, `ui/BodyTabDevicesCard.qml`             |
+| Pending requests           | `ui/BodyPendingRequests.qml`                                         |
 | Folder creation            | `ui/BodyTabFoldersAddForm.qml`                                       |
 | Device creation/acceptance | `ui/BodyTabDevicesAddForm.qml`, `ui/BodyTabDevicesAcceptForm.qml`    |
 | Sharing forms              | `ui/BodyTabFoldersShareForm.qml`, `ui/BodyTabDevicesFoldersForm.qml` |
@@ -81,8 +82,9 @@ DMS shows in its own Settings window. Omarchy files without a DMS twin: the DMS
 plugin manager owns removal (`SettingsSelfRemovalDialog`), and no host dialog
 needs `SharedDialogChoice`. The panel follows Omarchy's three parts: `Header`, a
 rule, the `Body*` area, and `FooterActions`, which starts with the second rule.
-Control sizes come from `ui/UiConstants.js`; the compact buttons keep their own
-wrappers because `DButton` and `DIconButton` start at 32 and 40 px.
+Control sizes come from `ui/UiConstants.js`; the compact buttons
+(`SharedWidgetTextButton`, `SharedWidgetIconButton`) keep their own wrappers
+because `DButton` and `DIconButton` start at 32 and 40 px.
 
 Status colors follow `docs/status-colors.md`: Omarchy's meanings with DMS's
 `success`, `warning`, `error`, `info` and `onSurfaceVariant` roles.
@@ -107,7 +109,10 @@ Before removal, use **Prepare plugin removal** in Syncshell settings and
 confirm restoration of the default Web UI. Cleanup removes only the marked
 `syncshell-dms-modern` and `syncshell-dms-themed` directories from Syncthing's
 GUI asset directory. It leaves configuration, synchronized files and other
-adapters' profiles intact. Remove the plugin through DMS afterward.
+adapters' profiles intact. Then remove the plugin: `dms plugins uninstall
+syncshell` for an install made through DMS, or delete the copied `Syncshell`
+directory for a manual install, which DMS lists as "not in registry" and does
+not uninstall.
 
 DMS has no guaranteed hook for direct directory deletion. If the plugin was
 already removed, select Syncthing's default Web UI first, then remove only

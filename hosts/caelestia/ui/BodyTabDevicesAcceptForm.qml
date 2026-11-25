@@ -2,20 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.components.controls
-import qs.services
 import "."
 import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
     required property var controller
-    component Caption: StyledText {
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
-    }
     BodyFormHeader {
         Layout.fillWidth: true
         title: "Accept remote device request"
@@ -24,10 +17,10 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        Caption {
+        SharedWidgetCaption {
             text: "Name"
         }
-        SharedWidgetTextField {
+        SharedWidgetFormField {
             Layout.fillWidth: true
             objectName: "syncshellInitialFocus"
             hint: "Optional name"
@@ -56,7 +49,7 @@ ColumnLayout {
             help: "Copy device ID"
         }
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         caption: "Accept remote device connection"
         primary: true

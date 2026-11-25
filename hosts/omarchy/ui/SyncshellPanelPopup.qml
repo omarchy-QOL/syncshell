@@ -521,7 +521,7 @@ KeyboardPanel {
             if (root.controller.folderConfirmAction === "create")
                 return "Create " + root.controller.folderCreationArgs.path + " and add the folder?";
             if (root.controller.folderConfirmAction === "dismiss-offer")
-                return "Reject folder request for " + root.controller.folderConfirmLabel + "?\n\nThis removes the pending announcement without adding the folder.";
+                return "Reject folder request for " + root.controller.folderConfirmLabel + "?\n\nThe folder is not added, and this device will not offer it again.";
             var folder = root.controller.folderById(root.controller.folderConfirmId);
             if (!folder)
                 return "Change this folder?";

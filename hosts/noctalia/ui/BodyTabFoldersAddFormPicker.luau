@@ -1,6 +1,7 @@
 local Ui = require("./UiConstants.luau")
 local BodyFormHeader = require("./BodyFormHeader.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
 local Form = require("../models/FormModel.luau")
 local Model = require("../models/PanelModel.luau")
 local Picker = {}
@@ -65,36 +66,36 @@ function Picker.render(controller, form)
         return true
     end
     local children = { BodyFormHeader.render(controller, "CHOOSE DIRECTORY"),
-        SharedWidgetControls.caption("Location"),
+        Caption.render("Location"),
         ui.input({ key = "picker-location-" .. p.path .. "-" .. p.after, value = p.location, focus = true, height = Ui.control, fontSize = Ui.body,
             enabled = not p.loading, onChange = function(value) p.location = value; controller:save() end, onSubmit = go }),
         ui.row({ gap = 6 }, {
-            SharedWidgetControls.button("Go", go, not p.loading),
-            SharedWidgetControls.button("Back", function() Picker.back(controller, p) end, #p.history > 0, "ghost", "picker-back"),
-            SharedWidgetControls.button("Parent directory", function() Picker.open(controller, p.parent) end,
+            TextButton.render("Go", go, not p.loading),
+            TextButton.render("Back", function() Picker.back(controller, p) end, #p.history > 0, "ghost", "picker-back"),
+            TextButton.render("Parent directory", function() Picker.open(controller, p.parent) end,
                 not p.loading and p.parent ~= nil and p.parent ~= p.path),
         }),
-        SharedWidgetControls.hint(Model.shortPath(p.path)),
+        Caption.hint(Model.shortPath(p.path)),
     }
-    if p.loading then table.insert(children, SharedWidgetControls.label("Reading directories...")) end
-    if p.error then table.insert(children, SharedWidgetControls.label(p.error, "error")) end
+    if p.loading then table.insert(children, Caption.label("Reading directories...")) end
+    if p.error then table.insert(children, Caption.label(p.error, "error")) end
     local list, first = {}, p.cursor
     for index = first, math.min(first + pageSize - 1, #p.entries) do
         local entry = p.entries[index]
         table.insert(list, ui.button({ key = entry.path, text = entry.name, glyph = "folder", glyphSize = Ui.body, fontSize = Ui.body, contentAlign = "start", height = Ui.control,
             variant = index == p.cursor and "default" or "ghost", enabled = not p.loading, onClick = function() Picker.open(controller, entry.path) end }))
     end
-    if not p.loading and not p.error and #p.entries == 0 then table.insert(list, SharedWidgetControls.label("No subdirectories")) end
+    if not p.loading and not p.error and #p.entries == 0 then table.insert(list, Caption.label("No subdirectories")) end
     -- Paged, not scrolled: a scroll area inside the form's own collapses to nothing.
     table.insert(children, ui.column({ key = "directories-" .. tostring(p.cursor), gap = 2 }, list))
     table.insert(children, ui.row({ gap = 6 }, {
-        SharedWidgetControls.button("Previous rows", function() p.cursor = math.max(1, first - pageSize); controller:save() end, first > 1),
-        SharedWidgetControls.button("Next rows", function() p.cursor = first + pageSize; controller:save() end, first + pageSize <= #p.entries),
+        TextButton.render("Previous rows", function() p.cursor = math.max(1, first - pageSize); controller:save() end, first > 1),
+        TextButton.render("Next rows", function() p.cursor = first + pageSize; controller:save() end, first + pageSize <= #p.entries),
     }))
-    if p.next and p.next ~= "" then table.insert(children, SharedWidgetControls.button("Next directory page", function()
+    if p.next and p.next ~= "" then table.insert(children, TextButton.render("Next directory page", function()
         Picker.open(controller, p.path, p.next)
     end, not p.loading)) end
-    table.insert(children, SharedWidgetControls.button("USE THIS DIRECTORY", function()
+    table.insert(children, TextButton.render("USE THIS DIRECTORY", function()
         form.path, form.pathRevision, form.picker = p.path, (form.pathRevision or 0) + 1, nil
         controller:save()
     end, not p.loading and not p.error, "outline", "Use this directory"))

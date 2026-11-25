@@ -336,7 +336,9 @@ function update()
     end
     if status.ready and not pending and now >= themeCheckAt then
         themeCheckAt = now + 5000
-        if currentTheme == "syncshell-noctalia-themed" then
+        -- A cleanup still waiting for the snapshot's theme to change is final too.
+        local removed = noctalia.state.get("profilesRemovedFor") == settings.webUi
+        if currentTheme == "syncshell-noctalia-themed" and not removed then
             local colors = Palette.read(noctalia)
             if colors and Palette.signature(colors) ~= lastPalette then
                 themeCheckAt = now + 60000

@@ -5,10 +5,9 @@ ColumnLayout {
     id: root
     required property var style
     required property var controller
-    RowLayout {
-        Layout.fillWidth: true
+    SharedWidgetToolbar {
         BodyTabFoldersSelector { style: root.style; controller: root.controller; Layout.fillWidth: true }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             objectName: "add-folder"
             style: root.style
             text: "Add folder"
@@ -20,7 +19,7 @@ ColumnLayout {
     }
     RowLayout {
         visible: root.controller.folder !== null
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "share-folder"
             style: root.style
             text: "Share"
@@ -28,7 +27,7 @@ ColumnLayout {
             enabled: root.controller.service.online && !root.controller.blocked
             onClicked: source => { root.controller.rememberTrigger(source); root.controller.shareFolder(root.controller.folder); }
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "folder-pause"
             style: root.style
             text: root.controller.folder && root.controller.folder.paused ? "Resume" : "Pause"
@@ -41,7 +40,7 @@ ColumnLayout {
                     folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
             }
         }
-        SharedWidgetNativeText { style: root.style; Layout.fillWidth: true; muted: true; text: root.controller.folderRows.length + " of " + root.controller.service.folders.length + " folders" }
+        SharedWidgetCaption { style: root.style; Layout.fillWidth: true; text: root.controller.folderRows.length + " of " + root.controller.service.folders.length + " folders" }
     }
     Loader {
         Layout.fillWidth: true

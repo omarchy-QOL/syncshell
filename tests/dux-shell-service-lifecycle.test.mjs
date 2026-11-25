@@ -120,14 +120,14 @@ test("connection edits retry even when startup never reached a handshake", () =>
     /onConnectionKeyChanged:\s*if\s*\(service\)\s*restartTimer\.restart\(\)/);
 });
 
-for (const name of ["SharedWidgetBusyButton", "SharedWidgetSquareActionButton"]) {
+for (const name of ["SharedWidgetTextButton", "SharedWidgetIconButton"]) {
   test(`${name} rejects held activation keys even after a fast action settles`, () => {
     const source = readFileSync(new URL(
       `../hosts/dux-shell/ui/${name}.qml`, import.meta.url), "utf8");
     let clicks = 0;
     const button = instance(source, "activateKey", {
       Qt: { Key_Return: 13, Key_Enter: 10, Key_Space: 32 },
-      enabled: true, busy: false, clicked() { clicks++; },
+      enabled: true, canActivate: true, busy: false, clicked() { clicks++; },
     });
     button.activateKey({ key: 13, isAutoRepeat: false });
     assert.equal(clicks, 1);

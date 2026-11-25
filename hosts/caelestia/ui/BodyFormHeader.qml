@@ -18,7 +18,7 @@ RowLayout {
         font: Tokens.font.title.medium
         wrapMode: Text.Wrap
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         caption: "Cancel"
         disabled: root.busy
         onClicked: root.cancelled()

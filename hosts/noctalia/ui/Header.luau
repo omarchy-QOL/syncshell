@@ -1,9 +1,21 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
 local InfoPair = require("./SharedWidgetInfoPair.luau")
 local Model = require("../models/PanelModel.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local Header = {}
+
+-- Only the header shows action notices, so this stays out of the shared widgets.
+local function notice(controller, text, color, title)
+    text = tostring(text or "")
+    local children = { ui.label({ text = text, color = color or "on_surface", fontSize = Ui.bodySmall, maxLines = 3 }) }
+    if #text > 180 or select(2, string.gsub(text, "\n", "")) > 2 then
+        table.insert(children, TextButton.render("Full " .. title, function()
+            controller.view.details = { title = title, text = text }; controller:save()
+        end, true, "ghost"))
+    end
+    return ui.column({ gap = 4 }, children)
+end
 
 local function truncated(values)
     for _, key in { "devices", "folders", "folderDevices", "pendingFolders", "pendingOffers", "pendingDevices", "nearbyDevices" } do
@@ -37,7 +49,7 @@ function Header.render(controller, compact)
             ui.row({ gap = 6, align = "center" }, {
                 ui.label({ text = string.upper(hostname), color = "on_surface_variant", fontSize = Ui.caption, fontWeight = "bold", maxLines = 1 }),
                 -- A native button drops its glyph below the text at this size.
-                ui.row({ key = "Copy ID", gap = 3, align = "center", height = 16, paddingH = 4, radius = 2, border = "outline", borderWidth = 1,
+                ui.row({ key = "Copy ID", gap = 3, align = "center", height = 16, paddingH = 4, radius = 2, border = "outline_variant", borderWidth = 1,
                     visible = deviceId ~= nil, tooltip = "Copy device ID", onClick = function() controller:copy(deviceId, "Device ID copied") end }, {
                     ui.glyph({ name = "copy", size = Ui.caption, color = "on_surface" }),
                     ui.label({ text = "device ID", color = "on_surface", fontSize = Ui.caption - 1, maxLines = 1 }),
@@ -54,7 +66,8 @@ function Header.render(controller, compact)
                 onChange = function(value)
                     -- Omarchy's switch swallows clicks during folder actions; `p` still works.
                     local busy = controller.status.busyAction
-                    if controller:busy() and string.sub(busy or "", 1, 10) ~= "lifecycle." then
+                    -- A scan the core stopped waiting for still counts, as in Omarchy.
+                    if (controller:busy() or controller:askedScanRunning()) and string.sub(busy or "", 1, 10) ~= "lifecycle." then
                         v.toggleRevision = (v.toggleRevision or 0) + 1; controller:save(); return
                     end
                     controller:send(Model.bool(value) and "lifecycle.start" or "lifecycle.stop", {})
@@ -66,7 +79,7 @@ function Header.render(controller, compact)
     -- Omarchy keeps warnings, errors and notices directly under the name, above
     -- the counts; folder error details live in More.
     -- A deliberate stop reports no connection problem.
-    local missing = not connection.online and (controller.status.syncthingMissing or (s.installation or {}).available == false)
+    local missing = not connection.online and Model.syncthingMissing(controller.status, s)
     local warning
     if missing then warning = "Syncthing is not installed. Open More for installation help."
     elseif not controller.status.ready and not controller.status.error then warning = "Starting native core"
@@ -87,9 +100,9 @@ function Header.render(controller, compact)
     local actionFailure = (v2.noticeKind == "error" or v2.noticeKind == "uncertain") and v2.message ~= "" and v2.message or nil
     -- One row, in Omarchy's priority: actions, settings, then the connection.
     local failure = actionFailure or controller.status.backgroundError or (not missing and controller.status.error) or connectionFailure
-    if failure then table.insert(children, SharedWidgetControls.notice(controller, failure, "error", "action details")) end
+    if failure then table.insert(children, notice(controller, failure, "error", "action details")) end
     if v2.noticeKind == "success" and v2.message ~= "" then
-        table.insert(children, SharedWidgetControls.notice(controller, v2.message, Palette.roles.success, "action details"))
+        table.insert(children, notice(controller, v2.message, Palette.roles.success, "action details"))
     end
     -- Omarchy sets status rows off from the counts.
     if #children > 1 and not compact then table.insert(children, ui.box({ height = 2, fill = "#00000000" })) end

@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-SharedWidgetBusyButton {
+SharedWidgetTextButton {
     id: root
     required property var controller
     property string value: ""

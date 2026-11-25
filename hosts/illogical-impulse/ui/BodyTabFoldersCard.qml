@@ -45,7 +45,8 @@ ColumnLayout {
     Loader {
         id: progress
         Layout.fillWidth: true
-        visible: root.status.needTotalItems > 0 && root.status.globalBytes > 0
+        // Placeholder rows keep their room, so a sync never resizes the card.
+        opacity: root.status.needTotalItems > 0 && root.status.globalBytes > 0 ? 1 : 0
         sourceComponent: root.style.progress
         Binding {
             target: progress.item
@@ -59,43 +60,32 @@ ColumnLayout {
         folderId: root.folder.id
         Layout.fillWidth: true
     }
-    Repeater {
-        model: root.folder.devices || []
-        SharedWidgetNativeText {
-            required property var modelData
-            style: root.style
-            Layout.fillWidth: true
-            visible: modelData.id !== root.service.localDeviceId
-            readonly property var share: Model.shareDisplay(modelData, root.service.device(modelData.id), root.service.online && root.service.connection.fresh)
-            text: root.service.deviceName(modelData.id) + " · " + share.label
-            tone: share.role
-        }
-    }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: root.displayStatus.help
-        muted: true
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: (root.folder.devices || []).filter(row => row.id !== root.service.localDeviceId).length
-            ? "Shared with remote devices listed above" : "Local only: no remote devices selected"
-        muted: true
+        // One line, not one row per device: the card keeps a fixed height.
+        readonly property int remote: (root.folder.devices || []).filter(row => row.id !== root.service.localDeviceId).length
+        text: remote ? "Shared with " + remote + " remote device" + (remote === 1 ? "" : "s") : "Local only: no remote devices selected"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "folder-errors"
         style: root.style
         text: "Show affected paths and errors"
-        visible: root.displayStatus.hasErrors
+        // Placeholder rows keep their room; the list of errors opens from here.
+        opacity: root.displayStatus.hasErrors ? 1 : 0
+        enabled: root.displayStatus.hasErrors
         tone: "danger"
         onClicked: root.controller.showDiagnostics(root.folder.id)
     }
     Flow {
         Layout.fillWidth: true
         spacing: 4
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Rescan"
             enabled: root.service.online && !root.folder.paused && !root.controller.blocked
@@ -103,7 +93,7 @@ ColumnLayout {
             busyText: "Rescanning"
             onClicked: root.service.rescanFolder(root.folder.id)
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Open"
             onClicked: Qt.openUrlExternally("file://" + root.folder.path.split("/").map(encodeURIComponent).join("/"))
@@ -113,7 +103,7 @@ ColumnLayout {
             style: root.style
             value: root.folder.id
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Forget"
             enabled: root.folder.paused === true && root.service.online && !root.controller.blocked
@@ -130,23 +120,13 @@ ColumnLayout {
     SharedWidgetNativeText {
         style: root.style
         Layout.fillWidth: true
-        text: root.status.error || ""
-        visible: text !== ""
+        text: root.status.error || " "
     }
-    Repeater {
-        model: root.status.errors || []
-        SharedWidgetNativeText {
-            required property var modelData
-            style: root.style
-            Layout.fillWidth: true
-            text: modelData.path + ": " + modelData.error
-        }
-    }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         text: "Recheck errors"
-        visible: Model.folderGroup(root.folder, true) === "errors"
-        enabled: root.service.online && !root.controller.blocked
+        opacity: Model.folderGroup(root.folder, true) === "errors" ? 1 : 0
+        enabled: Model.folderGroup(root.folder, true) === "errors" && root.service.online && !root.controller.blocked
         busy: root.service.busy && root.service._actionName === "folder.recheck-errors"
         busyText: "Rechecking errors"
         onClicked: root.service.recheckErrors()

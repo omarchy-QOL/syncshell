@@ -27,7 +27,20 @@ end
 function Controller:needsTicks()
     local connection = self.snapshot.connection or {}
     return self.view.noticeUntil ~= nil or self.view.linkedUntil ~= nil or self.view.refreshUntil ~= nil
-        or (self.snapshot.activity or {}).current ~= nil
+end
+
+-- Omarchy steps the activity dots every 500 ms; the second tick is too slow,
+-- so frame ticks drive them while a file syncs.
+function Controller:syncing()
+    return (self.snapshot.activity or {}).current ~= nil
+end
+
+function Controller:advanceActivity()
+    if not self:syncing() then return false end
+    local phase = math.floor(self.host.nowMs() / 500) % 4
+    if phase == self.activityPhase then return false end
+    self.activityPhase = phase
+    return true
 end
 
 function Controller:tick()
@@ -44,10 +57,6 @@ function Controller:tick()
             v.refreshSucceeded = false
             self:notice("Syncthing status refreshed", "success")
         end
-    end
-    if (self.snapshot.activity or {}).current then
-        self.activityPhase = ((self.activityPhase or 0) + 1) % 4
-        changed = true
     end
     if changed then self:save() end
 end
@@ -234,6 +243,16 @@ function Controller:actionLabel(action, label, busyLabel)
     return pending and (pending.action or pending.requestType) == action and (busyLabel or Actions.label(action, 2)) or label
 end
 
+-- A rescan this panel asked for, still running after the core stopped waiting.
+function Controller:askedScanRunning()
+    local asked = self.view.scanAsked
+    if not asked then return false end
+    for _, folder in self.snapshot.folders or {} do
+        if (asked == "*" or folder.id == asked) and Model.folderScanning(folder) then return true end
+    end
+    return false
+end
+
 function Controller:busy()
     local pending = self.view.pending
     if pending and pending.action == "folder.suggest-id" then pending = nil end
@@ -251,6 +270,10 @@ function Controller:send(action, args, closeForm, requestType)
     self.view.sequence += 1
     local id = self.view.view .. "-" .. tostring(self.view.sequence)
     local frozen = Model.copy(args or {})
+    -- Remembered past the core's wait for the request: the scan it started is
+    -- still this panel's folder action, as in Omarchy.
+    if action == "folder.rescan" then self.view.scanAsked = (frozen or {}).folderId
+    elseif action == "folder.rescan-all" then self.view.scanAsked = "*" end
     self.view.pending = { id = id, generation = self.status.generation,
         action = action, requestType = requestType or "action", args = frozen, closeForm = closeForm,
         notice = action and Actions.notice(action, frozen, self.snapshot) or "",

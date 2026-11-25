@@ -87,11 +87,10 @@ ColumnLayout {
             root.controller.ask("lifecycle." + id, {}, id + " Syncthing?", "Applies only to the verified syncthing.service user unit.");
         }
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         visible: !root.service.canControlService
         text: "Service control unavailable: " + (root.service.lifecycle.error || "this instance is externally managed or not yet verified")
-        muted: true
     }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
+import "UiConstants.js" as UiConstants
 
 // Omarchy's forced choice when the saved preference and systemd disagree.
 FocusScope {
@@ -61,6 +62,9 @@ FocusScope {
             id: firstButton
             width: parent.width
             maximumWidth: width
+            // A long answer wraps rather than losing its end.
+            wrapText: true
+            buttonHeight: UiConstants.CONTROL_HEIGHT
             text: root.decision ? root.decision.first.label : ""
             variant: "filled"
             KeyNavigation.tab: secondButton
@@ -72,6 +76,9 @@ FocusScope {
             id: secondButton
             width: parent.width
             maximumWidth: width
+            // A long answer wraps rather than losing its end.
+            wrapText: true
+            buttonHeight: UiConstants.CONTROL_HEIGHT
             text: root.decision ? root.decision.second.label : ""
             variant: "tonal"
             KeyNavigation.tab: firstButton

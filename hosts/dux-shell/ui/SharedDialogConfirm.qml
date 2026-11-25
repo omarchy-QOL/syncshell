@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.DCommon.Widgets
 import "../models/PanelModel.js" as Model
+import "UiConstants.js" as UiConstants
 
 // Omarchy's confirmation: confirm first, equal widths, the safe answer
 // preselected. DConfirmDialogContent fixes Cancel first, so this composes
@@ -75,16 +76,32 @@ FocusScope {
             color: Theme.onSurfaceVariant
             wrapMode: Text.Wrap
         }
+        // Omarchy's answers: control height, one width for both, centered.
         Row {
-            width: parent.width
+            anchors.horizontalCenter: parent.horizontalCenter
             spacing: Theme.spacingS
+            readonly property real answerWidth: Math.min((content.width - spacing) / 2,
+                Math.max(96, Math.max(confirmMetrics.advanceWidth, cancelMetrics.advanceWidth) + Theme.spacingL * 2))
+            TextMetrics {
+                id: confirmMetrics
+                text: root.text.confirm
+                font.pixelSize: Theme.fontSizeMedium
+            }
+            TextMetrics {
+                id: cancelMetrics
+                text: root.text.cancel
+                font.pixelSize: Theme.fontSizeMedium
+            }
             DButton {
                 id: confirmButton
-                width: (parent.width - parent.spacing) / 2
+                width: parent.answerWidth
                 maximumWidth: width
+                buttonHeight: UiConstants.CONTROL_HEIGHT
+                // A long answer wraps rather than losing its end.
+                wrapText: true
                 text: root.text.confirm
-                // As DConfirmDialogContent: destructive confirms are tonal danger.
-                variant: root.text.destructive ? "tonal" : "filled"
+                // Red only for what cannot simply be undone; otherwise both answers are neutral.
+                variant: "tonal"
                 danger: root.text.destructive
                 KeyNavigation.tab: cancelButton
                 onActiveFocusChanged: if (activeFocus)
@@ -93,8 +110,10 @@ FocusScope {
             }
             DButton {
                 id: cancelButton
-                width: (parent.width - parent.spacing) / 2
+                width: parent.answerWidth
                 maximumWidth: width
+                buttonHeight: UiConstants.CONTROL_HEIGHT
+                wrapText: true
                 text: root.text.cancel
                 variant: "tonal"
                 KeyNavigation.tab: confirmButton

@@ -1,5 +1,6 @@
 local Palette = require("../controllers/ThemePaletteController.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local TextButton = require("./SharedWidgetTextButton.luau")
 local BodyFormHeader = require("./BodyFormHeader.luau")
 local Model = require("../models/PanelModel.luau")
 local MultiSelect = require("./SharedWidgetMultiSelect.luau")
@@ -14,7 +15,7 @@ function Form.render(controller, form)
     }
     -- Omarchy shows only the message when nothing is shared.
     if #groups.confirmed + #groups.unconfirmed == 0 then
-        table.insert(children, SharedWidgetControls.hint("No folders are currently shared with this device.", Palette.roles.warning))
+        table.insert(children, Caption.hint("No folders are currently shared with this device.", Palette.roles.warning))
         return ui.column({ gap = 8 }, children)
     end
     table.insert(children, MultiSelect.render(controller, form, groups.confirmed, nil,
@@ -25,12 +26,12 @@ function Form.render(controller, form)
     table.insert(children, ui.row({ align = "center" }, {
         ui.glyph({ name = "alert-triangle", size = Ui.caption, color = Palette.roles.warning }),
         ui.box({ width = 4, height = 1, fill = "#00000000" }),
-        SharedWidgetControls.hint("Use", Palette.roles.warning),
+        Caption.hint("Use", Palette.roles.warning),
         ui.box({ width = 3, height = 1, fill = "#00000000" }),
         ui.glyph({ name = "share", size = Ui.caption, color = Palette.roles.warning }),
-        SharedWidgetControls.hint("button (share folder) to restore a folder.", Palette.roles.warning),
+        Caption.hint("button (share folder) to restore a folder.", Palette.roles.warning),
     }))
-    table.insert(children, SharedWidgetControls.button(controller:actionLabel("device.remove-folder-shares", "SAVE SHARING", "SAVING..."), function() controller:submitForm() end,
+    table.insert(children, TextButton.render(controller:actionLabel("device.remove-folder-shares", "SAVE SHARING", "SAVING..."), function() controller:submitForm() end,
         device ~= nil and #Model.removedShares(controller.snapshot, form) > 0 and not controller:busy()
             and controller.status.ready, "outline", "save-device-folders"))
     return ui.column({ gap = 8 }, children)

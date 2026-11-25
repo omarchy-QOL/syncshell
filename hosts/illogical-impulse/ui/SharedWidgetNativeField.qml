@@ -1,5 +1,7 @@
 import QtQuick
 
+// Host-only: the bare input of the family's native field, chosen at runtime;
+// SharedWidgetFormField labels it and the selector search uses it unlabelled.
 Item {
     id: root
     required property var style

@@ -1,9 +1,20 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local Layout = require("./SharedWidgetLayout.luau")
 local Palette = require("../controllers/ThemePaletteController.luau")
 local Model = require("../models/PanelModel.luau")
 local Dropdown = {}
 local pageSize = 6
+
+-- A native button has one glyph on its left; Omarchy's selector chevron sits right.
+function Dropdown.trigger(key, text, callback, enabled, muted, help, trailing, inert)
+    local cells = { ui.label({ text = text, color = muted and "on_surface_variant" or "on_surface", fontSize = Ui.body, maxLines = 1, flexGrow = 1 }) }
+    if trailing then table.insert(cells, ui.label({ text = trailing, color = "on_surface_variant", fontSize = Ui.caption, maxLines = 1 })) end
+    -- Omarchy dims the chevron of a selector with nothing else to choose.
+    table.insert(cells, ui.glyph({ name = "chevron-down", size = Ui.bodySmall, color = inert and "on_surface/0.32" or "on_surface/0.8" }))
+    return ui.row({ key = key, gap = 8, align = "center", height = Ui.control, paddingH = 10, radius = 4, border = "outline_variant",
+        borderWidth = 1, fill = "on_surface/0.05", flexGrow = 1, minWidth = 0, tooltip = help, onClick = enabled ~= false and callback or nil, opacity = enabled ~= false and 1 or 0.5 }, cells)
+end
 
 function Dropdown.render(controller, owner, key, label, rows, selected, choose, options)
     options = options or {}
@@ -13,7 +24,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
     local chosen
     for _, row in rows do if row.id == selected then chosen = row end end
     local function close() state.open = false; controller:save() end
-    local trigger = SharedWidgetControls.selectTrigger("select-" .. key, options.selectedLabel or (chosen and chosen.label) or "Choose", function()
+    local trigger = Dropdown.trigger("select-" .. key, options.selectedLabel or (chosen and chosen.label) or "Choose", function()
         -- Omarchy's selector only opens with something to choose.
         if options.openable == false or (options.openable == nil and #rows <= 1) then return end
         state.open = not state.open
@@ -100,7 +111,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
             end or nil }, cells))
     end
     if #matches == 0 then
-        table.insert(list, ui.row({ paddingH = 6 }, { SharedWidgetControls.hint(options.empty or (#rows == 0 and "No available items" or "No matching items")) }))
+        table.insert(list, ui.row({ paddingH = 6 }, { Caption.hint(options.empty or (#rows == 0 and "No available items" or "No matching items")) }))
     end
     table.insert(children, ui.column({ key = "results-" .. key, gap = 2 }, list))
     if #matches > pageSize then
@@ -118,7 +129,7 @@ function Dropdown.render(controller, owner, key, label, rows, selected, choose, 
                 end }),
         }))
     end
-    local tree = SharedWidgetControls.column({ key = "list-" .. key, gap = 6, radius = 0, border = "on_surface_variant", borderWidth = 1 }, children)
+    local tree = Layout.column({ key = "list-" .. key, gap = 6, radius = 0, border = "on_surface_variant", borderWidth = 1 }, children)
     -- Omarchy's list floats over the card. This host has no overlay, so a
     -- detached list takes the card's place instead.
     if options.detached then controller.dropdownList = tree; return trigger end

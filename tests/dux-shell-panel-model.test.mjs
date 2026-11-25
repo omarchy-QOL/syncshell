@@ -245,10 +245,10 @@ test("folder presentation preserves state precedence, local-only and remaining b
 });
 test("activity is current and belongs to the displayed folder", () => {
   const activity = { folderId: "one", action: "Uploading", detail: "photo.jpg" };
-  assert.equal(model.folderActivity({ id: "one" }, true, activity), "Uploading photo.jpg");
-  assert.equal(model.folderActivity({ id: "two" }, true, activity), "");
-  assert.equal(model.folderActivity({ id: "one" }, false, activity), "");
-  assert.equal(model.folderActivity(null, true, activity), "");
+  assert.equal(model.folderActive({ id: "one" }, true, activity), true);
+  assert.equal(model.folderActive({ id: "two" }, true, activity), false);
+  assert.equal(model.folderActive({ id: "one" }, false, activity), false);
+  assert.equal(model.folderActive(null, true, activity), false);
 });
 test("remote share confirmation requires fresh connected unpaused device state", () => {
   for (const remoteState of ["valid", "paused", "unknown", "notSharing"]) {
@@ -324,7 +324,7 @@ test("counts and confirmations match the Omarchy panel", () => {
   assert.deepEqual([remove.confirm, remove.destructive, forget.confirm, forget.destructive], ["Yes", true, "Yes", true]);
   const reject = model.confirmText("folder.dismiss-pending", { folderId: "abc", label: "Docs", deviceId: "PEER", deviceName: "peer" });
   assert.equal(reject.title, "Reject folder request for Docs (by peer)?");
-  assert.equal(reject.message, "This removes the pending announcement without adding the folder.");
+  assert.equal(reject.message, "The folder is not added, and this device will not offer it again.");
   assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).title,
     "Unlink folder: <b>Docs</b> (folder ID: abc)?");
   assert.equal(model.confirmText("folder.pause", { id: "abc", path: "/srv/Docs" }).message,

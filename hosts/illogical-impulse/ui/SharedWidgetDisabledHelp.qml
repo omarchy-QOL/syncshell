@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Window
 
+// Host-only: disabled native controls get no hover, so this overlay shows
+// their tooltip.
 Item {
     id: root
     required property Item control

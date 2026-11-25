@@ -14,7 +14,7 @@ RowLayout {
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
     }
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         text: "Cancel"
         onClicked: root.cancelled()
     }

@@ -42,7 +42,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: 4
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             objectName: "device-pause"
             text: root.device.paused ? "Resume" : "Pause"
@@ -54,7 +54,7 @@ ColumnLayout {
                 }, (root.device.paused ? "Resume " : "Pause ") + root.device.name + "?", root.device.id);
             }
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Web UI"
             enabled: root.service.online && !root.controller.blocked
@@ -63,22 +63,16 @@ ColumnLayout {
             }, "", root.device.id)
         }
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: root.displayStatus.help
-        muted: true
     }
-    Repeater {
-        model: root.service.folders.filter(folder => (folder.devices || []).some(member => member.id === root.device.id))
-        SharedWidgetNativeText {
-            required property var modelData
-            style: root.style
-            Layout.fillWidth: true
-            readonly property var share: Model.shareDisplay(modelData.devices.find(member => member.id === root.device.id),
-                root.device, root.service.online && root.service.connection.fresh)
-            text: (modelData.label || modelData.id) + " · " + share.label + "\n" + share.help
-            tone: share.role
-        }
+    // One line, not one row per folder: the card keeps a fixed height.
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        readonly property int shared: root.service.folders.filter(folder => (folder.devices || []).some(member => member.id === root.device.id)).length
+        text: shared ? "Shares " + shared + " folder" + (shared === 1 ? "" : "s") : "Shares no folders"
     }
 }

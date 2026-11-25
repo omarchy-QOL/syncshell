@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Layouts
 import qs.Common
 import qs.DCommon.Widgets
@@ -15,10 +16,11 @@ ColumnLayout {
     readonly property string statusWord: problemFolders.length > 0 ? "errors" : root.controller.fresh ? "clean" : "unavailable"
     readonly property var installation: service ? service.installation : ({})
     spacing: Theme.spacingS
-    SharedWidgetTooltipButton {
+    SharedWidgetTextButton {
         Layout.fillWidth: true
         flat: true
         leftAlign: true
+        iconAfter: true
         text: root.controller.moreOpen ? "Less" : "More"
         iconName: root.controller.moreOpen ? "expand_less" : "expand_more"
         Accessible.name: root.controller.moreOpen ? "Hide details" : "Show details"
@@ -33,10 +35,8 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
-            StyledText {
+            SharedWidgetCaption {
                 text: "Syncthing status"
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
             }
             StyledText {
                 text: root.statusWord
@@ -45,13 +45,10 @@ ColumnLayout {
                 color: root.statusWord === "errors" ? Theme.error : root.statusWord === "clean" ? Theme.success : Theme.onSurfaceVariant
             }
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             visible: !root.controller.fresh
             text: root.problemFolders.length > 0 ? "Last reported errors; current status is unavailable." : "Current Syncthing status is unavailable."
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
-            wrapMode: Text.Wrap
         }
         Repeater {
             model: root.problemFolders
@@ -67,22 +64,16 @@ ColumnLayout {
                         size: Theme.fontSizeSmall + 2
                         color: Theme.onSurfaceVariant
                     }
-                    StyledText {
+                    SharedWidgetCaption {
                         Layout.fillWidth: true
                         text: "affected: " + (modelData.path || modelData.id)
-                        textFormat: Text.PlainText
-                        font.pixelSize: Theme.fontSizeSmall
-                        color: Theme.onSurfaceVariant
                         wrapMode: Text.NoWrap
                         elide: Text.ElideLeft
                     }
                 }
-                StyledText {
+                SharedWidgetCaption {
                     Layout.fillWidth: true
                     text: Model.errorDetails(modelData)
-                    textFormat: Text.PlainText
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
                     color: Theme.error
                 }
             }
@@ -95,10 +86,8 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingS
-            StyledText {
+            SharedWidgetCaption {
                 text: "Installation"
-                font.pixelSize: Theme.fontSizeSmall
-                color: Theme.onSurfaceVariant
             }
             DIcon {
                 name: "info"
@@ -121,19 +110,18 @@ ColumnLayout {
                     text: root.installation.executablePath || ""
                 }
             }
-            SharedWidgetSquareActionButton {
+            SharedWidgetIconButton {
                 iconName: "help"
                 help: "Open Syncthing installation\nand removal documentation"
-                onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
+                // Through DMS, like every other desktop launch of this adapter.
+                onClicked: Quickshell.execDetached(["dms", "open", "https://docs.syncthing.net/intro/getting-started.html"])
             }
         }
-        StyledText {
+        SharedWidgetCaption {
             Layout.fillWidth: true
             visible: !!root.service && !root.installation.available
             text: "Install Syncthing with your distribution's package manager, then refresh."
-            font.pixelSize: Theme.fontSizeSmall
             color: Theme.warning
-            wrapMode: Text.Wrap
         }
         StyledText {
             Layout.fillWidth: true

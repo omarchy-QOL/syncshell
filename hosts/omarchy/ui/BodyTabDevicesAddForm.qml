@@ -83,47 +83,33 @@ Item {
             }
         }
 
-        Text {
-            text: "Device ID"
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-        }
-
-        TextField {
-            width: parent.width
+        SharedWidgetFormField {
+            label: "Device ID"
             text: root.deviceId
-            enabled: root.sourceId === ""
+            fieldEnabled: root.sourceId === ""
             placeholderText: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
             foreground: root.foreground
+            dim: root.dim
+            fontFamily: root.fontFamily
             onTextEdited: root.deviceId = text.toUpperCase()
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.controller.nearbyDeviceOptions().length === 1
             width: parent.width
             text: "  No nearby device found. Use the device ID."
-            textFormat: Text.PlainText
             color: root.warning
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 
-        Text {
-            text: "Remote Device Name"
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-        }
-
-        TextField {
-            width: parent.width
+        SharedWidgetFormField {
+            label: "Remote Device Name"
             text: root.deviceName
             placeholderText: "Optional; adopted from the remote when empty"
             foreground: root.foreground
+            dim: root.dim
+            fontFamily: root.fontFamily
             onTextEdited: root.deviceName = text
         }
 

@@ -8,11 +8,11 @@ pending; this is not a native-accepted release.
 ## Integration contract
 
 The tested source is `end-4/dots-hyprland` at
-`33f31a08caddd41422a2d97670adeeb52b4f1e7c`, with shapes at
+`21733c3ca7f4edc20faafedea844dc96002c6f7f`, with shapes at
 `e31ec4cb4ebf6a46b267f5c42eabf6874916fa16`. That source pins Quickshell to
-`41651d7dcd62a9400eb6f4f8a8580efe00901efb`. Offline execution here used
-Quickshell 0.3.1 and Qt 6.11.2 on Linux x86_64. The installed Hyprland version
-is 0.56.2; compositor integration was not exercised.
+`4f508be500dea6e5732cc3d50382a0048b17e7b1`. Offline execution here used
+Quickshell 0.3.2 and Qt 6.12.0 on Linux x86_64. The installed Hyprland version
+is 0.57.2; compositor integration was not exercised.
 
 The package owns only `syncshell/` inside the explicit target shell root.
 Marked import/entry blocks touch exactly four upstream files:
@@ -102,7 +102,10 @@ and `q` close. Directory browsing uses a parented, directory-capable Qt dialog.
 Settings live at `$XDG_CONFIG_HOME/syncshell/illogical-impulse.json` (default
 `~/.config/syncshell/illogical-impulse.json`), outside the payload. They control
 monochrome icons, probe/refresh intervals, and default/Modern/host-themed Web
-UI. Family and bar placement remain authoritative in the shell's own config.
+UI. Optional `configPath`, `lifecycleUnit` and `lifecycleConfig` select another
+Syncthing instance and the user unit that controls it (default
+`syncthing.service`). Family and bar placement remain authoritative in the
+shell's own config.
 Syncshell never writes that file. Invalid adapter settings are reported and
 can be corrected through Settings or the named private file.
 
@@ -145,6 +148,7 @@ Paths below are relative to `hosts/illogical-impulse/`.
 | Lifetime and integration  | `IllogicalHost.qml`, `IllogicalService.qml`                |
 | Focus and picker          | `IllogicalPanel.qml`, `ui/BodyTabFoldersAddFormPicker.qml` |
 | Geometry and navigation   | `models/PanelModel.js`, `models/PanelNavigation.js`        |
+| Validation, action text   | `models/FormModel.js`, `models/ActionModel.js`             |
 | Drafts and action targets | `controllers/PanelController.qml`                          |
 | Private settings          | `controllers/SettingsController.qml`                       |
 | Palette refresh           | `controllers/ThemePaletteController.qml`                   |
@@ -198,7 +202,7 @@ intended host; no simplified rendering fallback replaces the native types.
 SDK-aware lint resolves actual native imports; dynamic token/loader metadata
 and Quickshell's runtime-selected `PanelWindow` backend are informational.
 The pinned upstream `WTextField.qml:15` emits a known QColor/color-group warning
-on Qt 6.11.2. The fixture permits that exact upstream diagnostic and exactly
+on Qt 6.12.0. The fixture permits that exact upstream diagnostic and exactly
 one deliberate settings write-failure warning per family, with retained-draft
 assertions.
 Other warnings fail the run.

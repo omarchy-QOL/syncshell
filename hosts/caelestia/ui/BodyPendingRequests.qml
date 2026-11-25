@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Caelestia.Config
-import qs.components
 import qs.services
 import "."
 import "../models/PanelModel.js" as Model
@@ -30,12 +28,10 @@ ColumnLayout {
     property string selectedValue: ""
     readonly property var selected: rows.find(row => row.value === selectedValue) || rows[0] || null
     visible: rows.length > 0
-    StyledText {
+    SharedWidgetCaption {
         text: root.folders ? "Pending folder requests" : "Pending device requests"
-        font: Tokens.font.label.medium
-        color: Colours.palette.m3onSurfaceVariant
     }
-    RowLayout {
+    SharedWidgetToolbar {
         Layout.fillWidth: true
         SharedWidgetDropdown {
             Layout.fillWidth: true
@@ -43,7 +39,7 @@ ColumnLayout {
             value: root.selected ? root.selected.value : ""
             onChosen: value => root.selectedValue = value
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             id: accept
             icon: "check"
             success: true
@@ -51,7 +47,7 @@ ColumnLayout {
             disabled: !root.selected || root.controller.busy
             onClicked: root.formRequested(root.folders ? "add-folder" : "accept-device", root.selected.offer, accept)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             icon: "close"
             danger: true
             help: root.folders ? "Reject folder request" : "Dismiss incoming device request"
@@ -62,7 +58,7 @@ ColumnLayout {
                     root.controller.confirm("folder.dismiss-pending", {
                         folderId: offer.folderId,
                         pendingDeviceId: offer.deviceId
-                    }, "Reject folder request for " + (offer.label || offer.folderId) + " (by " + root.controller.service.deviceName(offer.deviceId) + ")?", "This removes the pending announcement without adding the folder.");
+                    }, "Reject folder request for " + (offer.label || offer.folderId) + " (by " + root.controller.service.deviceName(offer.deviceId) + ")?", "The folder is not added, and this device will not offer it again.");
                 else
                     root.controller.confirm("device.dismiss-pending", {
                         deviceId: offer.id,
@@ -71,11 +67,10 @@ ColumnLayout {
             }
         }
     }
-    StyledText {
+    SharedWidgetCaption {
         Layout.fillWidth: true
         visible: root.folders && !!root.selected?.offer.encrypted
         text: "Encrypted or untrusted shares require setup in Web UI."
-        font: Tokens.font.label.medium
         color: Model.statusColour(Colours.palette, "warning")
         wrapMode: Text.Wrap
     }

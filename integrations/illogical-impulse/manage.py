@@ -140,7 +140,7 @@ def prepare(root, payload, remove):
         if build['architecture'] != platform.machine():
             fail('Payload architecture does not match this host')
         probe = subprocess.run([str(payload / 'bin/syncshell-core')], capture_output=True, text=True, timeout=5)
-        if probe.returncode != 1 or 'expected probe, status, stream' not in probe.stderr:
+        if probe.returncode != 1 or 'expected probe, status' not in probe.stderr:
             fail('Bundled Go core could not execute on this host')
     changes = {}
     for hook in (old['hooks'] if old else []) + ([] if remove else metadata['hooks']):

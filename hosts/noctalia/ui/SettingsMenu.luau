@@ -1,5 +1,6 @@
 local Ui = require("./UiConstants.luau")
-local SharedWidgetControls = require("./SharedWidgetControls.luau")
+local Caption = require("./SharedWidgetCaption.luau")
+local Layout = require("./SharedWidgetLayout.luau")
 local SettingsMenu = {}
 
 local function row(key, title, description, callback, color, fill)
@@ -12,7 +13,7 @@ end
 function SettingsMenu.render(controller)
     local form = controller.view.form
     return ui.column({ key = "settings-menu", gap = 4 }, {
-        SharedWidgetControls.caption("SETTINGS"),
+        Caption.render("SETTINGS"),
         row("settings-open", "Open settings file", "Edit icon and Web UI preferences", function() controller:cancel(); controller:openSettingsFile() end, nil,
             -- Omarchy starts with the first row selected.
             not controller.view.actionCursor and "on_surface/0.18" or nil),
@@ -23,7 +24,7 @@ function SettingsMenu.render(controller)
         row("settings-removal", "Cleanly remove Syncthing plugin", "Remove owned Web UI profiles and leave other themes", function()
             form.page = "removal"; controller:save()
         end, "error"),
-        SharedWidgetControls.separator(),
+        Layout.separator(),
         row("settings-back", "Back [q]", "Return to Syncthing", function() controller:cancel() end),
     })
 end

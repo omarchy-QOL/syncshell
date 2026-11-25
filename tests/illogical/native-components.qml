@@ -60,7 +60,6 @@ ShellRoot {
         property var installation: ({executablePath: "/fixture/syncthing"})
         property var truncation: ({folderErrors: true})
         property var currentActivity: ({})
-        property string activityText: ""
         property string localDeviceId: root.localId
         property int folderCount: folders.length
         property int deviceCount: devices.length
@@ -481,17 +480,17 @@ ShellRoot {
             service.canControlService = false;
             service.lifecycle = {};
             controller.folderId = "a";
-            service.currentActivity = {folderId: "a", action: "upload"};
-            service.activityText = "Uploading nested/file.txt";
+            service.currentActivity = {folderId: "a", action: "upload", detail: "nested/file.txt"};
         },
         () => {
-            check(item("activity-a").text.indexOf("Uploading") >= 0 && item("activity-a").tone === "success", "upload activity is visible and semantic");
+            check(item("activity-a").text.indexOf("File syncing") === 0 && item("activity-a").text.indexOf("nested/file.txt") > 0
+                && item("activity-a").tone === "success", "upload activity reads as on Omarchy, colored by its direction");
             service.connection = {fresh: false};
             check(item("activity-a").text.indexOf("Last reported") === 0 && item("activity-a").tone === "muted", "stale activity never appears current");
             service.connection = {fresh: true};
-            service.currentActivity = {folderId: "a", action: "removing"};
+            service.currentActivity = {folderId: "a", action: "removing", detail: "nested/file.txt"};
             check(item("activity-a").tone === "danger", "removing activity uses destructive semantics");
-            service.activityText = ""; service.currentActivity = {};
+            service.currentActivity = {};
             click("folder-trigger");
         },
         () => { edit("folder-search", "no-such-folder-xyz"); },

@@ -9,14 +9,11 @@ ColumnLayout {
     property var parentPopout: null
     spacing: Theme.spacingS
     readonly property var pendingRows: controller.service ? controller.service.pendingDevices : []
-    property string selectedPendingId: ""
-    readonly property var selectedPending: pendingRows.find(device => device.id === selectedPendingId) || pendingRows[0] || null
     function focusSelector() {
         selector.focusTrigger();
     }
-    RowLayout {
-        Layout.fillWidth: true
-        SharedWidgetDropdown {
+    SharedWidgetToolbar {
+        selector: SharedWidgetDropdown {
             id: selector
             Layout.fillWidth: true
             searchOwner: root.controller
@@ -27,19 +24,19 @@ ColumnLayout {
             parentPopout: root.parentPopout
             onSelected: value => root.controller.selectedDeviceId = value
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "add"
             help: "Add device"
             enabled: root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("add-device", {}, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "folder_shared"
             help: "View folder shared\nwith selected device"
             enabled: !!root.controller.device && root.controller.fresh && !root.controller.busy
             onClicked: root.controller.begin("device-folders", root.controller.device, this)
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             iconName: "close"
             danger: true
             help: "Remove selected device"
@@ -53,43 +50,19 @@ ColumnLayout {
         controller: root.controller
     }
     // Omarchy's pending requests: one selector with accept and dismiss.
-    ColumnLayout {
-        Layout.fillWidth: true
-        visible: root.pendingRows.length > 0
-        spacing: Theme.spacingXS
-        StyledText {
-            text: "Pending device requests"
-            font.pixelSize: Theme.fontSizeSmall
-            color: Theme.onSurfaceVariant
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            SharedWidgetDropdown {
-                Layout.fillWidth: true
-                options: root.pendingRows.map(device => ({
-                            value: device.id,
-                            label: device.name || device.id,
-                            description: [device.address, device.id].filter(Boolean).join(" · ")
-                        }))
-                value: root.selectedPending ? root.selectedPending.id : ""
-                placeholder: "No pending requests"
-                parentPopout: root.parentPopout
-                onSelected: value => root.selectedPendingId = value
-            }
-            SharedWidgetSquareActionButton {
-                iconName: "check"
-                success: true
-                help: "Accept remote device connection"
-                enabled: !!root.selectedPending && root.controller.fresh && !root.controller.busy
-                onClicked: root.controller.begin("accept-device", root.selectedPending, this)
-            }
-            SharedWidgetSquareActionButton {
-                iconName: "close"
-                danger: true
-                help: "Dismiss incoming device request"
-                enabled: !!root.selectedPending && root.controller.fresh && !root.controller.busy
-                onClicked: root.controller.requestConfirmation("device.dismiss-pending", root.selectedPending, this)
-            }
-        }
+    BodyPendingRequests {
+        title: "Pending device requests"
+        rows: root.pendingRows
+        options: root.pendingRows.map(device => ({
+                    value: device.id,
+                    label: device.name || device.id,
+                    description: [device.address, device.id].filter(Boolean).join(" · ")
+                }))
+        enabled: root.controller.fresh && !root.controller.busy
+        acceptHelp: "Accept remote device connection"
+        rejectHelp: "Dismiss incoming device request"
+        parentPopout: root.parentPopout
+        onAccepted: (device, source) => root.controller.begin("accept-device", device, source)
+        onRejected: (device, source) => root.controller.requestConfirmation("device.dismiss-pending", device, source)
     }
 }

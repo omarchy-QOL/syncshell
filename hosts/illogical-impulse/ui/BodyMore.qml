@@ -54,11 +54,10 @@ ColumnLayout {
                     tone: "danger"
                 }
             }
-            SharedWidgetNativeText {
+            SharedWidgetCaption {
                 objectName: "diagnostic-count-" + diagnostic.modelData.id
                 style: root.style
                 Layout.fillWidth: true
-                muted: true
                 text: "Showing " + diagnostic.modelData.shown + " of " + diagnostic.modelData.total
                     + (root.fresh ? " current errors" : " last reported errors")
                     + (diagnostic.modelData.shown < diagnostic.modelData.total ? ". Open Web UI for the full list." : "")
@@ -89,17 +88,16 @@ ColumnLayout {
         label: "Installation"
         value: root.service.installation.executablePath || "Not detected"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "installation-help"
         style: root.style
         text: "Installation help"
         help: "Syncthing installation is managed outside this plugin"
         onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        muted: true
         text: root.service.installation.executablePath
             ? "For an incomplete installation, repair Syncthing using your system package manager. Externally managed services must be started by their owner."
             : "Install Syncthing using your system package manager, then refresh. This plugin does not install system packages."
