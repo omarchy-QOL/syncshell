@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Ui as Ui
 
+// Not folded into SharedWidgetIconButton: card ID copy keeps the shell's panel action look.
 Ui.PanelActionButton {
     id: root
 

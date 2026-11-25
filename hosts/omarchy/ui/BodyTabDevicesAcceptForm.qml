@@ -52,11 +52,10 @@ Item {
             width: parent.width
             spacing: Style.space(6)
 
-            Text {
+            SharedWidgetCaption {
                 text: "Name"
                 color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                fontFamily: root.fontFamily
                 font.bold: true
             }
 
@@ -74,11 +73,10 @@ Item {
             width: parent.width
             spacing: Style.space(6)
 
-            Text {
+            SharedWidgetCaption {
                 text: "Observed address"
                 color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                fontFamily: root.fontFamily
                 font.bold: true
             }
 
@@ -98,11 +96,10 @@ Item {
             width: parent.width
             spacing: Style.space(6)
 
-            Text {
+            SharedWidgetCaption {
                 text: "Device ID"
                 color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                fontFamily: root.fontFamily
                 font.bold: true
             }
 

@@ -87,14 +87,12 @@ Column {
             }
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.syncthing && !root.syncthing.statusFresh
             width: parent.width
             text: root.problemFolders.length > 0 ? "Last reported errors; current status is unavailable." : "Current Syncthing status is unavailable."
-            textFormat: Text.PlainText
             color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.Wrap
         }
 
@@ -109,14 +107,12 @@ Column {
                 width: root.width
                 spacing: Style.space(4)
 
-                Text {
+                SharedWidgetCaption {
                     visible: parent.modelData.path !== ""
                     width: parent.width
                     text: "\uf07b  affected: " + String(parent.modelData.path || "")
-                    textFormat: Text.PlainText
                     color: root.dim
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    fontFamily: root.fontFamily
                     elide: Text.ElideMiddle
                 }
 
@@ -130,14 +126,12 @@ Column {
                     wrapMode: Text.Wrap
                 }
 
-                Text {
+                SharedWidgetCaption {
                     visible: parent.totalErrorCount > 0
                     width: parent.width
                     text: parent.shownErrorCount < parent.totalErrorCount ? "Showing " + parent.shownErrorCount + " of " + parent.totalErrorCount + " current errors. Open Web UI for the full list." : "Showing " + parent.shownErrorCount + " current error" + (parent.shownErrorCount === 1 ? "." : "s.")
-                    textFormat: Text.PlainText
                     color: root.dim
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                    fontFamily: root.fontFamily
                     wrapMode: Text.Wrap
                 }
 

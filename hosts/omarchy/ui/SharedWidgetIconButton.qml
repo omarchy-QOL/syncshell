@@ -2,7 +2,8 @@ import QtQuick
 import qs.Commons
 import qs.Ui
 
-SharedWidgetBusyButton {
+// Square icon button for toolbar and request actions; spins while busy.
+SharedWidgetTextButton {
     id: root
 
     property string glyph: ""

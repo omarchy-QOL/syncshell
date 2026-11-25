@@ -37,7 +37,7 @@ Item {
     }
 
     function focusPath() {
-        addPathField.forceActiveFocus();
+        addPathField.field.forceActiveFocus();
     }
 
     width: parent ? parent.width : implicitWidth
@@ -82,42 +82,28 @@ Item {
             }
         }
 
-        Text {
+        SharedWidgetCaption {
             readonly property int encryptedCount: root.controller.encryptedPendingOfferCount()
             visible: encryptedCount > 0
             width: parent.width
             text: encryptedCount + " encrypted folder offer" + (encryptedCount === 1 ? " requires" : "s require") + " the Syncthing Web UI."
-            textFormat: Text.PlainText
             color: root.warning
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 
-        Text {
-            text: "Local directory"
-            textFormat: Text.PlainText
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-        }
-
-        RowLayout {
-            width: parent.width
-            spacing: Style.space(6)
-
-            TextField {
-                id: addPathField
-                Layout.fillWidth: true
-                enabled: !root.syncthing || !root.syncthing.folderMutationBusy
-                placeholderText: "/path/to/my/folder"
-                foreground: root.foreground
-            }
+        SharedWidgetFormField {
+            id: addPathField
+            label: "Local directory"
+            fieldEnabled: !root.syncthing || !root.syncthing.folderMutationBusy
+            placeholderText: "/path/to/my/folder"
+            foreground: root.foreground
+            dim: root.dim
+            fontFamily: root.fontFamily
 
             SharedWidgetTooltipButton {
                 text: "BROWSE"
-                Layout.preferredHeight: addPathField.implicitHeight
+                Layout.preferredHeight: addPathField.field.implicitHeight
                 helpText: "Choose an existing local directory"
                 bordered: true
                 foreground: root.foreground
@@ -128,50 +114,31 @@ Item {
             }
         }
 
-        Text {
-            text: "Label"
-            textFormat: Text.PlainText
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-        }
-
-        TextField {
+        SharedWidgetFormField {
             id: addLabelField
-            width: parent.width
-            enabled: !root.syncthing || !root.syncthing.folderMutationBusy
+            label: "Label"
+            fieldEnabled: !root.syncthing || !root.syncthing.folderMutationBusy
             placeholderText: "Derived from the directory name when empty"
             foreground: root.foreground
+            dim: root.dim
+            fontFamily: root.fontFamily
             onTextEdited: root.controller.addLabelFromOffer = false
         }
 
-        Text {
-            text: "Folder ID"
-            textFormat: Text.PlainText
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            font.bold: true
-        }
-
-        RowLayout {
-            width: parent.width
-            spacing: Style.space(6)
-
-            TextField {
-                id: addIdField
-                Layout.fillWidth: true
-                enabled: !root.syncthing || !root.syncthing.folderMutationBusy
-                placeholderText: root.syncthing && root.syncthing.folderPreparationBusy ? "Generating..." : "Required folder identity"
-                foreground: root.foreground
-                onTextEdited: root.controller.addIdEdited = true
-                onAccepted: root.controller.submitAddFolder()
-            }
+        SharedWidgetFormField {
+            id: addIdField
+            label: "Folder ID"
+            fieldEnabled: !root.syncthing || !root.syncthing.folderMutationBusy
+            placeholderText: root.syncthing && root.syncthing.folderPreparationBusy ? "Generating..." : "Required folder identity"
+            foreground: root.foreground
+            dim: root.dim
+            fontFamily: root.fontFamily
+            onTextEdited: root.controller.addIdEdited = true
+            onAccepted: root.controller.submitAddFolder()
 
             SharedWidgetTooltipButton {
                 text: "NEW ID"
-                Layout.preferredHeight: addIdField.implicitHeight
+                Layout.preferredHeight: addIdField.field.implicitHeight
                 helpText: "Generate a new Syncthing folder ID"
                 bordered: true
                 foreground: root.foreground
@@ -187,13 +154,11 @@ Item {
             }
         }
 
-        Text {
+        SharedWidgetCaption {
             width: parent.width
             text: "Reuse the exact ID to rejoin an existing remote folder. " + "A new ID creates a different folder identity."
-            textFormat: Text.PlainText
             color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 
@@ -212,25 +177,21 @@ Item {
             }
         }
 
-        Text {
+        SharedWidgetCaption {
             width: parent.width
             text: devicePicker.values.length === 0 ? "Local only: not shared with other devices." : "Selected devices receive a share offer and may need to accept it."
-            textFormat: Text.PlainText
             color: devicePicker.values.length === 0 ? root.warning : root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.syncthing && root.syncthing.folderPreparationError !== ""
             width: parent.width
             text: root.syncthing ? root.syncthing.folderPreparationError : ""
-            textFormat: Text.PlainText
             color: root.urgent
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 

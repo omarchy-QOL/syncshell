@@ -1,4 +1,5 @@
 .pragma library
+// Host-only: models the four preferences kept in Omarchy's own settings file.
 
 var DefaultIconStyle = "themed";
 var DefaultWebUiTheme = "omarchy";

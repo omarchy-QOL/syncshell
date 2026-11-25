@@ -72,14 +72,12 @@ Item {
             onCanceled: root.controller.folderShareOpen = false
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.controller.deviceOptions().length === 0
             width: parent.width
             text: "No remote devices available. Add a remote device below."
-            textFormat: Text.PlainText
             color: root.warning
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 

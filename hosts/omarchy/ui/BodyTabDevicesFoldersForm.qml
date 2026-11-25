@@ -115,14 +115,12 @@ Item {
             onCanceled: root.canceled()
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.originalFolderIds.length === 0
             width: parent.width
             text: "No folders are currently shared with this device."
-            textFormat: Text.PlainText
             color: root.warning
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.WordWrap
         }
 
@@ -150,25 +148,21 @@ Item {
             width: parent.width
             spacing: Style.spacing.labelGap
 
-            Text {
+            SharedWidgetCaption {
                 id: unconfirmedLabel
                 text: "Unconfirmed shares"
-                textFormat: Text.PlainText
                 color: Qt.darker(root.foreground, 1.4)
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                fontFamily: root.fontFamily
                 font.bold: true
             }
 
-            Text {
+            SharedWidgetCaption {
                 id: unconfirmedHint
                 visible: root.unconfirmedOptions.length > 0
                 width: parent.width - unconfirmedLabel.implicitWidth - parent.spacing
                 text: "(acceptance pending/device offline)"
-                textFormat: Text.PlainText
                 color: root.warning
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                fontFamily: root.fontFamily
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
             }
@@ -194,14 +188,12 @@ Item {
                 folderPicker.close()
         }
 
-        Text {
+        SharedWidgetCaption {
             visible: root.originalFolderIds.length > 0
             width: parent.width
             text: "  Use -button (share folder) to restore a folder."
-            textFormat: Text.PlainText
             color: root.warning
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
+            fontFamily: root.fontFamily
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }

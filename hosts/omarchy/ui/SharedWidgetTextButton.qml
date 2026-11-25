@@ -3,6 +3,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 
+// Text button at control size; busy or inactive, it shows an inert copy.
 Item {
     id: root
 

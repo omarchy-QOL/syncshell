@@ -232,7 +232,7 @@ Item {
         height: Style.spacing.controlHeight
         spacing: Style.spacing.controlGap
 
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             glyph: "\uf1de"
             helpText: "Filter and sort folders"
             selected: !root.viewDefault

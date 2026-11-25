@@ -53,7 +53,7 @@ Column {
         Repeater {
             model: ["TUI", "GUI"]
 
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 required property string modelData
                 text: modelData
                 height: Style.spacing.controlHeight
@@ -73,7 +73,7 @@ Column {
     Row {
         spacing: Style.spacing.sm
 
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             id: rescanAllButton
             height: Style.spacing.controlHeight
             iconText: "󰑐"
@@ -98,7 +98,7 @@ Column {
             onClicked: root.controller.syncthing.rescanAllFolders()
         }
 
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             id: refreshStatusButton
             property bool refreshRequested: false
             property bool refreshSucceeded: false
