@@ -13,7 +13,7 @@ Item {
     Loader {
         anchors.fill: parent
         active: root.host !== null && root.host.style !== null
-        sourceComponent: SharedWidgetBusyButton {
+        sourceComponent: SharedWidgetTextButton {
             style: root.host.style
             text: ""
             accessibleLabel: "Syncshell"

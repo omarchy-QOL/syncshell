@@ -13,7 +13,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Repeater {
             model: ["all"].concat(root.allGroups)
-            SharedWidgetBusyButton {
+            SharedWidgetTextButton {
                 required property string modelData
                 objectName: "group-" + modelData
                 style: root.style
@@ -32,7 +32,7 @@ ColumnLayout {
     SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
     Repeater {
         model: [{id: "name", label: "Name A-Z"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             required property var modelData
             objectName: "sort-" + modelData.id
             Layout.fillWidth: true
@@ -43,7 +43,7 @@ ColumnLayout {
         }
     }
     RowLayout {
-        SharedWidgetBusyButton { objectName: "reset-view"; style: root.style; text: "Reset defaults"; onClicked: root.controller.resetView() }
-        SharedWidgetBusyButton { objectName: "view-options-back"; style: root.style; text: "Back"; onClicked: root.controller.viewOptionsOpen = false }
+        SharedWidgetTextButton { objectName: "reset-view"; style: root.style; text: "Reset defaults"; onClicked: root.controller.resetView() }
+        SharedWidgetTextButton { objectName: "view-options-back"; style: root.style; text: "Back"; onClicked: root.controller.viewOptionsOpen = false }
     }
 }

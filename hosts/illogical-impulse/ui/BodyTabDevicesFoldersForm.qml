@@ -44,15 +44,14 @@ ColumnLayout {
         Layout.fillWidth: true
         text: "Unchecked folders stop sharing with this device. Add new shares from a folder's Share action."
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         objectName: "sharing-change-summary"
         style: root.style
         Layout.fillWidth: true
-        muted: true
         text: root.controller.noSharingChange ? "No shares selected for removal"
             : root.controller.removedShareIds.length + " shares will be removed; files are kept"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         objectName: "save-sharing"
         text: "Save sharing"

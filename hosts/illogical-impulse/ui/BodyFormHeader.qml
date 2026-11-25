@@ -10,7 +10,7 @@ RowLayout {
         text: parent.title
         Layout.fillWidth: true
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: parent.style
         text: "Cancel"
         onClicked: parent.canceled()

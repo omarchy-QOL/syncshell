@@ -29,7 +29,7 @@ ColumnLayout {
         help: "Choose the exact folder and offering device. Encrypted offers require the Web UI."
         onChosen: id => root.controller.chooseFolderOffer(id)
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         text: "Open Web UI for encrypted invitations"
         visible: root.controller.offerRows.some(row => row.offer.encrypted)
@@ -49,7 +49,7 @@ ColumnLayout {
         onEdited: value => root.controller.edit("path", value)
         onAccepted: root.controller.save()
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "browse-directory"
         style: root.style
         text: "Browse directory"
@@ -68,7 +68,7 @@ ColumnLayout {
         onEdited: value => root.controller.edit("folderId", value)
         onAccepted: root.controller.save()
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "new-folder-id"
         style: root.style
         text: "New ID"
@@ -109,10 +109,9 @@ ColumnLayout {
         enabled: !root.controller.blocked
         onChanged: ids => root.controller.edit("deviceIds", ids)
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        muted: true
         text: root.accepting ? "Keep the offering device selected to accept this invitation."
             : (root.controller.draft.deviceIds || []).length ? "Selected peers receive a sharing offer; they must accept it."
             : "Local only: no remote device will receive this folder until you choose one."
@@ -125,7 +124,7 @@ ColumnLayout {
         visible: text !== ""
         tone: "warning"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "save-folder"
         style: root.style
         text: root.accepting ? "Accept folder" : "Add folder"

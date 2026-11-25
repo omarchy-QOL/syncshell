@@ -38,16 +38,15 @@ ColumnLayout {
         Layout.fillWidth: true
         text: "Clear every selection to stop sharing with all remote devices. Files remain on each device."
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        muted: true
         text: root.controller.service.shareableDevices().length === 0
             ? "No remote devices configured. Add a device before sharing this folder."
             : (root.controller.draft.deviceIds || []).length === 0 ? "Local only: this folder is not shared with a remote device."
             : "Newly selected devices receive an invitation and must accept it."
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         objectName: "save-sharing"
         text: "Save sharing"

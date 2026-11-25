@@ -1,5 +1,6 @@
 import QtQuick
 
+// Host-only: ii and Waffle each bring their own text type, chosen at runtime.
 Item {
     id: root
     required property var style

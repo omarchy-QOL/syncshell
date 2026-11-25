@@ -16,7 +16,7 @@ ColumnLayout {
         text: root.controller.confirmation ? root.controller.confirmation.detail : ""
     }
     RowLayout {
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             id: cancel
             objectName: "confirmation-cancel"
             style: root.style
@@ -24,7 +24,7 @@ ColumnLayout {
             enabled: !root.controller.pending
             onClicked: root.controller.cancelConfirmation()
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             objectName: "confirmation-submit"
             text: root.controller.confirmation ? root.controller.confirmation.presentation.label : "Confirm"

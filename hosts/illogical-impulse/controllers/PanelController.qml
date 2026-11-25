@@ -1,5 +1,7 @@
 import QtQuick
 import "../models/PanelModel.js" as Model
+import "../models/FormModel.js" as FormModel
+import "../models/ActionModel.js" as ActionModel
 import "../../../shared" as Shared
 
 QtObject {
@@ -56,9 +58,9 @@ QtObject {
     readonly property var pendingDevice: Model.byId(service.pendingDevices || [], pendingDeviceId)
     readonly property var removedShareIds: view === "device-folders" ? service.folderIdsForDevice(draft.deviceId).filter(id => (draft.folderIds || []).indexOf(id) < 0) : []
     readonly property bool noSharingChange: view === "device-folders" && removedShareIds.length === 0
-    readonly property string validation: view === "add-folder" ? Model.folderValidation(draft, service.folders)
+    readonly property string validation: view === "add-folder" ? FormModel.folderValidation(draft, service.folders)
         : view === "add-device" || view === "accept-device"
-            ? Model.deviceValidation(draft.deviceId, service.localDeviceId, service.devices) : ""
+            ? FormModel.deviceValidation(draft.deviceId, service.localDeviceId, service.devices) : ""
     readonly property bool targetMissing: view === "share-folder" && !service.folder(draft.folderId) || view === "device-folders" && !service.device(draft.deviceId)
 
     signal focusRequested(string key)
@@ -112,7 +114,7 @@ QtObject {
     function addFolder(offer) {
         if (offer && offer.encrypted)
             return service.openWebUi();
-        if (!begin("add-folder", Model.folderDraft(offer)))
+        if (!begin("add-folder", FormModel.folderDraft(offer)))
             return false;
         idEdited = !!offer;
         if (!offer) generateFolderId();
@@ -162,7 +164,7 @@ QtObject {
         if (pending)
             return;
         var next = Model.clone(draft);
-        next[key] = key === "deviceId" ? Model.normalizeDeviceId(value) : value;
+        next[key] = key === "deviceId" ? FormModel.normalizeDeviceId(value) : value;
         draft = next;
         if (key === "folderId")
             idEdited = true;
@@ -218,7 +220,7 @@ QtObject {
             args: Model.clone(args),
             title: title,
             detail: detail || "",
-            presentation: Model.actionDescription(action, args, targetLabel(args)),
+            presentation: ActionModel.actionDescription(action, args, targetLabel(args)),
             generation: (action === "folder.add-existing" || action === "device.remove-folder-shares") ? draftGeneration : -1
         };
         confirmationVisible = true;
@@ -254,7 +256,7 @@ QtObject {
             args: frozen,
             generation: generation
         };
-        if (!service.runAction(action, frozen, Model.actionDescription(action, frozen, targetLabel(frozen)).success, frozen.folderId || frozen.deviceId || "")) {
+        if (!service.runAction(action, frozen, ActionModel.actionDescription(action, frozen, targetLabel(frozen)).success, frozen.folderId || frozen.deviceId || "")) {
             submitted = null;
             return false;
         }
@@ -268,7 +270,7 @@ QtObject {
         if (view === "add-folder")
             return execute("folder.add-existing", service.folderArguments(draft), draftGeneration);
         if (view === "add-device" || view === "accept-device")
-            return execute("device.add", {deviceId: Model.normalizeDeviceId(draft.deviceId),
+            return execute("device.add", {deviceId: FormModel.normalizeDeviceId(draft.deviceId),
                 deviceName: String(draft.deviceName || "").trim()}, draftGeneration);
         if (view === "share-folder")
             return execute("folder.set-sharing", draft, draftGeneration);
@@ -334,7 +336,7 @@ QtObject {
         if (row.offer.encrypted) { error = "Encrypted invitations must be accepted in the Web UI"; return false; }
         draftGeneration++;
         idEdited = true;
-        draft = Object.assign(Model.folderDraft(row.offer), {path: draft.path || ""});
+        draft = Object.assign(FormModel.folderDraft(row.offer), {path: draft.path || ""});
         error = "";
         return true;
     }
@@ -343,7 +345,7 @@ QtObject {
         if (blocked || view !== "add-device") return;
         var value = Model.byId(service.nearbyDevices || [], id);
         if (id !== "manual" && !value) { error = "This nearby device is no longer available"; return; }
-        draft = {sourceId: id, deviceId: value ? Model.normalizeDeviceId(value.id) : "",
+        draft = {sourceId: id, deviceId: value ? FormModel.normalizeDeviceId(value.id) : "",
             deviceName: value ? String(value.name || "") : "", address: ""};
         error = "";
     }

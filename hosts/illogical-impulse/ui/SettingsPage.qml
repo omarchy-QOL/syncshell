@@ -95,7 +95,7 @@ ColumnLayout {
         label: "Selected theme"
         value: root.host.service.webUi.theme || "Unknown"
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "reapply-profile"
         style: root.style
         text: "Apply selected choice again"
@@ -110,7 +110,7 @@ ColumnLayout {
         tone: "danger"
         visible: text !== ""
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "retry-palette"
         style: root.style
         text: "Retry host colors"
@@ -124,7 +124,7 @@ ColumnLayout {
         text: root.settings.error
         visible: text !== ""
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         objectName: "save-settings"
         text: "Save settings"
@@ -132,7 +132,7 @@ ColumnLayout {
         busyText: "Saving settings"
         onClicked: root.settings.save(root.style.palette)
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         objectName: "cleanup-profiles"
         text: "Restore default and remove owned profiles"

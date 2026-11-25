@@ -6,8 +6,7 @@ ColumnLayout {
     id: root
     required property var style
     required property var controller
-    RowLayout {
-        Layout.fillWidth: true
+    SharedWidgetToolbar {
         SharedWidgetDropdown {
             style: root.style
             controller: root.controller
@@ -22,7 +21,7 @@ ColumnLayout {
             })
             onChosen: id => root.controller.deviceId = id
         }
-        SharedWidgetSquareActionButton {
+        SharedWidgetIconButton {
             objectName: "add-device"
             style: root.style
             text: "Add device"
@@ -36,7 +35,7 @@ ColumnLayout {
     }
     RowLayout {
         visible: root.controller.device !== null
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "folders"
             style: root.style
             text: "Folders"
@@ -47,7 +46,7 @@ ColumnLayout {
                 root.controller.deviceFolders(root.controller.device);
             }
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "remove-device"
             style: root.style
             text: "Remove"

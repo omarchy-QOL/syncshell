@@ -9,7 +9,7 @@ SharedWidgetDropdown {
     help: "Select a configured folder, including local-only folders"
     onChosen: id => controller.folderId = id
     headerAccessory: Component {
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             objectName: "folder-view-options"
             style: root.style
             text: "View"

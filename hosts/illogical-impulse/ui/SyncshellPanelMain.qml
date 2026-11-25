@@ -43,12 +43,12 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.controller.tab === "devices"
     }
-    BodyInvitations {
+    BodyPendingRequests {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         text: root.controller.more ? "Less" : "More"
         onClicked: root.controller.more = !root.controller.more
@@ -73,7 +73,7 @@ ColumnLayout {
         text: root.service.actionNotice
         visible: text !== ""
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         text: root.controller.confirmation ? "Resume confirmation" : "Resume draft"
         visible: root.controller.confirmation !== null || root.controller.view !== "" && !root.controller.formVisible

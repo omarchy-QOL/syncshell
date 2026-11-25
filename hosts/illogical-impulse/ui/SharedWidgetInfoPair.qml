@@ -7,12 +7,11 @@ RowLayout {
     property string label: ""
     property string value: ""
     property string tone: "foreground"
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: parent.style
         Layout.preferredWidth: 96
         Layout.alignment: Qt.AlignTop
         text: parent.label
-        muted: true
     }
     SharedWidgetNativeText {
         style: parent.style

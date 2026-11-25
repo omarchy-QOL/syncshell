@@ -148,6 +148,7 @@ Paths below are relative to `hosts/illogical-impulse/`.
 | Lifetime and integration  | `IllogicalHost.qml`, `IllogicalService.qml`                |
 | Focus and picker          | `IllogicalPanel.qml`, `ui/BodyTabFoldersAddFormPicker.qml` |
 | Geometry and navigation   | `models/PanelModel.js`, `models/PanelNavigation.js`        |
+| Validation, action text   | `models/FormModel.js`, `models/ActionModel.js`             |
 | Drafts and action targets | `controllers/PanelController.qml`                          |
 | Private settings          | `controllers/SettingsController.qml`                       |
 | Palette refresh           | `controllers/ThemePaletteController.qml`                   |

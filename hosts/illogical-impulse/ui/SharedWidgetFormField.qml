@@ -24,5 +24,5 @@ ColumnLayout {
         onEdited: value => root.edited(value)
         onAccepted: root.accepted()
     }
-    SharedWidgetNativeText { style: root.style; text: root.help; visible: text !== ""; muted: true; Layout.fillWidth: true }
+    SharedWidgetCaption { style: root.style; text: root.help; visible: text !== ""; Layout.fillWidth: true }
 }

@@ -60,21 +60,19 @@ ColumnLayout {
         folderId: root.folder.id
         Layout.fillWidth: true
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: root.displayStatus.help
-        muted: true
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         // One line, not one row per device: the card keeps a fixed height.
         readonly property int remote: (root.folder.devices || []).filter(row => row.id !== root.service.localDeviceId).length
         text: remote ? "Shared with " + remote + " remote device" + (remote === 1 ? "" : "s") : "Local only: no remote devices selected"
-        muted: true
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         objectName: "folder-errors"
         style: root.style
         text: "Show affected paths and errors"
@@ -87,7 +85,7 @@ ColumnLayout {
     Flow {
         Layout.fillWidth: true
         spacing: 4
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Rescan"
             enabled: root.service.online && !root.folder.paused && !root.controller.blocked
@@ -95,7 +93,7 @@ ColumnLayout {
             busyText: "Rescanning"
             onClicked: root.service.rescanFolder(root.folder.id)
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Open"
             onClicked: Qt.openUrlExternally("file://" + root.folder.path.split("/").map(encodeURIComponent).join("/"))
@@ -105,7 +103,7 @@ ColumnLayout {
             style: root.style
             value: root.folder.id
         }
-        SharedWidgetBusyButton {
+        SharedWidgetTextButton {
             style: root.style
             text: "Forget"
             enabled: root.folder.paused === true && root.service.online && !root.controller.blocked
@@ -124,7 +122,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.status.error || " "
     }
-    SharedWidgetBusyButton {
+    SharedWidgetTextButton {
         style: root.style
         text: "Recheck errors"
         opacity: Model.folderGroup(root.folder, true) === "errors" ? 1 : 0
