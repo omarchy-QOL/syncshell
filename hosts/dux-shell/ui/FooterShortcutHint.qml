@@ -32,6 +32,8 @@ Item {
                     text: "[" + shortcut.modelData[0] + "]"
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSizeSmall
+                    // Omarchy's footer spacing.
+                    font.letterSpacing: 0.8
                     color: Theme.warning
                 }
 
@@ -39,6 +41,8 @@ Item {
                     text: shortcut.modelData[1]
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fontSizeSmall
+                    // Omarchy's footer spacing.
+                    font.letterSpacing: 0.8
                     color: Theme.onSurfaceVariant
                 }
             }
