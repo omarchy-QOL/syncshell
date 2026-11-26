@@ -54,7 +54,7 @@ SharedWidgetCard {
         text: root.device ? root.device.address || "Address unavailable" : " "
     }
     action: SharedWidgetTextButton {
-        fitCaption: true
+        implicitWidth: root.sideWidth
         visible: !!root.device
         readonly property bool paused: !!root.device?.paused
         icon: paused ? "play_arrow" : "pause"
