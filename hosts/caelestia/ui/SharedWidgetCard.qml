@@ -24,19 +24,10 @@ StyledRect {
     // The three detail rows; empty ones stay as placeholders.
     default property alias details: detailSlot.data
     property alias action: actionSlot.data
-    // One width for state chip and action on every card, as in Dux: the widest
-    // text either can show ("DISCONNECTED", or a busy caption with its icon).
-    readonly property real sideWidth: Math.max(widestState.advanceWidth, widestAction.advanceWidth + nameButton.iconLabel.implicitWidth + nameButton.spacing) + stateChip.horizontalPadding * 2
-    TextMetrics {
-        id: widestState
-        font: stateChip.font
-        text: "DISCONNECTED"
-    }
-    TextMetrics {
-        id: widestAction
-        font: nameButton.font
-        text: "Rescanning..."
-    }
+    // State chip and action share the wider one's current width, right edges
+    // flush, without room reserved for texts they do not show.
+    readonly property SharedWidgetTextButton actionItem: actionSlot.children.length > 0 ? actionSlot.children[0] as SharedWidgetTextButton : null
+    readonly property real sideWidth: Math.max(stateChip.visible ? stateChip.fittedWidth : 0, actionItem?.fittedWidth ?? 0)
     signal titleClicked
     signal idCopied
 
