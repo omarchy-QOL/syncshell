@@ -119,8 +119,9 @@ id = "panel"
 entry = "hosts/noctalia/NoctaliaPanel.luau"
 width = 400
 # The panel follows its page, as Omarchy's does: menus and forms stay short.
+# Omarchy's cap with More open and problems, so a clean More never scrolls.
 height = "content"
-max_height = 580
+max_height = 760
 placement = "attached"
 open_near_click = true
 keyboard_focus = "exclusive"
