@@ -185,7 +185,7 @@ TestCase {
         controller.destroy();
     }
     function test_empty_label_comes_from_the_directory() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         backend.busy = false;
         backend.actionFinished("folder.suggest-id", true, {
             folderId: "suggested"
@@ -216,7 +216,7 @@ TestCase {
                 name: "Invited"
             }
         ];
-        controller.openForm("accept-device", backend.pendingDevices[0], 0);
+        controller.openForm("accept-device", backend.pendingDevices[0]);
         controller.draft({
             deviceName: "My name"
         });
@@ -300,7 +300,7 @@ TestCase {
             backend.busy = false;
             backend.actionFinished(backend.sent.action, true, {}, null);
         }
-        controller.openForm("accept-device", backend.pendingDevices[0], 0);
+        controller.openForm("accept-device", backend.pendingDevices[0]);
         controller.submitForm();
         compare(backend.sent.action, "device.add");
         compare(backend.sent.args.deviceId, "peer");
@@ -330,7 +330,7 @@ TestCase {
         }
     }
     function test_sharing_saves_without_a_review_step() {
-        controller.openForm("share-folder", backend.folders[0], 0);
+        controller.openForm("share-folder", backend.folders[0]);
         controller.submitForm();
         compare(controller.view.confirmation, null);
         compare(backend.sent.action, "folder.set-sharing");
@@ -342,7 +342,7 @@ TestCase {
         compare(controller.submittedAction, "");
     }
     function test_retired_controller_cannot_write_or_dispatch() {
-        controller.openForm("add-device", null, 0);
+        controller.openForm("add-device", null);
         controller.draft({
             deviceId: "old"
         });
@@ -371,7 +371,7 @@ TestCase {
         controller.update({
             folderId: "b"
         });
-        controller.openForm("add-folder", null, 20);
+        controller.openForm("add-folder", null);
         controller.draft({
             path: "~/work",
             folderId: "new",
@@ -410,7 +410,7 @@ TestCase {
         compare(controller.submittedAction, "");
     }
     function test_missing_directory_requires_frozen_confirmation() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         backend.busy = false;
         backend.actionFinished("folder.suggest-id", true, {
             folderId: "suggested"
@@ -450,7 +450,7 @@ TestCase {
     function test_new_shares_are_kept_during_a_draft() {
         controller.openForm("device-folders", {
             id: "one"
-        }, 0);
+        });
         controller.draft({
             folderIds: ["b"]
         });
@@ -477,7 +477,7 @@ TestCase {
         verify(controller.error.includes("stale"));
     }
     function test_cancel_discards_settings_draft() {
-        controller.openForm("settings", null, 0);
+        controller.openForm("settings", null);
         controller.update({
             settingsDraft: {
                 probeSeconds: 37
@@ -490,7 +490,7 @@ TestCase {
     function test_success_restores_form_trigger() {
         var destinations = [];
         controller.restoreFocus.connect(name => destinations.push(name));
-        controller.openForm("add-device", null, 0);
+        controller.openForm("add-device", null);
         controller.draft({
             deviceId: "new",
             deviceName: "name"
@@ -502,7 +502,7 @@ TestCase {
         compare(destinations[destinations.length - 1], "formTrigger");
     }
     function test_failed_action_retains_draft() {
-        controller.openForm("add-device", null, 0);
+        controller.openForm("add-device", null);
         controller.draft({
             deviceId: "new",
             deviceName: "name"
@@ -538,7 +538,7 @@ TestCase {
         compare(backend.sent, null);
     }
     function test_service_toggle_does_not_replace_a_draft() {
-        controller.openForm("add-device", null, 0);
+        controller.openForm("add-device", null);
         controller.requestServiceToggle();
         compare(controller.view.confirmation, null);
         controller.cancelForm();
@@ -549,7 +549,7 @@ TestCase {
         compare(controller.view.confirmation.action, "folder.forget");
     }
     function test_explicit_folder_id_replaces_existing_id() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         backend.busy = false;
         backend.actionFinished("folder.suggest-id", true, {
             folderId: "first"
@@ -571,7 +571,7 @@ TestCase {
         compare(controller.error, "offline");
     }
     function test_late_suggestion_preserves_typing_and_cancel() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         controller.draft({
             folderId: "typed"
         });
@@ -593,7 +593,7 @@ TestCase {
         controller.openForm("add-folder", {
             folderId: "exact",
             deviceId: "one"
-        }, 0);
+        });
         verify(!controller.suggestFolderId());
         backend.actionFinished("folder.suggest-id", true, {
             folderId: "wrong"
@@ -634,7 +634,7 @@ TestCase {
         verify(!controller.rescanning(folder));
     }
     function test_restart_drops_the_old_confirmation_and_keeps_input() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         backend.busy = false;
         controller.draft({
             folderId: "id",
@@ -654,7 +654,7 @@ TestCase {
         verify(controller.error.includes("connection changed"));
     }
     function test_required_fields_reject_whitespace_without_losing_input() {
-        controller.openForm("add-folder", null, 0);
+        controller.openForm("add-folder", null);
         backend.busy = false;
         controller.draft({
             folderId: "id",
@@ -665,7 +665,7 @@ TestCase {
         compare(controller.view.draft.path, "   ");
         verify(controller.error.includes("required"));
         controller.cancelForm();
-        controller.openForm("add-device", null, 0);
+        controller.openForm("add-device", null);
         controller.draft({
             deviceId: "   "
         });
@@ -688,7 +688,7 @@ TestCase {
                 message: "folder is already configured"
             }
         ]) {
-            controller.openForm("add-folder", null, 0);
+            controller.openForm("add-folder", null);
             backend.busy = false;
             controller.draft({
                 folderId: "id",
@@ -716,7 +716,7 @@ TestCase {
                 message: "device is already configured"
             }
         ]) {
-            controller.openForm("add-device", null, 0);
+            controller.openForm("add-device", null);
             controller.draft({
                 deviceId: "input",
                 deviceName: "keep"

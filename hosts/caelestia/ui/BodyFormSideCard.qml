@@ -16,7 +16,8 @@ ColumnLayout {
     }
     StyledText {
         Layout.fillWidth: true
-        text: root.controller.error
+        // The footer is hidden while a form is open, so settings errors show here.
+        text: root.owner.preferences.error || root.controller.error
         textFormat: Text.PlainText
         visible: !!text
         wrapMode: Text.Wrap

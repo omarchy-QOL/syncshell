@@ -101,7 +101,7 @@ QtObject {
             deviceId: Model.selectedId(service.remoteDevices(), view.deviceId)
         });
     }
-    function openForm(kind, target, anchor) {
+    function openForm(kind, target) {
         if (busy || view.confirmation)
             return;
         if (view.form === kind)
@@ -144,8 +144,7 @@ QtObject {
         }
         update({
             form: kind,
-            draft: d,
-            formAnchor: anchor || 0
+            draft: d
         });
         if (kind === "add-folder" && !d.folderId)
             suggestFolderId();

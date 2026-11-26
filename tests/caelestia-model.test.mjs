@@ -51,22 +51,19 @@ test("every selector searches stable IDs even when labels and details omit them"
   assert.deepEqual(matching("missing"), []);
   assert.deepEqual(matching(""), rows.map(row => row.value));
 });
-test("taller side forms preserve the main screen anchor at both vertical edges", () => {
+test("one page at a time keeps its center at the anchor and inside the screen", () => {
   for (const center of [30, 350, 830]) {
-    const closed = model.geometry(400, 400, 0, 0, 0, 1100, 900, center, 12);
-    const open = model.geometry(400, 400, 360, 650, 150, 1100, 900, center, 12);
-    assert.equal(open.mainHeight, closed.mainHeight);
-    assert.equal(open.center - open.height / 2 + open.mainY, closed.center - closed.height / 2 + closed.mainY);
-    assert.ok(open.center - open.height / 2 >= 0);
-    assert.ok(open.formY >= 0 && open.formY + open.formHeight <= open.height);
+    const page = model.geometry(400, 400, 1100, 900, center, 12);
+    assert.equal(page.height, 400);
+    assert.ok(page.center - page.height / 2 >= 0 && page.center + page.height / 2 <= 876);
   }
+  assert.equal(model.geometry(400, 400, 1100, 900, 350, 12).center, 350);
 });
-test("More grows naturally, overflow clamps, and narrow screens stack", () => {
-  const geometry = (h, w = 1100, side = 0) => model.geometry(400, h, side, 600, 60, w, 900, 400, 12);
+test("More grows naturally and overflow clamps", () => {
+  const geometry = h => model.geometry(400, h, 1100, 900, 400, 12);
   assert.equal(geometry(300).height, 300);
   assert.equal(geometry(500).height, 500);
   assert.equal(geometry(1500).height, 876);
-  assert.equal(geometry(500, 700, 360).stacked, true);
 });
 
 test("count-only and state-only errors stay visible with fallback details", () => {
