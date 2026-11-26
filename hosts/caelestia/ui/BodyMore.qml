@@ -28,7 +28,9 @@ ColumnLayout {
         }
         SharedWidgetCaption {
             text: root.statusWord
-            font.weight: Font.Bold
+            // As large as its label, as in Omarchy; a bare font.weight would
+            // fall back to the default font's size.
+            font: Tokens.font.label.builders.medium.weight(Font.Bold).build()
             color: Model.statusColour(Colours.palette, root.statusWord === "errors" ? "error" : root.statusWord === "clean" ? "success" : "")
         }
     }
