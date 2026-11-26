@@ -188,14 +188,15 @@ test("counts are formatted and pluralized like Omarchy", () => {
   assert.equal(model.plural(2, "shared folder"), "2 shared folders");
   assert.equal(model.statusIconUrl("/opt/p q", "sync", true), "file:///opt/p%20q/assets/mono/status-sync.svg");
 });
-test("status colours keep Omarchy's meanings with Caelestia's palette", () => {
-  const palette = { m3success: "S", m3error: "E", m3onSurfaceVariant: "M" };
+test("status colours keep Omarchy's meanings with fixed signal hues", () => {
+  const palette = { m3onSurfaceVariant: "M" };
+  const S = model.SUCCESS, W = model.WARNING, E = model.ERROR;
   const colour = state => model.statusColour(palette, model.folderStateRole(state));
   assert.deepEqual(["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "ERROR", "UNKNOWN"].map(colour),
-    ["S", "S", model.WARNING, model.WARNING, model.WARNING, model.WARNING, "E", "M"]);
+    [S, S, W, W, W, W, E, "M"]);
   assert.deepEqual(["CONNECTED", "PAUSED", "DISCONNECTED", "UNKNOWN"].map(s => model.statusColour(palette, model.deviceStateRole(s))),
-    ["S", model.WARNING, "M", "M"]);
-  assert.deepEqual(["removing", "upload", "sync"].map(a => model.statusColour(palette, model.activityRole(a))), ["E", "S", model.INFO]);
+    [S, W, "M", "M"]);
+  assert.deepEqual(["removing", "upload", "sync"].map(a => model.statusColour(palette, model.activityRole(a))), [E, S, model.INFO]);
 });
 
 

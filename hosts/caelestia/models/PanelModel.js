@@ -172,11 +172,15 @@ function activityRole(action) {
     return action === "removing" ? "error" : action === "upload" ? "success" : "info";
 }
 
-// Caelestia has no warning or info role, so those keep fixed amber and blue.
+// Caelestia has no warning or info role, and its success and error tones come
+// out pale on most schemes, so all four signals keep fixed Material hues that
+// read alike on every wallpaper.
+var SUCCESS = "#4caf50";
 var WARNING = "#ff9800";
+var ERROR = "#f44336";
 var INFO = "#2196f3";
 function statusColour(palette, role) {
-    return role === "success" ? palette.m3success : role === "error" ? palette.m3error
+    return role === "success" ? SUCCESS : role === "error" ? ERROR
         : role === "warning" ? WARNING : role === "info" ? INFO : palette.m3onSurfaceVariant;
 }
 

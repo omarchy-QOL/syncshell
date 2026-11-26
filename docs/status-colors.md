@@ -72,15 +72,17 @@ the wallpaper theme; custom and stock themes can override them.
 
 `hosts/caelestia/models/PanelModel.js` (`folderStateRole`, `deviceStateRole`,
 `activityRole`, `statusColour`) maps the roles below. Caelestia's palette has
-`m3success` and `m3error` but no warning or info role, and its terminal colors
-follow the wallpaper rather than ANSI hues, so warning and info use fixed
-colors that read the same on every wallpaper.
+`m3success` and `m3error` but no warning or info role, its terminal colors
+follow the wallpaper rather than ANSI hues, and its success and error tones
+come out pale on most schemes. All four signals therefore use fixed Material
+hues that read the same on every wallpaper; the filled destructive button keeps
+the scheme's `m3error` and `m3onError` pair for label contrast.
 
 | Role    | Token                                |
 | ------- | ------------------------------------ |
-| success | `Colours.palette.m3success`          |
+| success | `#4caf50` (fixed)                    |
 | warning | `#ff9800` (fixed)                    |
-| error   | `Colours.palette.m3error`            |
+| error   | `#f44336` (fixed)                    |
 | info    | `#2196f3` (fixed)                    |
 | muted   | `Colours.palette.m3onSurfaceVariant` |
 

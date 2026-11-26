@@ -62,7 +62,7 @@ ColumnLayout {
             SharedWidgetCaption {
                 Layout.fillWidth: true
                 text: Model.errorDetails(problem.modelData)
-                color: Colours.palette.m3error
+                color: Model.statusColour(Colours.palette, "error")
                 wrapMode: Text.Wrap
             }
         }

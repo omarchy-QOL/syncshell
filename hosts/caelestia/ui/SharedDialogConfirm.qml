@@ -9,6 +9,7 @@ import qs.components.controls
 import qs.components.containers
 import qs.services
 import "."
+import "../models/PanelModel.js" as Model
 
 QQC.Popup {
     id: root
@@ -92,7 +93,7 @@ QQC.Popup {
                     textFormat: Text.PlainText
                     visible: !!text
                     wrapMode: Text.Wrap
-                    color: Colours.palette.m3error
+                    color: Model.statusColour(Colours.palette, "error")
                 }
             }
         }
