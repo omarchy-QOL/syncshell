@@ -166,8 +166,11 @@ Item {
                 visible: !!root.filterController && root.filtersOpen
                 controller: root.filterController
             }
+            // An empty list kept its last height, which pushed "No matches"
+            // below the menu's background.
             StyledListView {
                 id: list
+                visible: root.filtered.length > 0
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 implicitHeight: Math.min(220, contentHeight)

@@ -15,6 +15,14 @@ QQC.ToolTip {
     margins: tokens.Tokens.padding.small
     padding: tokens.Tokens.padding.medium
     width: Math.min(tokens.Tokens.font.body.small.pointSize * 36, label.implicitWidth + padding * 2)
+    // The popout clips to the panel, not the window: keep the tip inside it.
+    x: {
+        const centred = (parent.width - width) / 2;
+        if (!panel)
+            return centred;
+        const left = parent.mapToItem(panel, 0, 0).x;
+        return Math.max(margins - left, Math.min(centred, panel.width - margins - left - width));
+    }
     // The inactive tab page is transparent but still hovered, and a modal
     // confirmation does not stop hover beneath it; tips stay hidden then.
     property bool onHiddenPage: false

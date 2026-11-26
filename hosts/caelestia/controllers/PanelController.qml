@@ -287,6 +287,12 @@ QtObject {
             return service.removeDevice(args.deviceId, name);
         case "device.remove-folder-shares":
             return service.removeDeviceFolderShares(args.deviceId, args.folderIds, name);
+        case "lifecycle.start":
+        case "lifecycle.stop":
+            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+        case "lifecycle.enable":
+        case "lifecycle.disable":
+            return service.setServiceEnabled(action === "lifecycle.enable");
         }
         return service.runAction(action, args, "Operation completed", args.folderId || args.deviceId || "");
     }
