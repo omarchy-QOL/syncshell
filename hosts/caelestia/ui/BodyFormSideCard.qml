@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.components
 import "."
+import "../models/PanelModel.js" as Model
+import qs.services
 
 ColumnLayout {
     id: root
@@ -18,6 +20,7 @@ ColumnLayout {
         Layout.fillWidth: true
         // The footer is hidden while a form is open, so settings errors show here.
         text: root.owner.preferences.error || root.controller.error
+        color: Model.statusColour(Colours.palette, "error")
         textFormat: Text.PlainText
         visible: !!text
         wrapMode: Text.Wrap
