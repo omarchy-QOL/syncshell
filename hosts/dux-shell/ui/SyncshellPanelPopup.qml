@@ -36,7 +36,10 @@ FocusScope {
             y: 0
         })
 
-    implicitHeight: Math.min(availableHeight, mainPane.implicitHeight)
+    // Omarchy's cap: with More open and folder problems a long error scrolls
+    // past 760; otherwise the panel grows to its content.
+    readonly property real problemCap: controller.moreOpen && controller.service && controller.service.folderProblemCount > 0 ? 760 * Math.max(1, Theme.fontScale) : availableHeight
+    implicitHeight: Math.min(availableHeight, problemCap, mainPane.implicitHeight)
 
     // Hyprland moves the keyboard past the popout's focus grab only while the
     // popout releases it, so it does while a form is open, like DMS's own
