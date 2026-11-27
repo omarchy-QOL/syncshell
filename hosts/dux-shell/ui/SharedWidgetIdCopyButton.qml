@@ -7,6 +7,8 @@ import "UiConstants.js" as UiConstants
 // ID. Without a caption it is the square icon button Omarchy puts beside names.
 SharedWidgetTextButton {
     id: root
+    // Secondary text beside the host name, as Omarchy's device ID link.
+    fontSize: Theme.fontSizeSmall
     property string value: ""
     property string caption: "ID"
     property string helpText: "Copy ID"

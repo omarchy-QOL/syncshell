@@ -244,11 +244,14 @@ FocusScope {
                     Layout.fillWidth: true
                     spacing: Theme.spacingS
                     SharedWidgetTextButton {
+                        // Omarchy's tabs are caption text: Dux's secondary size.
+                        fontSize: Theme.fontSizeSmall
                         text: "Folders (" + (root.controller.service ? root.controller.service.folders.length : 0) + ")"
                         checked: root.controller.tab === "folders"
                         onClicked: root.controller.tab = "folders"
                     }
                     SharedWidgetTextButton {
+                        fontSize: Theme.fontSizeSmall
                         text: "Devices (" + (root.controller.service ? root.controller.service.remoteDevices().length : 0) + ")"
                         checked: root.controller.tab === "devices"
                         onClicked: root.controller.tab = "devices"

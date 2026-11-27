@@ -134,6 +134,7 @@ Item {
                 SharedWidgetCaption {
                     text: root.displayText
                     color: Theme.onSurface
+                    font.pixelSize: Theme.fontSizeMedium
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -205,6 +206,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.filteredOptions.length + " of " + root.totalCount + " results"
                     color: Theme.onSurfaceVariant
+                    font.pixelSize: Theme.fontSizeSmall
                 }
                 Loader {
                     Layout.fillWidth: true

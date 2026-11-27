@@ -28,7 +28,7 @@ StyledRect {
     readonly property int detailLines: 3
     // State chip and action share the wider one's current width, with its icon,
     // without room reserved for texts they do not show.
-    readonly property real sideWidth: Math.max(stateMetrics.advanceWidth, actionMetrics.advanceWidth + Theme.fontSizeSmall + 4 + Theme.spacingXS) + Theme.spacingM * 2
+    readonly property real sideWidth: Math.max(stateMetrics.advanceWidth, actionMetrics.advanceWidth + Theme.fontSizeMedium + 4 + Theme.spacingXS) + Theme.spacingM * 2
     TextMetrics {
         id: stateMetrics
         text: root.stateText
@@ -38,7 +38,7 @@ StyledRect {
     TextMetrics {
         id: actionMetrics
         text: root.actionBusy ? root.actionBusyText : root.actionText
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSizeMedium
     }
     signal titleClicked
     signal idCopied

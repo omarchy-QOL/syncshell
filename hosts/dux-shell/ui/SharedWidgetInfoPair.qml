@@ -11,11 +11,13 @@ RowLayout {
     StyledText {
         text: label
         color: Theme.onSurfaceVariant
+        font.pixelSize: Theme.fontSizeSmall
         textFormat: Text.PlainText
     }
     StyledText {
         text: value
         color: valueColor
+        font.pixelSize: Theme.fontSizeSmall
         textFormat: Text.PlainText
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignRight
