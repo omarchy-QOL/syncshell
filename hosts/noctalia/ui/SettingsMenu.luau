@@ -1,6 +1,7 @@
 local Ui = require("./UiConstants.luau")
 local Caption = require("./SharedWidgetCaption.luau")
 local Layout = require("./SharedWidgetLayout.luau")
+local Hint = require("./FooterShortcutHint.luau")
 local SettingsMenu = {}
 
 local function row(key, title, description, callback, color, fill)
@@ -25,7 +26,14 @@ function SettingsMenu.render(controller)
             form.page = "removal"; controller:save()
         end, "error"),
         Layout.separator(),
-        row("settings-back", "Back [q]", "Return to Syncthing", function() controller:cancel() end),
+        -- The menu is driven by keys too: say how, beside the way back.
+        ui.column({ key = "settings-back", gap = 2, padding = 8, radius = 0, fill = "#00000000", onClick = function() controller:cancel() end }, {
+            ui.label({ text = "Back [q]", fontSize = Ui.title, fontWeight = "bold", color = "on_surface", maxLines = 1 }),
+            ui.row({ gap = 8, align = "center" }, {
+                ui.label({ text = "Return to Syncthing", fontSize = Ui.body, color = "on_surface_variant", maxLines = 1, flexGrow = 1 }),
+                Hint.shortcut("hjkl", " move"), Hint.shortcut("space", " open"),
+            }),
+        }),
     })
 end
 

@@ -9,6 +9,7 @@ end
 local function shortcut(key, rest)
     return ui.row({ gap = 0, align = "center" }, { text("[" .. key .. "]", Palette.roles.warning), text(rest, "on_surface_variant") })
 end
+FooterShortcutHint.shortcut = shortcut
 
 function FooterShortcutHint.render()
     return ui.row({ key = "shortcut-hint", gap = 12, align = "center", justify = "center" }, {
