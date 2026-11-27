@@ -33,6 +33,7 @@ Item {
     property var filterController: null
     property int totalCount: options.length
     property bool filtersOpen: false
+    property string help: ""
     property string localQuery: ""
     readonly property string query: searchOwner ? searchOwner.view.search : localQuery
     readonly property var filtered: options.filter(o => Model.matchesOption(o, query))
@@ -66,6 +67,14 @@ Item {
             color: Colours.palette.m3onSurface
             disabled: root.disabled
             onClicked: menu.open()
+        }
+        SharedWidgetToolTip {
+            visible: triggerHover.hovered && !!root.help && !menu.visible
+            text: root.help
+        }
+        HoverHandler {
+            id: triggerHover
+            enabled: !!root.help
         }
         StyledText {
             id: triggerLabel
