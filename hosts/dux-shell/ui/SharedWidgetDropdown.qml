@@ -205,6 +205,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.filteredOptions.length + " of " + root.totalCount + " results"
                     color: Theme.onSurfaceVariant
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE)
                 }
                 Loader {
                     Layout.fillWidth: true
@@ -255,6 +256,7 @@ Item {
                                 StyledText {
                                     text: modelData.label
                                     textFormat: Text.PlainText
+                                    font.pixelSize: Theme.fontSizeSmall
                                     Layout.fillWidth: true
                                     wrapMode: Text.NoWrap
                                 }
@@ -262,7 +264,7 @@ Item {
                                     text: modelData.description || modelData.value
                                     textFormat: Text.PlainText
                                     color: Theme.onSurfaceVariant
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE)
                                     Layout.fillWidth: true
                                     wrapMode: Text.NoWrap
                                     elide: Text.ElideMiddle

@@ -74,6 +74,7 @@ FocusScope {
             text: root.text.message
             textFormat: Text.PlainText
             color: Theme.onSurfaceVariant
+            font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.Wrap
         }
         // Omarchy's answers: control height, one width for both, centered.

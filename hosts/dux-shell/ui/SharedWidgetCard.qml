@@ -32,7 +32,7 @@ StyledRect {
     TextMetrics {
         id: stateMetrics
         text: root.stateText
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE)
         font.weight: Font.Bold
     }
     TextMetrics {
@@ -62,7 +62,7 @@ StyledRect {
                 Layout.maximumWidth: content.width - copyButton.width - root.sideWidth - Theme.spacingXS * 2 - Theme.spacingM
                 leftAlign: true
                 iconName: root.iconName
-                fontSize: Theme.fontSizeMedium
+                fontSize: Theme.fontSizeSmall
                 text: root.title
                 help: root.titleHelp
                 enabled: root.titleEnabled
@@ -92,7 +92,7 @@ StyledRect {
                     text: root.stateText
                     textFormat: Text.PlainText
                     color: root.stateColor
-                    font.pixelSize: Theme.fontSizeSmall
+                    font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE)
                     font.weight: Font.Bold
                 }
             }
@@ -112,7 +112,7 @@ StyledRect {
                 id: detailSlot
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.spacingS
-                Layout.minimumHeight: (Theme.fontSizeSmall + UiConstants.DETAIL_LINE_EXTRA) * root.detailLines + spacing * (root.detailLines - 1)
+                Layout.minimumHeight: (Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE) + UiConstants.DETAIL_LINE_EXTRA) * root.detailLines + spacing * (root.detailLines - 1)
                 Layout.alignment: Qt.AlignBottom
                 spacing: 2
             }
