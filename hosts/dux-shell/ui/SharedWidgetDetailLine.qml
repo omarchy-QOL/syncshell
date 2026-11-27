@@ -29,7 +29,7 @@ RowLayout {
         text: root.text
         textFormat: Text.PlainText
         color: root.color
-        font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.CAPTION_SCALE)
+        font.pixelSize: Theme.fontSizeSmall
         wrapMode: Text.NoWrap
         elide: root.elide
         SharedWidgetToolTip {

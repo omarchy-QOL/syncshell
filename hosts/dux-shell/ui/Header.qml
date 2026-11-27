@@ -116,7 +116,6 @@ ColumnLayout {
         visible: root.shownNotice !== "" && (!root.serviceStopped || root.localNotice)
         text: root.shownNotice
         textFormat: Text.PlainText
-        font.pixelSize: Math.round(Theme.fontSizeSmall * UiConstants.BODY_SMALL_SCALE)
         color: Theme.success
         opacity: root.noticeShown ? 1 : 0
         Behavior on opacity {
