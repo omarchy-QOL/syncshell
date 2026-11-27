@@ -25,7 +25,9 @@ IconTextButton {
     property string feedback: ""
     property string copyValue: ""
     text: feedback || (busy ? busyCaption : maxCaptionWidth > 0 ? elideMetrics.elidedText : caption)
-    implicitWidth: fitCaption ? (busy ? busyMetrics.advanceWidth : idleMetrics.advanceWidth) + (icon !== "" && !busy ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2 : Math.max(maxCaptionWidth > 0 ? Math.min(idleMetrics.width, maxCaptionWidth) : idleMetrics.width, busyMetrics.width, feedbackMetrics.width) + (icon !== "" ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2
+    // The width of what it shows now; cards size chip and action to the wider.
+    readonly property real fittedWidth: (busy ? busyMetrics.advanceWidth : idleMetrics.advanceWidth) + (icon !== "" && !busy ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2
+    implicitWidth: fitCaption ? fittedWidth : Math.max(maxCaptionWidth > 0 ? Math.min(idleMetrics.width, maxCaptionWidth) : idleMetrics.width, busyMetrics.width, feedbackMetrics.width) + (icon !== "" ? iconLabel.implicitWidth + spacing : 0) + horizontalPadding * 2
     // Omarchy keeps a busy button's icon moving: refresh spins, the others pulse.
     RotationAnimator {
         target: root.iconLabel
@@ -78,7 +80,9 @@ IconTextButton {
         text: root.copyValue ? "Copied" : ""
     }
     SharedWidgetToolTip {
-        visible: (hover.hovered || root.activeFocus) && !!root.help
+        // Only on hover, as in Omarchy: focus returning after a form would
+        // cover the row above it.
+        visible: hover.hovered && !!root.help
         text: root.help
     }
     HoverHandler {

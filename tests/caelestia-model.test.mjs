@@ -51,22 +51,19 @@ test("every selector searches stable IDs even when labels and details omit them"
   assert.deepEqual(matching("missing"), []);
   assert.deepEqual(matching(""), rows.map(row => row.value));
 });
-test("taller side forms preserve the main screen anchor at both vertical edges", () => {
+test("one page at a time keeps its center at the anchor and inside the screen", () => {
   for (const center of [30, 350, 830]) {
-    const closed = model.geometry(400, 400, 0, 0, 0, 1100, 900, center, 12);
-    const open = model.geometry(400, 400, 360, 650, 150, 1100, 900, center, 12);
-    assert.equal(open.mainHeight, closed.mainHeight);
-    assert.equal(open.center - open.height / 2 + open.mainY, closed.center - closed.height / 2 + closed.mainY);
-    assert.ok(open.center - open.height / 2 >= 0);
-    assert.ok(open.formY >= 0 && open.formY + open.formHeight <= open.height);
+    const page = model.geometry(400, 400, 1100, 900, center, 12);
+    assert.equal(page.height, 400);
+    assert.ok(page.center - page.height / 2 >= 0 && page.center + page.height / 2 <= 876);
   }
+  assert.equal(model.geometry(400, 400, 1100, 900, 350, 12).center, 350);
 });
-test("More grows naturally, overflow clamps, and narrow screens stack", () => {
-  const geometry = (h, w = 1100, side = 0) => model.geometry(400, h, side, 600, 60, w, 900, 400, 12);
+test("More grows naturally and overflow clamps", () => {
+  const geometry = h => model.geometry(400, h, 1100, 900, 400, 12);
   assert.equal(geometry(300).height, 300);
   assert.equal(geometry(500).height, 500);
   assert.equal(geometry(1500).height, 876);
-  assert.equal(geometry(500, 700, 360).stacked, true);
 });
 
 test("count-only and state-only errors stay visible with fallback details", () => {
@@ -191,14 +188,15 @@ test("counts are formatted and pluralized like Omarchy", () => {
   assert.equal(model.plural(2, "shared folder"), "2 shared folders");
   assert.equal(model.statusIconUrl("/opt/p q", "sync", true), "file:///opt/p%20q/assets/mono/status-sync.svg");
 });
-test("status colours keep Omarchy's meanings with Caelestia's palette", () => {
-  const palette = { m3success: "S", m3error: "E", m3onSurfaceVariant: "M" };
+test("status colours keep Omarchy's meanings with fixed signal hues", () => {
+  const palette = { m3onSurfaceVariant: "M" };
+  const S = model.SUCCESS, W = model.WARNING, E = model.ERROR;
   const colour = state => model.statusColour(palette, model.folderStateRole(state));
   assert.deepEqual(["SYNCED", "LINKED", "SYNCING", "SCANNING", "SCAN+SYNC", "UNLINKED", "ERROR", "UNKNOWN"].map(colour),
-    ["S", "S", model.WARNING, model.WARNING, model.WARNING, model.WARNING, "E", "M"]);
+    [S, S, W, W, W, W, E, "M"]);
   assert.deepEqual(["CONNECTED", "PAUSED", "DISCONNECTED", "UNKNOWN"].map(s => model.statusColour(palette, model.deviceStateRole(s))),
-    ["S", model.WARNING, "M", "M"]);
-  assert.deepEqual(["removing", "upload", "sync"].map(a => model.statusColour(palette, model.activityRole(a))), ["E", "S", model.INFO]);
+    [S, W, "M", "M"]);
+  assert.deepEqual(["removing", "upload", "sync"].map(a => model.statusColour(palette, model.activityRole(a))), [E, S, model.INFO]);
 });
 
 

@@ -85,7 +85,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
         visible: text !== ""
-        color: root.statusError ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+        color: root.statusError ? Model.statusColour(Colours.palette, "error") : Colours.palette.m3onSurfaceVariant
     }
     // Omarchy shows an action notice in green for 10 s, then fades it out.
     property string shownNotice: ""
@@ -134,7 +134,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
         font: Tokens.font.label.medium
-        color: Colours.palette.m3success
+        color: Model.statusColour(Colours.palette, "success")
         opacity: root.noticeShown ? 1 : 0
         Behavior on opacity {
             NumberAnimation {

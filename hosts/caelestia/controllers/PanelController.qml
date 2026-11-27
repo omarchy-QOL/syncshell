@@ -101,7 +101,7 @@ QtObject {
             deviceId: Model.selectedId(service.remoteDevices(), view.deviceId)
         });
     }
-    function openForm(kind, target, anchor) {
+    function openForm(kind, target) {
         if (busy || view.confirmation)
             return;
         if (view.form === kind)
@@ -144,8 +144,7 @@ QtObject {
         }
         update({
             form: kind,
-            draft: d,
-            formAnchor: anchor || 0
+            draft: d
         });
         if (kind === "add-folder" && !d.folderId)
             suggestFolderId();
@@ -288,6 +287,12 @@ QtObject {
             return service.removeDevice(args.deviceId, name);
         case "device.remove-folder-shares":
             return service.removeDeviceFolderShares(args.deviceId, args.folderIds, name);
+        case "lifecycle.start":
+        case "lifecycle.stop":
+            return service.runAction(action, {}, action === "lifecycle.start" ? "Syncthing started" : "Syncthing stopped", "");
+        case "lifecycle.enable":
+        case "lifecycle.disable":
+            return service.setServiceEnabled(action === "lifecycle.enable");
         }
         return service.runAction(action, args, "Operation completed", args.folderId || args.deviceId || "");
     }

@@ -7,6 +7,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "."
+import "../models/PanelModel.js" as Model
 
 // Omarchy's forced choice when the saved preference and systemd disagree.
 QQC.Popup {
@@ -64,7 +65,7 @@ QQC.Popup {
             textFormat: Text.PlainText
             visible: !!text
             wrapMode: Text.Wrap
-            color: Colours.palette.m3error
+            color: Model.statusColour(Colours.palette, "error")
         }
         Keys.onUpPressed: first.forceActiveFocus()
         Keys.onDownPressed: second.forceActiveFocus()

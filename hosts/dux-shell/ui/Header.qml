@@ -26,7 +26,7 @@ ColumnLayout {
             spacing: 0
             StyledText {
                 text: "Syncthing"
-                font.pixelSize: Theme.fontSizeMedium
+                font.pixelSize: Theme.fontSizeLarge
                 font.weight: Font.Medium
             }
             RowLayout {
@@ -116,6 +116,7 @@ ColumnLayout {
         visible: root.shownNotice !== "" && (!root.serviceStopped || root.localNotice)
         text: root.shownNotice
         textFormat: Text.PlainText
+        font.pixelSize: Theme.fontSizeSmall
         color: Theme.success
         opacity: root.noticeShown ? 1 : 0
         Behavior on opacity {

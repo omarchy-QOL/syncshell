@@ -102,7 +102,8 @@ fresh; these are text updates, not a claim of identical Omarchy animation.
 
 ## Geometry and keyboard
 
-The panel is a fixed 400 by 580, clamped by the host, with Omarchy's font and
+The panel is 400 wide and follows its content up to 760, Omarchy's cap with
+More open and problems, so only long errors scroll. It uses Omarchy's font and
 control sizes (`ui/UiConstants.luau`). Forms replace the body and footer.
 Selection and detail views use the same panel with
 an explicit return. Footers remain outside their scrollable content. Escape

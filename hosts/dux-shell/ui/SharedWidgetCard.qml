@@ -26,19 +26,19 @@ StyledRect {
     property bool actionEnabled: true
     // The template's height, not its content's.
     readonly property int detailLines: 3
-    // One width for state chip and action on every card: the widest text either
-    // can show ("DISCONNECTED", or a busy caption with its icon).
-    readonly property real sideWidth: Math.max(widestState.advanceWidth, widestAction.advanceWidth + Theme.fontSizeSmall + 4 + Theme.spacingXS) + Theme.spacingM * 2
+    // State chip and action share the wider one's current width, with its icon,
+    // without room reserved for texts they do not show.
+    readonly property real sideWidth: Math.max(stateMetrics.advanceWidth, actionMetrics.advanceWidth + Theme.fontSizeMedium + 4 + Theme.spacingXS) + Theme.spacingM * 2
     TextMetrics {
-        id: widestState
-        text: "DISCONNECTED"
+        id: stateMetrics
+        text: root.stateText
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Font.Bold
     }
     TextMetrics {
-        id: widestAction
-        text: "Rescanning"
-        font.pixelSize: Theme.fontSizeSmall
+        id: actionMetrics
+        text: root.actionBusy ? root.actionBusyText : root.actionText
+        font.pixelSize: Theme.fontSizeMedium
     }
     signal titleClicked
     signal idCopied

@@ -75,7 +75,7 @@ function selectedId(rows, id) {
 function initialView() {
     return { tab: "folders", anchorCenter: 0, folderId: "", deviceId: "", search: "", filters: ["active", "errors", "paused", "ready", "unknown"],
         sort: "name", more: false, form: "", draft: {}, confirmation: null,
-        formAnchor: 0, settingsDraft: null };
+        settingsDraft: null };
 }
 function syncInProgress(a) {
     return !!a && a.online && (a.syncingFolderCount > 0 || !!(a.currentActivity && a.currentActivity.detail)
@@ -119,19 +119,13 @@ function remoteShareDescription(state) {
         notSharing: "Remote is not sharing back" })[state] || "Remote acceptance unconfirmed";
 }
 
-// The host anchors the union's center; offset the main pane inside that union.
-function geometry(mainWidth, mainHeight, formWidth, formHeight, anchor, availableWidth, availableHeight, center, padding) {
+// One page at a time, main panel or form, as Caelestia's own popouts switch
+// pages; the host anchors its center and morphs to its height.
+function geometry(width, height, availableWidth, availableHeight, center, padding) {
     var maxHeight = Math.max(1, availableHeight - padding * 2);
-    var mh = Math.min(mainHeight, maxHeight), fh = Math.min(formHeight, maxHeight);
-    var mainTop = Math.max(0, Math.min(center - mh / 2, maxHeight - mh));
-    var stacked = formWidth > 0 && mainWidth + formWidth + padding > availableWidth - padding * 2;
-    var formTop = Math.max(0, Math.min(mainTop + anchor, maxHeight - fh));
-    var top = formWidth > 0 && !stacked ? Math.min(mainTop, formTop) : mainTop;
-    var height = formWidth > 0 && !stacked ? Math.max(mainTop + mh, formTop + fh) - top : mh;
-    if (stacked) height = Math.min(maxHeight, mh + padding + fh);
-    return { width: Math.min(availableWidth - padding * 2, mainWidth + (formWidth && !stacked ? formWidth + padding : 0)),
-        height: height, mainY: mainTop - top, formY: stacked ? mh + padding : formTop - top,
-        mainHeight: mh, formHeight: fh, stacked: stacked, center: top + height / 2 };
+    var h = Math.min(height, maxHeight);
+    var top = Math.max(0, Math.min(center - h / 2, maxHeight - h));
+    return { width: Math.min(availableWidth - padding * 2, width), height: h, center: top + h / 2 };
 }
 function fileUrl(path) { return "file://" + String(path).split("/").map(encodeURIComponent).join("/"); }
 
@@ -178,11 +172,15 @@ function activityRole(action) {
     return action === "removing" ? "error" : action === "upload" ? "success" : "info";
 }
 
-// Caelestia has no warning or info role, so those keep fixed amber and blue.
+// Caelestia has no warning or info role, and its success and error tones come
+// out pale on most schemes, so all four signals keep fixed Material hues that
+// read alike on every wallpaper.
+var SUCCESS = "#4caf50";
 var WARNING = "#ff9800";
+var ERROR = "#f44336";
 var INFO = "#2196f3";
 function statusColour(palette, role) {
-    return role === "success" ? palette.m3success : role === "error" ? palette.m3error
+    return role === "success" ? SUCCESS : role === "error" ? ERROR
         : role === "warning" ? WARNING : role === "info" ? INFO : palette.m3onSurfaceVariant;
 }
 

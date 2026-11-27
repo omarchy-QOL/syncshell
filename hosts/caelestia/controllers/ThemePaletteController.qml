@@ -13,9 +13,9 @@ QtObject {
             foreground: String(Colours.palette.m3onSurface),
             muted: String(Colours.palette.m3onSurfaceVariant),
             accent: String(Colours.palette.m3primary),
-            success: String(Colours.palette.m3success),
+            success: Model.SUCCESS,
             warning: Model.WARNING,
-            danger: String(Colours.palette.m3error),
+            danger: Model.ERROR,
             border: String(Colours.palette.m3outline),
             info: Model.INFO
         })

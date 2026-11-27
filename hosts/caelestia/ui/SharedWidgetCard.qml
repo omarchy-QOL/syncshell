@@ -24,6 +24,10 @@ StyledRect {
     // The three detail rows; empty ones stay as placeholders.
     default property alias details: detailSlot.data
     property alias action: actionSlot.data
+    // State chip and action share the wider one's current width, right edges
+    // flush, without room reserved for texts they do not show.
+    readonly property SharedWidgetTextButton actionItem: actionSlot.children.length > 0 ? actionSlot.children[0] as SharedWidgetTextButton : null
+    readonly property real sideWidth: Math.max(stateChip.visible ? stateChip.fittedWidth : 0, actionItem?.fittedWidth ?? 0)
     signal titleClicked
     signal idCopied
 
@@ -42,7 +46,7 @@ StyledRect {
             spacing: Tokens.spacing.extraSmall
             SharedWidgetTextButton {
                 id: nameButton
-                maxCaptionWidth: content.width - copyButton.width - stateChip.implicitWidth - iconLabel.implicitWidth - spacing - horizontalPadding * 2 - Tokens.spacing.medium * 2
+                maxCaptionWidth: content.width - copyButton.width - root.sideWidth - iconLabel.implicitWidth - spacing - horizontalPadding * 2 - Tokens.spacing.medium * 2
                 icon: root.icon
                 caption: root.title
                 help: root.titleHelp
@@ -60,9 +64,13 @@ StyledRect {
             Item {
                 Layout.fillWidth: true
             }
+            // The size of the action below it, right edges flush; the action's
+            // icon sets the height the chip's text alone would not.
             SharedWidgetStateChip {
                 id: stateChip
                 visible: !!caption
+                Layout.preferredWidth: root.sideWidth
+                Layout.preferredHeight: actionSlot.implicitHeight > 0 ? actionSlot.implicitHeight : -1
                 caption: root.stateCaption
                 colour: root.stateColour
                 help: root.stateHelp

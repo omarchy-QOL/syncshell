@@ -4,6 +4,7 @@ import QtQuick
 import qs.components.controls
 import qs.services
 import "."
+import "../models/PanelModel.js" as Model
 
 IconButton {
     id: root
@@ -14,13 +15,15 @@ IconButton {
     property bool success: false
     type: IconButton.Tonal
     inactiveColour: Colours.palette.m3secondaryContainer
-    inactiveOnColour: danger ? Colours.palette.m3error : success ? Colours.palette.m3success : Colours.palette.m3onSecondaryContainer
+    inactiveOnColour: danger ? Model.statusColour(Colours.palette, "error") : success ? Model.statusColour(Colours.palette, "success") : Colours.palette.m3onSecondaryContainer
     enabled: !disabled
     activeFocusOnTab: enabled
     border.width: activeFocus ? 2 : 0
     border.color: Colours.palette.m3primary
     SharedWidgetToolTip {
-        visible: (root.hovered || root.activeFocus) && !!root.help
+        // Only on hover, as in Omarchy: focus returning after a form would
+        // cover the row above it.
+        visible: root.hovered && !!root.help
         text: root.help
     }
     Accessible.name: help

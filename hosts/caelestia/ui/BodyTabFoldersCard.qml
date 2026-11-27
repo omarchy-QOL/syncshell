@@ -82,7 +82,7 @@ SharedWidgetCard {
         opacity: root.folder ? 1 : 0
         text: Model.folderMeta(root.folder, root.controller.fresh, root.controller.service.localDeviceId, root.controller.rescanning(root.folder))
         textFormat: Text.PlainText
-        color: Model.hasErrors(root.folder) ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+        color: Model.hasErrors(root.folder) ? Model.statusColour(Colours.palette, "error") : Colours.palette.m3onSurfaceVariant
         font: Tokens.font.label.medium
         elide: Text.ElideRight
         // The whole error on hover, as in Dux, instead of a taller card.
@@ -102,7 +102,7 @@ SharedWidgetCard {
         readonly property bool paused: !!root.folder?.paused
         icon: paused ? "delete" : "refresh"
         caption: paused ? "Forget" : "Rescan"
-        fitCaption: true
+        implicitWidth: root.sideWidth
         busyCaption: paused ? "Forgetting..." : "Rescanning..."
         busy: root.controller.rescanning(root.folder)
         help: !root.controller.fresh ? "Refresh current status before changing this folder" : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"

@@ -20,7 +20,8 @@ FocusScope {
     // The icon after the text, as in Omarchy's More/Less.
     property bool iconAfter: false
     property real controlHeight: UiConstants.CONTROL_HEIGHT
-    property real fontSize: Theme.fontSizeSmall
+    // DMS's body text, as its own DButton: Omarchy's body role in Dux's sizes.
+    property real fontSize: Theme.fontSizeMedium
     // Omarchy's placeholders look disabled but keep their tooltip.
     property bool canActivate: true
     property bool busy: false
