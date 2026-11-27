@@ -80,7 +80,9 @@ IconTextButton {
         text: root.copyValue ? "Copied" : ""
     }
     SharedWidgetToolTip {
-        visible: (hover.hovered || root.activeFocus) && !!root.help
+        // Only on hover, as in Omarchy: focus returning after a form would
+        // cover the row above it.
+        visible: hover.hovered && !!root.help
         text: root.help
     }
     HoverHandler {

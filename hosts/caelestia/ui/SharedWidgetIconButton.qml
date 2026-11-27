@@ -21,7 +21,9 @@ IconButton {
     border.width: activeFocus ? 2 : 0
     border.color: Colours.palette.m3primary
     SharedWidgetToolTip {
-        visible: (root.hovered || root.activeFocus) && !!root.help
+        // Only on hover, as in Omarchy: focus returning after a form would
+        // cover the row above it.
+        visible: root.hovered && !!root.help
         text: root.help
     }
     Accessible.name: help
