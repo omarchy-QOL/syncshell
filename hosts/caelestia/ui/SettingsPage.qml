@@ -2,15 +2,18 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Caelestia.Config
 import qs.components
 import qs.components.controls
 import "."
 import "../models/PanelModel.js" as Model
 
-// Caelestia opens settings as a side-card form, not as Omarchy's in-panel
-// SettingsMenu; hence the different file name.
+// Caelestia opens settings as a form page, not as Omarchy's in-panel
+// SettingsMenu; hence the different file name. Its floating field labels sit
+// in the top border, so the default 5 px left them touching the field above.
 ColumnLayout {
     id: root
+    spacing: Tokens.spacing.small
     required property var owner
     required property var controller
     property string error: ""
@@ -138,6 +141,7 @@ ColumnLayout {
         onClicked: root.controller.confirm(root.owner.adapter.lifecycle.unitFileState === "enabled" ? "lifecycle.disable" : "lifecycle.enable", {}, caption + "?", "Change startup for the verified user service.")
     }
     StyledText {
+        Layout.topMargin: Tokens.spacing.medium
         text: "Syncthing Web UI"
     }
     SharedWidgetDropdown {
