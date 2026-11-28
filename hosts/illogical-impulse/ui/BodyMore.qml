@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 
 // Omarchy's More: a full-width disclosure, the Syncthing status word, errors
 // per affected folder and the installation row. The footer's refresh
@@ -111,7 +112,7 @@ ColumnLayout {
                 text: "Installation help"
                 actionIcon: "help"
                 help: "Open Syncthing installation\nand removal documentation"
-                onClicked: Qt.openUrlExternally("https://docs.syncthing.net/intro/getting-started.html")
+                onClicked: Quickshell.execDetached(["xdg-open", "https://docs.syncthing.net/intro/getting-started.html"])
             }
         }
         SharedWidgetCaption {

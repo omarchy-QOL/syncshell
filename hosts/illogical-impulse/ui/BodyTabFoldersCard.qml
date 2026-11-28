@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../models/PanelModel.js" as Model
 
 // Omarchy's folder card: name, copy, state chip; activity, detail and path
@@ -16,8 +17,9 @@ SharedWidgetCard {
     title: Model.folderName(folder)
     titleHelp: folder.path ? "Open " + folder.path : "Folder unavailable"
     titleEnabled: !!folder.path
-    onTitleClicked: Qt.openUrlExternally("file://" + folder.path.split("/").map(encodeURIComponent).join("/"))
+    onTitleClicked: Quickshell.execDetached(["xdg-open", folder.path])
     idValue: folder.id
+    idNotice: "Folder ID copied"
     stateText: Model.folderStatus(folder, fresh, service.currentActivity && service.currentActivity.folderId === folder.id, rescanning)
     stateRole: Model.folderStateRole(stateText)
     actionName: paused ? "forget" : "rescan"

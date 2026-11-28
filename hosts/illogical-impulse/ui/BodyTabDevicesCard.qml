@@ -20,6 +20,7 @@ SharedWidgetCard {
     titleEnabled: service.online && !controller.blocked
     onTitleClicked: service.runAction("webui.open", {deviceId: device.id}, "", device.id)
     idValue: device.id
+    idNotice: "Remote device ID copied"
     stateText: Model.deviceStatus(device, fresh)
     stateRole: Model.deviceStateRole(stateText)
     actionName: "device-pause"

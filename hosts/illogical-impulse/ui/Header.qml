@@ -44,6 +44,7 @@ ColumnLayout {
                     controller: root.controller
                     style: root.style
                     value: root.service.localDeviceId
+                    notice: "Device ID copied"
                 }
             }
         }
