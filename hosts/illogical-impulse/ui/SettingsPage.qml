@@ -122,7 +122,11 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         label: "In use"
-        value: root.service.webUi.theme || "Unknown"
+        value: {
+            var theme = String(root.service.webUi.theme || "");
+            return theme === "default" ? "Default Syncthing UI" : /-modern$/.test(theme) ? "Modern UI"
+                : /-themed$/.test(theme) ? "Illogical theme" : theme || "Unknown";
+        }
     }
     SharedWidgetCaption {
         style: root.style

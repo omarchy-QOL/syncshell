@@ -156,7 +156,7 @@ ShellRoot {
         () => { choose("webui-profile", "Modern"); click("save-settings"); },
         () => { check(settings.error !== "" && settings.hasDraft, "profile backend failure retains draft"); click("reapply-profile"); },
         () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && settings.values.webUi === "modern" && settings.opened, "profile retry saved preference and actual theme; Apply keeps settings open"); click("settings"); },
-        () => { check(item("actual-webui-theme").value === service.webUi.theme, "actual selected theme rendered"); click("cleanup-profiles"); },
+        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && item("actual-webui-theme").value === "Modern UI", "actual selected theme rendered by name"); click("cleanup-profiles"); },
         () => confirm(),
         () => {
             check(service.webUi.theme === "default" && settings.values.webUi === "default", "profile cleanup settled and persisted");

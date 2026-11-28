@@ -19,6 +19,8 @@ Item {
     Accessible.description: enabled ? help : disabledReason || help
     property bool selected: false
     property bool leftAlign: false
+    // A type role (secondary, caption) for compact rows; the family default otherwise.
+    property string size: ""
     signal clicked(var source)
     signal alternate
     readonly property alias item: content.item
@@ -75,6 +77,7 @@ Item {
     }
     Binding { target: root.item; property: "accessibleLabel"; value: root.accessibleLabel }
     Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
+    Binding { target: root.item; property: "pixelSize"; value: root.style.fontSize(root.size); when: !root.iconOnly && root.size !== "" }
     Connections {
         target: root.item
         function onActivated() {

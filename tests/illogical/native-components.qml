@@ -226,7 +226,10 @@ ShellRoot {
         () => {
             click("group-ready");
             check(controller.groups.length === 4, "mixed group state");
-            click("sort-errors");
+            // The sort field steps through its orders.
+            controller.sort = "active";
+            click("sort");
+            check(controller.sort === "errors", "sort field steps to the next order");
             input.keyClick(Qt.Key_Escape);
             check(!controller.viewOptionsOpen && controller.selector === "folder", "Escape dismisses subview only");
             check(controller.queries.folder === "/two", "nested options retain query");
@@ -378,7 +381,7 @@ ShellRoot {
             click("settings");
         },
         () => {
-            check(item("actual-webui-theme").value === "default", "actual shared theme shown separately");
+            check(item("actual-webui-theme").value === "Default Syncthing UI", "actual shared theme shown separately, by name");
             edit("settings-probe", "0");
             click("save-settings");
             check(settings.error.indexOf("Probe") >= 0, "invalid interval retained");

@@ -11,6 +11,7 @@ WButton {
     property string selectionState: ""
     property string label: ""
     property bool busy: false
+    property real pixelSize: Looks.font.pixelSize.normal
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false

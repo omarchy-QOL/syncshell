@@ -12,6 +12,7 @@ RippleButton {
     property string selectionState: ""
     property string label: ""
     property bool busy: false
+    property real pixelSize: Appearance.font.pixelSize.small
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
@@ -57,6 +58,7 @@ RippleButton {
         }
         StyledText {
             Layout.fillWidth: true
+            font.pixelSize: root.pixelSize
             color: root.toggled ? Appearance.colors.colOnPrimary : root.contentColor
             text: root.label
             textFormat: Text.PlainText

@@ -7,23 +7,6 @@ ColumnLayout {
     required property var style
     required property var controller
     readonly property var allGroups: ["ready", "active", "errors", "paused", "unknown"]
-    // Sorting first, in one row with Dux's words; the state filters below.
-    SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
-    RowLayout {
-        Layout.fillWidth: true
-        Repeater {
-            model: [{id: "name", label: "Name"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
-            SharedWidgetTextButton {
-                required property var modelData
-                objectName: "sort-" + modelData.id
-                Layout.fillWidth: true
-                style: root.style
-                text: modelData.label
-                selected: root.controller.sort === modelData.id
-                onClicked: root.controller.sort = modelData.id
-            }
-        }
-    }
     SharedWidgetNativeText { style: root.style; text: "Show folders"; Layout.fillWidth: true }
     GridLayout {
         columns: 2
@@ -45,6 +28,19 @@ ColumnLayout {
                     : Model.toggle(root.controller.groups, modelData)
             }
         }
+    }
+    // Dux's sort field shows the current order; a click moves to the next one.
+    SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
+    SharedWidgetTextButton {
+        readonly property var orders: [{id: "name", label: "Name"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
+        readonly property int current: Math.max(0, orders.findIndex(order => order.id === root.controller.sort))
+        objectName: "sort"
+        Layout.fillWidth: true
+        style: root.style
+        leftAlign: true
+        text: "Sort: " + orders[current].label
+        help: "Change the order: name, active first, errors first"
+        onClicked: root.controller.sort = orders[(current + 1) % orders.length].id
     }
     RowLayout {
         SharedWidgetTextButton { objectName: "reset-view"; style: root.style; text: "Reset defaults"; onClicked: root.controller.resetView() }

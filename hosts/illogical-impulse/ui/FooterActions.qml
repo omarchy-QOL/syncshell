@@ -49,6 +49,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             style: root.style
+            size: "secondary"
             text: "Rescan all folders"
             busyText: "Rescanning..."
             busy: root.service.busy && root.service._actionName === "folder.rescan-all"
@@ -61,6 +62,7 @@ ColumnLayout {
             Layout.preferredWidth: 1
             objectName: "refresh"
             style: root.style
+            size: "secondary"
             text: "Refresh Sync.status"
             busyText: "Rechecking Syncthing"
             busy: root.service.refreshing || root.service.busy && root.service._actionName === "folder.recheck-errors"

@@ -15,6 +15,12 @@ ColumnLayout {
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        visible: root.service.folders.every(folder => !(folder.devices || []).some(member => member.id === root.controller.draft.deviceId))
+        text: "No folders are currently shared with this device."
+    }
     SharedWidgetNativeText {
         style: root.style
         text: "Existing shares"
