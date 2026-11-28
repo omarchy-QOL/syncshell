@@ -64,7 +64,7 @@ SharedWidgetCard {
             style: root.style
             text: '(see "More" below)'
             help: "Show folder errors"
-            onClicked: root.controller.more = true
+            onClicked: root.controller.showDiagnostics(root.folder.id)
         }
     }
     SharedWidgetDetailLine {

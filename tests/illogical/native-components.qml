@@ -189,12 +189,12 @@ ShellRoot {
             check(fixtureHost.toggles === before + 2 && !fixtureHost.opened, "native bar routes left and right gestures exactly once");
             check(controller.folderId === "a" && controller.deviceId === peerId, "initial stable selections");
             check(controller.tracked.files === 133 && item("tracked-totals").value.indexOf("133 files") >= 0, "tracked totals rendered");
-            var disabled = item("forget-disabled-help");
-            main.item.reveal(disabled);
+            check(item("folder-rescan").visible && item("folder-rescan").item.label === "Rescan", "linked folder card offers Rescan");
+            var disabled = item("tui-disabled-help");
             input.wait(300);
             input.mouseMove(disabled, disabled.width / 2, disabled.height / 2);
             input.wait(500);
-            settle(() => item("forget-disabled-tooltip").item.visible, "disabled Forget explains pause precondition");
+            settle(() => item("tui-disabled-tooltip").item.visible, "disabled TUI explains it is to be added");
             input.mouseMove(window.contentItem, window.width - 5, 5);
             oldHeight = main.item.implicitHeight;
             click("folder-trigger");
@@ -299,6 +299,8 @@ ShellRoot {
             click("copy-request-device-id");
             check(Quickshell.clipboardText === requestId && controller.copiedId === requestId, "copy action and durable feedback preserve frozen ID");
             click("cancel");
+            // Omarchy lists each kind of request in its own tab.
+            click("tab-folders");
             click("pending-folders-trigger");
         },
         () => {
@@ -319,7 +321,9 @@ ShellRoot {
         () => { click("folder-errors"); },
         () => {
             check(controller.more && item("diagnostic-count-error").text.indexOf("1 of 9") >= 0, "diagnostics show total and truncation");
-            check(main.item.scrollItem.contentY > 0, "error hint scrolls diagnostics into view");
+            var diagnostic = item("diagnostic-error"), view = main.item.scrollItem;
+            var top = diagnostic.mapToItem(view, 0, 0).y;
+            check(top >= 0 && top + diagnostic.height <= view.height, "error hint brings diagnostics into view");
             service.connection = {fresh: false, endpoint: "http://fixture.invalid"};
             check(item("diagnostic-summary").text.indexOf("Last reported") >= 0, "stale diagnostics remain visible");
             capture("stale-diagnostics");
@@ -461,18 +465,11 @@ ShellRoot {
         () => {
             service.canControlService = true;
             service.lifecycle = {active: true, unitFileState: "enabled"};
-            click("service-trigger");
+            // Omarchy's header switch starts and stops; autostart is in settings.
+            click("service-switch");
         },
         () => {
-            var selector = item("service"), list = item("service-list").item;
-            settle(() => list.activeFocus, "service menu owns keyboard focus");
-            settle(() => selector.filtered[list.currentIndex].id === "stop", "service menu skips disabled start");
-            input.keyClick(Qt.Key_Down);
-            settle(() => selector.filtered[list.currentIndex].id === "disable", "service navigation skips enabled-on-login no-op");
-            input.keyClick(Qt.Key_Up); input.keyClick(Qt.Key_Return);
-        },
-        () => {
-            check(controller.confirmation.action === "lifecycle.stop", "service choice opens exact confirmation");
+            check(controller.confirmation.action === "lifecycle.stop", "service switch opens exact confirmation");
             settle(() => item("confirmation-cancel").item.activeFocus, "service confirmation focuses Cancel first");
             click("confirmation-submit");
             check(service.calls[service.calls.length - 1].action === "lifecycle.stop", "verified service action submitted once");
@@ -510,7 +507,8 @@ ShellRoot {
             toggle.focusControl(); input.keyClick(Qt.Key_Space);
             check(settings.draft.monochrome !== before, "native toggle edits settings by keyboard");
             input.keyClick(Qt.Key_J);
-            settle(() => item("settings-probe").item.activeFocus, "directional navigation includes settings switch");
+            // Probe and refresh share the row below; down from the switch reaches one of them.
+            settle(() => item("settings-probe").item.activeFocus || item("settings-refresh").item.activeFocus, "directional navigation includes settings switch");
             click("cancel");
             controller.queries = Object.assign({}, controller.queries, {folder: ""});
             service.online = false;

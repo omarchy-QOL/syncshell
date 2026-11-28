@@ -31,6 +31,9 @@ ColumnLayout {
         spacing: 8
         RowLayout {
             objectName: "diagnostic-summary"
+            // What the row says, for assistive tools and checks.
+            readonly property string text: "Syncthing status " + root.statusWord + (root.fresh ? ""
+                : root.controller.diagnosticRows.length ? ": Last reported errors" : ": current status unavailable")
             spacing: 8
             SharedWidgetCaption {
                 style: root.style

@@ -27,7 +27,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             objectName: "folder-pause"
-            readonly property bool paused: root.controller.folder !== null && root.controller.folder.paused
+            readonly property bool paused: root.controller.folder !== null && root.controller.folder.paused === true
             style: root.style
             text: paused ? "Link folder" : "Unlink folder"
             actionIcon: paused ? "link" : "close"
