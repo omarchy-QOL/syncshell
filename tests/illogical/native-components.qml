@@ -308,7 +308,7 @@ ShellRoot {
             check(controller.draft.deviceId === requestId && controller.draft.address === "tcp://pending", "accept preserves request identity and address");
             service.pendingDevices = [];
             check(controller.draft.deviceId === requestId, "disappearing request cannot retarget draft");
-            check(item("device-id").readOnly, "accepted identity read-only");
+            check(!item("device-id").visible, "accepted identity shown as a fixed row, not a field");
             click("copy-request-device-id");
             check(Quickshell.clipboardText === requestId && controller.copiedId === requestId, "copy action and durable feedback preserve frozen ID");
             click("cancel");

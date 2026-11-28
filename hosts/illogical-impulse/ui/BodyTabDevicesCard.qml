@@ -18,7 +18,7 @@ SharedWidgetCard {
     title: device.name || "Unnamed device"
     titleHelp: "Open this device in the Web UI"
     titleEnabled: service.online && !controller.blocked
-    onTitleClicked: service.runAction("webui.open", {deviceId: device.id}, "", device.id)
+    onTitleClicked: service.openWebUi()
     idValue: device.id
     idNotice: "Remote device ID copied"
     stateText: Model.deviceStatus(device, fresh)

@@ -49,6 +49,7 @@ ColumnLayout {
         objectName: "device-id"
         style: root.style
         Layout.fillWidth: true
+        visible: !root.accepting
         text: root.controller.draft.deviceId || ""
         label: "Device ID"
         placeholder: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
@@ -57,12 +58,23 @@ ColumnLayout {
         onEdited: value => root.controller.edit("deviceId", value)
         onAccepted: root.controller.save()
     }
-    SharedWidgetIdCopyButton {
-            controller: root.controller
-        objectName: "copy-request-device-id"
-        style: root.style
-        value: root.controller.draft.deviceId || ""
+    // Omarchy shows a request's fixed identity as a row with its copy glyph.
+    RowLayout {
+        Layout.fillWidth: true
         visible: root.accepting
+        SharedWidgetInfoPair {
+            style: root.style
+            Layout.fillWidth: true
+            label: "Device ID"
+            value: root.controller.draft.deviceId || ""
+        }
+        SharedWidgetIdCopyButton {
+            controller: root.controller
+            objectName: "copy-request-device-id"
+            style: root.style
+            value: root.controller.draft.deviceId || ""
+            notice: "Device ID copied"
+        }
     }
     SharedWidgetInfoPair {
         style: root.style
@@ -72,6 +84,7 @@ ColumnLayout {
         visible: root.accepting
     }
     SharedWidgetFormField {
+        id: deviceName
         objectName: "device-name"
         style: root.style
         Layout.fillWidth: true
@@ -100,9 +113,9 @@ ColumnLayout {
         enabled: !root.controller.validation && root.controller.service.online && !root.controller.blocked
         onClicked: root.controller.save()
     }
-    Component.onCompleted: Qt.callLater(deviceId.focusControl)
+    Component.onCompleted: Qt.callLater(root.accepting ? deviceName.focusControl : deviceId.focusControl)
     Connections {
         target: root.controller
-        function onFocusRequested(key) { if (key === "first-field") deviceId.focusControl(); }
+        function onFocusRequested(key) { if (key === "first-field") (root.accepting ? deviceName : deviceId).focusControl(); }
     }
 }
