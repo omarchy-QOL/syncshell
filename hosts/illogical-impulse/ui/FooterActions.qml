@@ -59,6 +59,7 @@ ColumnLayout {
         SharedWidgetTextButton {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            objectName: "refresh"
             style: root.style
             text: "Refresh Sync.status"
             busyText: "Rechecking Syncthing"

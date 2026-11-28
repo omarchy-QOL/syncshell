@@ -144,7 +144,7 @@ ShellRoot {
         () => { check(controller.draft.deviceId === pendingId, "pending identity frozen in accept form"); click("save-device"); },
         () => { check(service.device(pendingId) !== null, "pending device accepted"); click("dismiss-pending-device"); },
         () => confirm(),
-        () => { check(service.pendingDevices.length === 0, "remaining device request dismissed"); choose("pending-folders", "offered"); click("accept-pending-folder"); },
+        () => { check(service.pendingDevices.length === 0, "remaining device request dismissed"); click("tab-folders"); choose("pending-folders", "offered"); click("accept-pending-folder"); },
         () => { check(controller.draft.pendingDeviceId === peerId, "offered folder keeps sender"); edit("folder-path", work + "/offered"); click("save-folder"); },
         () => {
             check(service.folder("offered") !== null, "offered folder accepted");

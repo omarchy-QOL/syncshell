@@ -52,10 +52,12 @@ Shared.AdapterService {
     }
 
     function folderArguments(value) {
+        var path = Paths.resolveFolderPath(value.path, homePath);
         return {
             folderId: String(value.folderId || "").trim(),
-            path: Paths.resolveFolderPath(value.path, homePath),
-            label: String(value.label || "").trim(),
+            path: path,
+            // Omarchy derives an empty label from the directory name.
+            label: String(value.label || "").trim() || Model.basename(path),
             deviceIds: (value.deviceIds || []).slice(),
             pendingDeviceId: String(value.pendingDeviceId || ""),
             createDirectory: value.createDirectory === true

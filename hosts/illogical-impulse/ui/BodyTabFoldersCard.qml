@@ -20,7 +20,7 @@ SharedWidgetCard {
     idValue: folder.id
     stateText: Model.folderStatus(folder, fresh, service.currentActivity && service.currentActivity.folderId === folder.id, rescanning)
     stateRole: Model.folderStateRole(stateText)
-    actionName: paused ? "folder-forget" : "folder-rescan"
+    actionName: paused ? "forget" : "rescan"
     actionText: paused ? "Forget" : "Rescan"
     actionBusyText: paused ? "Forgetting" : "Rescanning"
     actionTone: paused ? "danger" : "foreground"

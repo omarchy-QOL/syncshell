@@ -201,7 +201,7 @@ ShellRoot {
             check(fixtureHost.toggles === before + 2 && !fixtureHost.opened, "native bar routes left and right gestures exactly once");
             check(controller.folderId === "a" && controller.deviceId === peerId, "initial stable selections");
             check(controller.tracked.files === 133 && item("tracked-totals").value.indexOf("133 files") >= 0, "tracked totals rendered");
-            check(item("folder-rescan").visible && item("folder-rescan").item.label === "Rescan", "linked folder card offers Rescan");
+            check(item("rescan").visible && item("rescan").item.label === "Rescan", "linked folder card offers Rescan");
             var disabled = item("tui-disabled-help");
             input.wait(300);
             input.mouseMove(disabled, disabled.width / 2, disabled.height / 2);
