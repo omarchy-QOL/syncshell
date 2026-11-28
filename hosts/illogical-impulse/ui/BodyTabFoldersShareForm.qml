@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../models/PanelModel.js" as Model
 
 ColumnLayout {
     id: root
@@ -8,14 +9,16 @@ ColumnLayout {
     BodyFormHeader {
         style: root.style
         Layout.fillWidth: true
-        title: "Folder sharing"
+        readonly property var folder: root.controller.service.folder(root.controller.draft.folderId)
+        title: "Share " + (folder ? Model.folderName(folder) : "folder")
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: root.controller.draft.folderId || ""
+        visible: root.controller.service.shareableDevices().length === 0
+        text: "No remote devices available. Add a remote device below."
     }
     SharedWidgetMultiSelect {
         id: choices
@@ -24,7 +27,7 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "sharing"
-        label: "Devices"
+        label: "Share with devices"
         selectedIds: root.controller.draft.deviceIds || []
         options: root.controller.service.shareableDevices().map(device => ({
                     id: device.id,
@@ -33,22 +36,17 @@ ColumnLayout {
                 }))
         onChanged: ids => root.controller.edit("deviceIds", ids)
     }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        text: "Clear every selection to stop sharing with all remote devices. Files remain on each device."
-    }
     SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: root.controller.service.shareableDevices().length === 0
-            ? "No remote devices configured. Add a device before sharing this folder."
-            : (root.controller.draft.deviceIds || []).length === 0 ? "Local only: this folder is not shared with a remote device."
-            : "Newly selected devices receive an invitation and must accept it."
+        visible: root.controller.service.shareableDevices().length > 0
+        text: (root.controller.draft.deviceIds || []).length ? "Selected devices receive a share offer and may need to accept it."
+            : "Local only: not shared with other devices."
     }
     SharedWidgetTextButton {
         style: root.style
         objectName: "save-sharing"
+        Layout.fillWidth: true
         text: "Save sharing"
         busyText: "Saving sharing"
         busy: root.controller.pending

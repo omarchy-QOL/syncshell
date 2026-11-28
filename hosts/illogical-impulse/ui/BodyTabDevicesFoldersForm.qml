@@ -10,7 +10,8 @@ ColumnLayout {
     BodyFormHeader {
         style: root.style
         Layout.fillWidth: true
-        title: "Device folders"
+        readonly property var device: root.service.device(root.controller.draft.deviceId)
+        title: "Shared with " + (device ? device.name || device.id : "device")
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
@@ -21,8 +22,8 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "device-folders"
-        label: "Confirmed shares"
-        help: "Shared back by the remote device; unchecked folders will stop sharing with it"
+        label: "Existing shares"
+        help: "Unchecked folders stop sharing with this device"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, false)
         onChanged: ids => root.controller.edit("folderIds", ids)
@@ -33,16 +34,16 @@ ColumnLayout {
         enabled: !root.controller.blocked
         Layout.fillWidth: true
         selectorKey: "unconfirmed-device-folders"
-        label: "Unconfirmed shares"
-        help: "Remote acceptance may be pending, or the device may be offline. Removing a share does not delete files."
+        label: "Unconfirmed shares (acceptance pending/device offline)"
+        help: "Removing a share does not delete files"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, true)
         onChanged: ids => root.controller.edit("folderIds", ids)
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: "Unchecked folders stop sharing with this device. Add new shares from a folder's Share action."
+        text: "Use the share folder button to restore a folder."
     }
     SharedWidgetCaption {
         objectName: "sharing-change-summary"
@@ -54,6 +55,7 @@ ColumnLayout {
     SharedWidgetTextButton {
         style: root.style
         objectName: "save-sharing"
+        Layout.fillWidth: true
         text: "Save sharing"
         busyText: "Saving sharing"
         busy: root.controller.pending
