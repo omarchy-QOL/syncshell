@@ -77,7 +77,21 @@ QtObject {
     signal focusRequested(string key)
     signal closeRequested
     signal revealRequested(string key)
-    signal browseRequested
+    // Omarchy's in-form directory picker.
+    property bool browsing: false
+    property string browseLocation: ""
+    function browse() {
+        if (blocked || view !== "add-folder")
+            return;
+        browseLocation = String(draft.path || "").replace(/\/+$/, "") || service.homePath || "/";
+        browsing = true;
+    }
+    function useBrowsed() {
+        edit("path", browseLocation);
+        browsing = false;
+        Qt.callLater(() => focusRequested("first-field"));
+    }
+    onViewChanged: browsing = false
 
     property Shared.DeviceWorkflow deviceWorkflow: Shared.DeviceWorkflow {
         service: root.service

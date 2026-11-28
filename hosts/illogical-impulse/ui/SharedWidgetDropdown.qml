@@ -243,7 +243,7 @@ Item {
                 objectName: root.selectorKey + "-empty"
                 style: root.style
                 visible: root.filtered.length === 0
-                text: root.options.length ? "No matches. Change the search or filters." : "No choices available"
+                text: root.totalCount ? "No matches. Change the search or filters." : "No choices available"
                 Layout.fillWidth: true
             }
         }

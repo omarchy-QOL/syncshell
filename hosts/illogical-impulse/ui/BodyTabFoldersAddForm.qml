@@ -60,7 +60,7 @@ ColumnLayout {
             actionIcon: "browse"
             help: "Browse for directory"
             enabled: !root.controller.blocked
-            onClicked: root.controller.browseRequested()
+            onClicked: root.controller.browse()
         }
     }
     SharedWidgetFormField {

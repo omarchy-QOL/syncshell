@@ -148,7 +148,6 @@ ShellRoot {
             active: root.presented && (controller.formVisible || controller.confirmationVisible || settings.opened)
             sourceComponent: UI.SyncshellPanelPopup { host: fixtureHost; side: true }
         }
-        UI.BodyTabFoldersAddFormPicker { id: picker; controller: controller; parentWindow: window }
         Syncshell.IllogicalBarEntry { id: bar; x: window.width - 40; y: window.height - 40 }
         TestCase { id: input; when: false }
     }
@@ -249,16 +248,21 @@ ShellRoot {
             click("browse-directory");
         },
         () => {
-            settle(() => picker.visible, "production directory picker opens");
-            picker.reject();
-            input.wait(20);
-            settle(() => item("folder-path").item.activeFocus, "picker cancellation returns editor focus");
+            // Omarchy's picker opens inside the form at the typed directory.
+            settle(() => controller.browsing && item("picker-location").text === "/tmp/new-directory", "directory picker opens in the form at the typed path");
+            click("cancel");
+            settle(() => !controller.browsing && item("folder-path").visible, "picker cancel returns to the form");
             click("browse-directory");
-            picker.selectedFolder = "file:///tmp/selected%20directory";
-            picker.accept();
         },
         () => {
-            check(controller.draft.path === "/tmp/selected directory", "picker decodes selected directory");
+            edit("picker-location", "/tmp");
+            click("picker-go");
+            settle(() => controller.browseLocation === "/tmp", "Go moves to the typed location");
+            click("picker-use");
+        },
+        () => {
+            check(!controller.browsing, "Use this directory closes the picker");
+            check(controller.draft.path === "/tmp", "Use this directory fills the form: " + controller.draft.path);
             edit("folder-path", "/tmp/new-directory");
             capture("folder-form");
             click("save-folder");

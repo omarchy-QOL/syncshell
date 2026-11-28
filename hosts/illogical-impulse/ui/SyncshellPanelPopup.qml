@@ -39,7 +39,7 @@ FocusScope {
     function restore(key) {
         // Omarchy opens with its cursor on the panel: here on the current tab.
         if (key === "panel" && !side) {
-            var tab = Navigation.find(root, controller.tab === "devices" ? "tab-devices" : "tab-folders");
+            let tab = Navigation.find(root, controller.tab === "devices" ? "tab-devices" : "tab-folders");
             if (tab) { focusItem(tab); return; }
         }
         var item = Navigation.find(root, key);
@@ -81,7 +81,7 @@ FocusScope {
         else if (event.key === Qt.Key_W) host.service.openWebUi();
         else if (event.key === Qt.Key_S) host.settings.begin();
         else if (event.key === Qt.Key_P && host.service.canControlService === true) {
-            var start = host.service.lifecycle.active !== true;
+            let start = host.service.lifecycle.active !== true;
             if (host.service.busy && !host.service.lifecycleRunning()) host.service.queueServiceToggle();
             else host.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {}, start ? "Syncthing started" : "Syncthing stopped", "");
         } else if (event.key === Qt.Key_Q) host.close();
