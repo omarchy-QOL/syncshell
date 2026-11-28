@@ -25,6 +25,9 @@ Item {
         || controller.selectorStack.indexOf(selectorKey) >= 0
     readonly property var filtered: options.filter(row => Model.matches(row, controller.queries[selectorKey] || ""))
     readonly property alias triggerItem: trigger
+    // A press on the trigger closes the open list as a press outside it; the
+    // same click must not open it again on release.
+    property double closedAt: 0
     readonly property alias popupItem: popup
     readonly property bool navigationControl: true
     implicitWidth: trigger.implicitWidth
@@ -130,7 +133,7 @@ Item {
         selected: root.expanded
         leftAlign: true
         text: root.multiple && root.showSummary ? root.label + " · " + root.selectedIds.filter(id => root.options.some(row => row.id === id)).length + " selected" : root.label
-        onClicked: root.controller.openSelector(root.selectorKey)
+        onClicked: if (Date.now() - root.closedAt > 250) root.controller.openSelector(root.selectorKey)
     }
     Popup {
         id: popup
@@ -153,6 +156,7 @@ Item {
             selectionPosition.restart();
         }
         onClosed: {
+            root.closedAt = Date.now();
             if (root.controller.presentationActive && root.controller.selector === root.selectorKey) root.controller.closeSelector();
         }
         contentItem: ColumnLayout {
