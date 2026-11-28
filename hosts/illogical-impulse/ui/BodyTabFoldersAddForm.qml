@@ -12,7 +12,7 @@ ColumnLayout {
     BodyFormHeader {
         style: root.style
         Layout.fillWidth: true
-        title: root.accepting ? "Accept folder invitation" : "Add folder"
+        title: "Add folder"
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
@@ -150,7 +150,8 @@ ColumnLayout {
         objectName: "save-folder"
         style: root.style
         Layout.fillWidth: true
-        text: root.accepting ? "Accept folder" : "Add folder"
+        // Omarchy accepts a request through the same form and button.
+        text: "Add folder"
         busy: root.controller.pending
         busyText: "Adding folder"
         enabled: !root.controller.validation && root.service.online && !root.controller.blocked
