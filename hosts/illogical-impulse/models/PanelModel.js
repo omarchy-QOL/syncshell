@@ -12,15 +12,16 @@ function basename(path) {
     return String(path || "").replace(/\/+$/, "").split("/").pop() || "/";
 }
 
+// Omarchy's groups: a paused folder counts as paused whatever its last state.
 function folderGroup(folder, fresh) {
-    var status = folder.status || {};
-    if (!fresh || !status.state || status.state === "unknown") return "unknown";
+    if (!fresh) return "unknown";
     if (folder.paused) return "paused";
+    var status = folder.status || {};
     if (status.error || status.pullErrors > 0 || (status.errors || []).length
             || status.state === "error") return "errors";
-    if (status.state.indexOf("scan") === 0 || status.state === "syncing"
+    if (String(status.state).indexOf("scan") === 0 || status.state === "syncing"
             || status.needTotalItems > 0) return "active";
-    return "ready";
+    return status.state === "idle" ? "ready" : "unknown";
 }
 
 function folderOptions(folders, fresh, groups, sort, query) {

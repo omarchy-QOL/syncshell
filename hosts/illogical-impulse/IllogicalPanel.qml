@@ -101,7 +101,10 @@ Scope {
         WlrLayershell.namespace: "quickshell:syncshell-form"
         // Omarchy's dialogs are modal and take the keyboard, so an open
         // confirmation holds it; forms take it on demand.
-        WlrLayershell.keyboardFocus: root.host.controller.confirmationVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        // A dialog over a form keeps the form's focus: switching an open
+        // surface to exclusive would read to ii as leaving the panel.
+        WlrLayershell.keyboardFocus: root.host.controller.confirmationVisible && !root.host.controller.formVisible
+            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         Loader {
             anchors.fill: parent
             anchors.margins: 6
