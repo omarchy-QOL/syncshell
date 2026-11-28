@@ -65,9 +65,9 @@ FocusScope {
             return;
         }
         if (event.isAutoRepeat || covered || side) return;
-        if (event.key === Qt.Key_R) host.service.refreshStatus();
+        if (event.key === Qt.Key_R) host.service.rescanAllFolders();
         else if (event.key === Qt.Key_W) host.service.openWebUi();
-        else if (event.key === Qt.Key_S) host.service.rescanAllFolders();
+        else if (event.key === Qt.Key_S) host.settings.begin();
         else if (event.key === Qt.Key_P && controller.tab === "folders" && controller.folder && !controller.blocked) {
             let folder = controller.folder;
             controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},

@@ -5,6 +5,9 @@ import qs.modules.waffle.looks
 WToolbarTabBar {
     id: root
     property string selectedTab: "folders"
+    // Omarchy names each tab with its count.
+    property int folderCount: 0
+    property int deviceCount: 0
     signal chosen(string value)
     currentIndex: 0
     onSelectedTabChanged: currentIndex = selectedTab === "folders" ? 0 : 1
@@ -19,7 +22,7 @@ WToolbarTabBar {
         text: "Folders"
         background: Item {}
         contentItem: WText {
-            text: "Folders"
+            text: "Folders (" + root.folderCount + ")"
             horizontalAlignment: Text.AlignHCenter
         }
         onClicked: root.chosen("folders")
@@ -31,7 +34,7 @@ WToolbarTabBar {
         text: "Devices"
         background: Item {}
         contentItem: WText {
-            text: "Devices"
+            text: "Devices (" + root.deviceCount + ")"
             horizontalAlignment: Text.AlignHCenter
         }
         onClicked: root.chosen("devices")

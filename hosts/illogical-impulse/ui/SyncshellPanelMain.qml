@@ -24,6 +24,16 @@ ColumnLayout {
             property: "selectedTab"
             value: root.controller.tab
         }
+        Binding {
+            target: tabs.item
+            property: "folderCount"
+            value: (root.service.folders || []).length
+        }
+        Binding {
+            target: tabs.item
+            property: "deviceCount"
+            value: root.service.remoteDevices().length
+        }
         Connections {
             target: tabs.item
             function onChosen(value) {
