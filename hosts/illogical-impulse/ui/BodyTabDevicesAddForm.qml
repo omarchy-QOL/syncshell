@@ -10,9 +10,14 @@ ColumnLayout {
     BodyFormHeader {
         style: root.style
         Layout.fillWidth: true
-        title: root.accepting ? "Accept device" : "Add device"
+        title: root.accepting ? "Accept remote device request" : "Add remote device"
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
+    }
+    SharedWidgetNativeText {
+        style: root.style
+        visible: !root.accepting
+        text: "Device source"
     }
     SharedWidgetDropdown {
         style: root.style
@@ -20,10 +25,14 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !root.accepting
         selectorKey: "nearby"
-        label: root.controller.draft.sourceId === "manual" ? "Enter ID manually" : "Nearby device"
+        label: {
+            var id = root.controller.draft.sourceId || "manual";
+            var device = root.controller.service.nearbyDevices.find(row => row.id === id);
+            return device ? device.name || device.id : "Custom device ID";
+        }
         selectedId: root.controller.draft.sourceId || "manual"
         enabled: !root.controller.blocked
-        options: [{id: "manual", label: "Enter ID manually", description: "Copy the ID from the other peer"}].concat(
+        options: [{id: "manual", label: "Custom device ID", description: "Copy the ID from the other device"}].concat(
             root.controller.service.nearbyDevices.map(device => ({id: device.id,
                 label: device.name || device.id, description: (device.addresses || []).join(", ")})))
         onChosen: id => root.controller.chooseDeviceSource(id)
@@ -32,7 +41,7 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         visible: !root.accepting && root.controller.service.nearbyDevices.length === 0
-        text: "No nearby devices discovered. Copy the device ID from the other peer and enter it manually."
+        text: "No nearby device found. Use the device ID."
     }
     SharedWidgetFormField {
         id: deviceId
@@ -41,8 +50,9 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.controller.draft.deviceId || ""
         label: "Device ID"
+        placeholder: "XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-..."
         readOnly: root.accepting || root.controller.pending
-        help: root.accepting ? "This is the requesting device's fixed identity." : "Eight groups of seven letters or digits, separated by hyphens."
+        help: root.accepting ? "This is the requesting device's fixed identity." : ""
         onEdited: value => root.controller.edit("deviceId", value)
         onAccepted: root.controller.save()
     }
@@ -65,15 +75,11 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         text: root.controller.draft.deviceName || ""
-        label: "Device name (optional)"
+        label: "Remote device name"
+        placeholder: "Optional; adopted from the remote when empty"
         readOnly: root.controller.pending
         onEdited: value => root.controller.edit("deviceName", value)
         onAccepted: root.controller.save()
-    }
-    SharedWidgetCaption {
-        style: root.style
-        Layout.fillWidth: true
-        text: "Add this device on the other peer to complete the connection. Share folders separately."
     }
     SharedWidgetNativeText {
         objectName: "device-validation"
@@ -86,7 +92,8 @@ ColumnLayout {
     SharedWidgetTextButton {
         objectName: "save-device"
         style: root.style
-        text: root.accepting ? "Accept device" : "Add device"
+        Layout.fillWidth: true
+        text: root.accepting ? "Accept remote device connection" : "Add remote device"
         busy: root.controller.pending
         busyText: "Adding device"
         enabled: !root.controller.validation && root.controller.service.online && !root.controller.blocked

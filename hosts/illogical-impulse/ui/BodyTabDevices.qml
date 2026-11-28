@@ -56,7 +56,8 @@ ColumnLayout {
                 root.controller.rememberTrigger(source);
                 var device = root.controller.device;
                 root.controller.ask("device.remove", {deviceId: device.id},
-                    "Remove " + (device.name || device.id) + "?", "Stop sharing with this device. Files are kept.\n" + device.id);
+                    "Remove " + (device.name || device.id) + " from this device?",
+                    "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
             }
         }
     }

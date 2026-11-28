@@ -72,9 +72,8 @@ ColumnLayout {
                 function onToggled() {
                     var start = root.service.lifecycle.active !== true;
                     root.controller.rememberTrigger(serviceSwitch);
-                    root.controller.ask(start ? "lifecycle.start" : "lifecycle.stop", {},
-                        (start ? "Start" : "Stop") + " Syncthing?",
-                        "Applies only to the verified syncthing.service user unit; autostart stays as it is.");
+                    root.controller.ask(start ? "lifecycle.start" : "lifecycle.stop", {}, "Change Syncthing service?",
+                        "This changes the authorized systemd user service for this Syncthing instance.");
                 }
             }
         }

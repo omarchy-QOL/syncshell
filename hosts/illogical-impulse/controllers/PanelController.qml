@@ -323,7 +323,7 @@ QtObject {
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
-                ask(action, args, "Create this directory?", args.path);
+                ask(action, args, "Create directory?", "Create " + args.path + " and add it to Syncthing?");
             }
             return;
         }

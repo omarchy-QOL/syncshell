@@ -20,7 +20,7 @@ ColumnLayout {
             id: cancel
             objectName: "confirmation-cancel"
             style: root.style
-            text: "Cancel"
+            text: root.controller.confirmation ? root.controller.confirmation.presentation.cancel || "No" : "No"
             enabled: !root.controller.pending
             onClicked: root.controller.cancelConfirmation()
         }

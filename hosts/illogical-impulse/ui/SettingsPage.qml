@@ -154,8 +154,8 @@ ColumnLayout {
         enabled: !root.controller.blocked
         onClicked: source => {
             root.controller.rememberTrigger(source);
-            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {},
-                (root.autostart ? "Disable" : "Enable") + " autostart?", "Applies only to the verified syncthing.service user unit.");
+            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {}, "Change Syncthing service?",
+                "This changes the authorized systemd user service for this Syncthing instance.");
         }
     }
 
