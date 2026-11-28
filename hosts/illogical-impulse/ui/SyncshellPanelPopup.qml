@@ -37,6 +37,11 @@ FocusScope {
         reveal(item);
     }
     function restore(key) {
+        // Omarchy opens with its cursor on the panel: here on the current tab.
+        if (key === "panel" && !side) {
+            var tab = Navigation.find(root, controller.tab === "devices" ? "tab-devices" : "tab-folders");
+            if (tab) { focusItem(tab); return; }
+        }
         var item = Navigation.find(root, key);
         if (item) focusItem(item);
         else if (!side && key === controller.triggerKey) {
@@ -60,6 +65,13 @@ FocusScope {
             : event.key === Qt.Key_Down || event.key === Qt.Key_J ? 1 : 0;
         if (dx || dy) {
             if (covered) return;
+            // Omarchy's cursor across the tabs selects them.
+            if (dx && focused && String(focused.objectName).indexOf("tab-") === 0) {
+                controller.tab = dx > 0 ? "devices" : "folders";
+                focusItem(Navigation.find(root, "tab-" + controller.tab));
+                event.accepted = true;
+                return;
+            }
             focusItem(Navigation.move(root, focused, dx, dy));
             event.accepted = true;
             return;

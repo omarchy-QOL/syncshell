@@ -346,7 +346,7 @@ ShellRoot {
         () => { edit("folder-search", "/one"); input.keyClick(Qt.Key_Return); click("share-folder"); },
         () => { click("sharing-trigger"); },
         () => {
-            settle(() => item("sharing-list").item.activeFocus, "sharing popup owns keyboard focus");
+            settle(() => item("sharing-search").item.activeFocus, "sharing popup types into its search first");
             input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_Space); input.keyClick(Qt.Key_Escape);
             check(controller.draft.deviceIds.length === 0, "multi-select can remove all shares");
             click("save-sharing");
@@ -362,7 +362,7 @@ ShellRoot {
             click("device-folders-trigger");
         },
         () => {
-            settle(() => item("device-folders-list").item.activeFocus, "device folders popup owns keyboard focus");
+            settle(() => item("device-folders-search").item.activeFocus, "device folders popup types into its search first");
             input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_Space); input.keyClick(Qt.Key_Escape);
         },
         () => {
@@ -455,15 +455,16 @@ ShellRoot {
         () => {
             var selector = item("folder"), list = item("folder-list").item;
             settle(() => selector.filtered.length === 40, "many rows remain searchable");
-            settle(() => selector.filtered[list.currentIndex].id === "many-39" && list.activeFocus,
-                "selected row focused and positioned on reopen");
+            settle(() => selector.filtered[list.currentIndex].id === "many-39" && item("folder-search").item.activeFocus,
+                "selected row current and positioned on reopen; the search has the keyboard");
             check(list.currentItem && list.currentItem.y >= list.contentY - 1
                 && list.currentItem.y + list.currentItem.height <= list.contentY + list.height + 1,
                 "selected native row is fully visible after measuring long rows");
             settle(() => selector.popupItem.width <= window.width && selector.popupItem.y + selector.popupItem.height <= window.height,
                 "narrow large-font menu remains bounded");
             capture("many-narrow-large-font");
-            input.keyClick(Qt.Key_L);
+            // Letters type into the search; Down moves into the list, where L opens the options.
+            input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_L);
         },
         () => {
             check(controller.viewOptionsOpen, "keyboard opens nested view options");

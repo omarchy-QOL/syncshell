@@ -154,7 +154,8 @@ Item {
                 list.item.currentIndex = root.initialIndex();
                 list.item.positionViewAtIndex(list.item.currentIndex, ListView.Contain);
             }
-            root.focusList();
+            // Omarchy types into the search at once; Down moves into the list.
+            search.focusControl();
             selectionPosition.restart();
         }
         onClosed: {

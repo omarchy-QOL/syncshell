@@ -69,6 +69,7 @@ ColumnLayout {
             value: root.controller.draft.deviceId || ""
         }
         SharedWidgetIdCopyButton {
+            Layout.alignment: Qt.AlignTop
             controller: root.controller
             objectName: "copy-request-device-id"
             style: root.style
