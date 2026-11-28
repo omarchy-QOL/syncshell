@@ -23,7 +23,8 @@ WToolbarIconButton {
             copy: "image-copy",
             delete: "dismiss",
             check: "checkmark",
-            folders: "people-team"
+            folders: "people-team",
+            help: "open"
         })
     icon.name: icons[actionIcon]
     colForeground: contentColor

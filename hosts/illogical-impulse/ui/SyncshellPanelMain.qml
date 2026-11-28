@@ -53,16 +53,10 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.controller.tab === "devices"
     }
-    SharedWidgetTextButton {
-        style: root.style
-        text: root.controller.more ? "Less" : "More"
-        onClicked: root.controller.more = !root.controller.more
-    }
     BodyMore {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
-        visible: root.controller.more
     }
     SharedWidgetTextButton {
         style: root.style

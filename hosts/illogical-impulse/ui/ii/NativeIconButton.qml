@@ -24,7 +24,8 @@ IconToolbarButton {
             copy: "content_copy",
             delete: "delete",
             check: "check",
-            folders: "folder_shared"
+            folders: "folder_shared",
+            help: "help"
         })
     text: icons[actionIcon]
     colText: contentColor
