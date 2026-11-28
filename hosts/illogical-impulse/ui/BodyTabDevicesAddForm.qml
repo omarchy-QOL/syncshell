@@ -28,13 +28,14 @@ ColumnLayout {
         label: {
             var id = root.controller.draft.sourceId || "manual";
             var device = root.controller.service.nearbyDevices.find(row => row.id === id);
-            return device ? device.name || device.id : "Custom device ID";
+            return device ? device.id : "Custom device ID";
         }
         selectedId: root.controller.draft.sourceId || "manual"
         enabled: !root.controller.blocked
         options: [{id: "manual", label: "Custom device ID", description: "Copy the ID from the other device"}].concat(
-            root.controller.service.nearbyDevices.map(device => ({id: device.id,
-                label: device.name || device.id, description: (device.addresses || []).join(", ")})))
+            // Omarchy lists nearby devices by their ID; name and addresses follow.
+            root.controller.service.nearbyDevices.map(device => ({id: device.id, label: device.id,
+                description: [device.name || ""].concat(device.addresses || []).filter(part => part !== "").join(" · ")})))
         onChosen: id => root.controller.chooseDeviceSource(id)
     }
     SharedWidgetCaption {
