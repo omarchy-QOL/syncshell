@@ -12,7 +12,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: root.controller.service.folders.length === 0
-            text: "No folders configured. Add an existing directory or accept an invitation."
+            text: root.controller.service.online ? "No folders configured." : "Folder status is unavailable."
         }
         SharedWidgetIconButton {
             objectName: "add-folder"

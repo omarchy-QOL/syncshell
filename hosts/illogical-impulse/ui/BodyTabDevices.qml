@@ -27,7 +27,7 @@ ColumnLayout {
             style: root.style
             Layout.fillWidth: true
             visible: root.controller.service.remoteDevices().length === 0
-            text: "No remote devices configured. Add a device or accept an invitation."
+            text: "No remote devices configured."
         }
         SharedWidgetIconButton {
             objectName: "add-device"

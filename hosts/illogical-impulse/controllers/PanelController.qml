@@ -261,7 +261,8 @@ QtObject {
     // The shared service's own calls carry Omarchy's notices; the rest keep
     // this adapter's wording.
     function run(action, a) {
-        var name = a.deviceId ? service.deviceName(a.deviceId) : "";
+        var pending = (service.pendingDevices || []).find(row => row.id === a.deviceId);
+        var name = pending && pending.name ? pending.name : a.deviceId ? service.deviceName(a.deviceId) : "";
         switch (action) {
         case "folder.forget": return service.forgetFolder(a.folderId);
         case "folder.pause": return service.setFolderPaused(a.folderId, true);
@@ -402,6 +403,9 @@ QtObject {
 
     function closeSelector() {
         var previous = selector;
+        // Omarchy opens a list without its filters; they close with it.
+        if (selectorStack.length === 0)
+            viewOptionsOpen = false;
         queries = Object.assign({}, queries, {[selector]: query});
         var stack = selectorStack.slice();
         selector = stack.pop() || "";
