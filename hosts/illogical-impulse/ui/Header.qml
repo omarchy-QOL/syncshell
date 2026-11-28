@@ -82,8 +82,9 @@ ColumnLayout {
         objectName: "connection-error"
         style: root.style
         Layout.fillWidth: true
-        text: root.service.actionError || root.service.lastError || (root.service.online ? "" : root.service.summaryText)
-        tone: root.service.actionError || root.service.lastError ? "danger" : "muted"
+        readonly property string error: Model.serviceError(root.service)
+        text: error || Model.connectionMessage(root.service)
+        tone: error ? "danger" : "muted"
         size: "secondary"
         visible: text !== ""
     }

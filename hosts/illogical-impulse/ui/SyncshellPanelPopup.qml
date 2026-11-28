@@ -110,6 +110,14 @@ FocusScope {
             }
         }
     }
+    // Omarchy's dialogs are modal: a click on the panel beside one cancels it.
+    MouseArea {
+        objectName: "dialog-outside"
+        anchors.fill: parent
+        z: 100
+        visible: !root.side && root.controller.confirmationVisible
+        onClicked: root.controller.cancelConfirmation()
+    }
     Component { id: mainBody; SyncshellPanelMain { host: root.host } }
     Component { id: sideBody; BodyFormSideCard { host: root.host } }
     Connections {

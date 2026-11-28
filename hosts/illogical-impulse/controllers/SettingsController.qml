@@ -12,7 +12,9 @@ QtObject {
             monochrome: false,
             probeIntervalSeconds: 15,
             refreshIntervalSeconds: 60,
-            webUi: "default"
+            webUi: "default",
+            // Omarchy's saved service preference, compared with systemd's autostart.
+            desiredServiceState: "enabled"
         })
     property var draft: ({})
     property bool opened: false
@@ -73,11 +75,23 @@ QtObject {
             directory.running = true;
         return true;
     }
+    // The service preference is saved on its own, outside the settings draft.
+    function saveDesiredState(value) {
+        if (saving || values.desiredServiceState === value)
+            return false;
+        submitted = Object.assign({}, values, {desiredServiceState: value});
+        saving = true;
+        directory.running = true;
+        return true;
+    }
     function finishSave() {
+        var preferenceOnly = submitted && Object.keys(submitted).every(key => key === "desiredServiceState" || submitted[key] === values[key]);
         values = submitted;
         ready = true;
         submitted = null;
         saving = false;
+        if (preferenceOnly)
+            return;
         opened = false;
         hasDraft = false;
     }
@@ -103,7 +117,9 @@ QtObject {
     property Connections results: Connections {
         target: root.service
         function onActionFinished(action, ok, data, failure) {
-            if (action === "webui.remove-profile" && ok) {
+            if (ok && (action === "lifecycle.enable" || action === "lifecycle.disable")) {
+                root.saveDesiredState(action === "lifecycle.enable" ? "enabled" : "disabled");
+            } else if (action === "webui.remove-profile" && ok) {
                 root.saving = true;
                 root.values = Object.assign({}, root.values, {
                     webUi: "default"
@@ -134,6 +150,8 @@ QtObject {
                 if (next.version !== 1)
                     throw new Error("Unsupported settings version");
                 if (typeof next.monochrome !== "boolean" || !Number.isInteger(next.probeIntervalSeconds) || next.probeIntervalSeconds < 1 || next.probeIntervalSeconds > 3600 || !Number.isInteger(next.refreshIntervalSeconds) || next.refreshIntervalSeconds < 60 || next.refreshIntervalSeconds > 3600 || ["default", "modern", "themed"].indexOf(next.webUi) < 0)
+                    throw new Error("Invalid Syncshell settings; correct " + root.path);
+                if (next.desiredServiceState !== undefined && ["enabled", "disabled"].indexOf(next.desiredServiceState) < 0)
                     throw new Error("Invalid Syncshell settings; correct " + root.path);
                 for (let key of ["configPath", "lifecycleUnit", "lifecycleConfig"])
                     if (next[key] !== undefined && typeof next[key] !== "string")

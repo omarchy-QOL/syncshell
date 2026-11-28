@@ -7,7 +7,6 @@ Shared.AdapterService {
     id: root
     property bool active: false
     property bool monochromeIcon: false
-    desiredServiceState: "disabled"
     desktopAuthorized: true
     profilePolicy: ({
             authorized: true,
@@ -18,7 +17,7 @@ Shared.AdapterService {
 
     property bool recovering: false
     property Timer noticeTimer: Timer {
-        interval: 5000
+        interval: 10000
         onTriggered: root.actionNotice = ""
     }
     onActionNoticeChanged: if (actionNotice) noticeTimer.restart()

@@ -135,9 +135,8 @@ ShellRoot {
         () => { check(service.remoteDeviceIdsForFolder("newfolder").length === 0, "reverse sharing removed only remote peer"); click("add-device"); },
         () => { edit("device-id", newId.toLowerCase()); edit("device-name", "New peer"); click("save-device"); },
         () => { check(service.device(newId).name === "New peer", "normalized ID and name reached Go"); click("device-pause"); },
-        () => confirm(),
+        // Omarchy pauses and resumes a device without asking.
         () => { check(service.device(newId).paused, "device paused"); click("device-pause"); },
-        () => confirm(),
         () => { check(!service.device(newId).paused, "device resumed"); click("remove-device"); },
         () => confirm(),
         () => { check(service.device(newId) === null, "device removed"); choose("pending-devices", pendingId); click("accept-pending-device"); },

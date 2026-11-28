@@ -28,11 +28,7 @@ SharedWidgetCard {
     actionHelp: device.paused ? "Resume synchronization with this device" : "Pause synchronization with this device"
     actionBusy: service.busy && ["device.pause", "device.resume"].indexOf(service._actionName) >= 0 && service._actionTargetId === device.id
     actionEnabled: fresh && !controller.blocked
-    onActionClicked: source => {
-        controller.rememberTrigger(source);
-        controller.ask(device.paused ? "device.resume" : "device.pause", {deviceId: device.id},
-            (device.paused ? "Resume " : "Pause ") + device.name + "?", device.id);
-    }
+    onActionClicked: service.setDevicePaused(device.id, !device.paused, device.name)
 
     SharedWidgetDetailLine {
         style: root.style

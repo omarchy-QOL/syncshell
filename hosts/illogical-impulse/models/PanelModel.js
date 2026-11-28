@@ -255,3 +255,40 @@ function deviceStatus(device, fresh) {
 function deviceStateRole(state) {
     return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
 }
+
+// Omarchy's choice between the saved preference and systemd's autostart state.
+function driftDecision(config, lifecycle) {
+    var unit = String(lifecycle && lifecycle.unitFileState || "");
+    var active = String(lifecycle && lifecycle.activeState || "");
+    if (config === unit || (unit !== "enabled" && unit !== "disabled") || (active !== "active" && active !== "inactive"))
+        return null;
+    var preferred = active === "active" ? "enabled" : "disabled";
+    var system = {side: "system", value: config, label: (config === "enabled" ? "Enable" : "Disable") + " systemd autostart"};
+    var host = {side: "config", value: unit, label: "Set Syncthing config to " + unit};
+    if (system.value === preferred)
+        system.label += " (preferred)";
+    else
+        host.label += " (preferred)";
+    return {
+        first: system.value === preferred ? system : host,
+        second: system.value === preferred ? host : system,
+        message: "Syncthing config (" + config + ") differs from its systemd autostart setting (" + unit + ").\n\nPlease choose:"
+    };
+}
+
+// Omarchy's header line: a stopped service says so instead of an error.
+function serviceStopped(service) {
+    return !!service && !!service.core && service.core.protocolReady === true
+        && service.canControlService === true && !service.online
+        && !!service.lifecycle && service.lifecycle.active === false;
+}
+
+function serviceError(service) {
+    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+}
+
+function connectionMessage(service) {
+    if (serviceStopped(service))
+        return "Syncing stopped";
+    return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
+}

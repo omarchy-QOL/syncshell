@@ -51,6 +51,17 @@ QtObject {
     readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "")
     readonly property bool pending: submitted !== null
     readonly property bool blocked: pending || service.busy || service.refreshing === true
+    // Omarchy asks when the saved service preference and systemd disagree.
+    readonly property var drift: view === "" && !confirmation && service.canControlService === true
+        ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
+    function chooseDrift(item) {
+        if (blocked)
+            return false;
+        if (item.side === "system")
+            return service.setServiceEnabled(item.value === "enabled");
+        service.desiredStateChosen(item.value);
+        return true;
+    }
     readonly property var tracked: Model.totals(service.folders)
     readonly property var diagnosticRows: Model.diagnostics(service.folders, service.online && service.connection.fresh)
     readonly property var offerRows: Model.offerOptions(service.pendingFolderOffers ? service.pendingFolderOffers() : [], id => service.deviceName(id))

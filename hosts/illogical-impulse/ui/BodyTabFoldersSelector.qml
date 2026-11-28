@@ -12,7 +12,7 @@ SharedWidgetDropdown {
         SharedWidgetTextButton {
             objectName: "folder-view-options"
             style: root.style
-            text: "View"
+            text: root.controller.viewOptionsOpen ? "Hide filters" : "Filter and sort"
             selected: root.controller.viewOptionsOpen || root.controller.groups.length !== 5 || root.controller.sort !== "name"
             help: "Filter folder states and change sorting"
             onClicked: root.controller.viewOptionsOpen = !root.controller.viewOptionsOpen

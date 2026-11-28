@@ -15,6 +15,11 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
     }
+    SharedDialogChoice {
+        style: root.style
+        controller: root.controller
+        Layout.fillWidth: true
+    }
     Loader {
         id: tabs
         Layout.fillWidth: true
