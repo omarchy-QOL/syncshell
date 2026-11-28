@@ -11,6 +11,7 @@ RippleButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
     property string help: ""
@@ -45,7 +46,7 @@ RippleButton {
             color: root.contentColor
             text: root.label
             textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
+            horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
         }
     }

@@ -16,22 +16,24 @@ ColumnLayout {
             enabled: root.controller.service.online && !root.controller.blocked
             onClicked: source => { root.controller.rememberTrigger(source); root.controller.addFolder(null); }
         }
-    }
-    RowLayout {
-        visible: root.controller.folder !== null
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "share-folder"
             style: root.style
-            text: "Share"
-            help: "Choose remote devices; clear every selection for local-only synchronization"
-            enabled: root.controller.service.online && !root.controller.blocked
+            text: "Share folder"
+            actionIcon: "share"
+            help: "Share folder\n(other device)"
+            enabled: root.controller.folder !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => { root.controller.rememberTrigger(source); root.controller.shareFolder(root.controller.folder); }
         }
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "folder-pause"
+            readonly property bool paused: root.controller.folder !== null && root.controller.folder.paused
             style: root.style
-            text: root.controller.folder && root.controller.folder.paused ? "Resume" : "Pause"
-            enabled: root.controller.service.online && !root.controller.blocked
+            text: paused ? "Link folder" : "Unlink folder"
+            actionIcon: paused ? "link" : "close"
+            tone: paused ? "success" : "danger"
+            help: root.controller.folder ? (paused ? "Link folder" : "Unlink folder (locally)") : "Select a folder"
+            enabled: root.controller.folder !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var folder = root.controller.folder;
@@ -40,7 +42,6 @@ ColumnLayout {
                     folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
             }
         }
-        SharedWidgetCaption { style: root.style; Layout.fillWidth: true; text: root.controller.folderRows.length + " of " + root.controller.service.folders.length + " folders" }
     }
     Loader {
         Layout.fillWidth: true

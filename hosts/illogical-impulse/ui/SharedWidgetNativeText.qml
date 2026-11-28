@@ -7,6 +7,10 @@ Item {
     property string text: ""
     property bool muted: false
     property string tone: "foreground"
+    // Omarchy's type roles: title, body, secondary, caption.
+    property string size: "body"
+    property bool strong: false
+    property int elide: Text.ElideNone
     Accessible.name: text
     readonly property alias item: content.item
     Loader {
@@ -20,6 +24,34 @@ Item {
         target: root.item
         property: "text"
         value: root.text
+    }
+    Binding {
+        target: root.item
+        property: "font.pixelSize"
+        value: root.style.fontSize(root.size)
+    }
+    Binding {
+        target: root.item
+        property: "font.weight"
+        value: root.strong ? Font.Bold : Font.Normal
+    }
+    Binding {
+        target: root.item
+        property: "elide"
+        value: root.elide
+        when: root.elide !== Text.ElideNone
+    }
+    Binding {
+        target: root.item
+        property: "wrapMode"
+        value: Text.NoWrap
+        when: root.elide !== Text.ElideNone
+    }
+    Binding {
+        target: root.item
+        property: "width"
+        value: root.width
+        when: root.elide !== Text.ElideNone
     }
     Binding {
         target: root.item

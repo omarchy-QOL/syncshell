@@ -17,7 +17,13 @@ WToolbarIconButton {
             settings: "settings",
             scan: "arrow-sync",
             add: "add",
-            close: "dismiss"
+            close: "dismiss",
+            share: "people",
+            link: "arrow-sync",
+            copy: "image-copy",
+            delete: "dismiss",
+            check: "checkmark",
+            folders: "people-team"
         })
     icon.name: icons[actionIcon]
     colForeground: contentColor

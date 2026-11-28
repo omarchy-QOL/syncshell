@@ -198,3 +198,60 @@ function deviceDisplay(device, fresh) {
         : device.connected ? {label: "Connected", role: "success", help: "Available for synchronization"}
         : {label: "Disconnected", role: "muted", help: "Waiting for the remote device to connect"};
 }
+
+// Omarchy's card words and colours (ii roles: success, warning, danger, muted).
+function folderName(folder) {
+    var trimmed = String(folder.path || "").replace(/\/+$/, "");
+    if (String(folder.path || "").charAt(0) === "/" && trimmed === "")
+        return "/";
+    return trimmed.split("/").pop() || String(folder.label || folder.id || "Unnamed folder");
+}
+
+function hasErrors(folder) {
+    var s = folder && folder.status || {};
+    return !!(s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error");
+}
+
+function folderStatus(folder, fresh, active, rescanning) {
+    if (!folder || !fresh) return "UNKNOWN";
+    if (folder.paused) return "UNLINKED";
+    var s = folder.status || {};
+    if (hasErrors(folder)) return "ERROR";
+    var syncing = s.needTotalItems > 0 || s.state === "syncing" || !!active;
+    if (rescanning || String(s.state).indexOf("scan") === 0)
+        return syncing ? "SCAN+SYNC" : "SCANNING";
+    if (syncing) return "SYNCING";
+    return s.state === "idle" ? "SYNCED" : "UNKNOWN";
+}
+
+function folderStateRole(state) {
+    if (state === "SYNCED") return "success";
+    if (state === "ERROR") return "danger";
+    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING"].indexOf(state) >= 0) return "warning";
+    return "muted";
+}
+
+function folderMeta(folder, fresh, localDeviceId, rescanning) {
+    if (!folder) return "";
+    var s = folder.status || {};
+    var suffix = folder.label && folder.label !== folderName(folder) ? " · " + folder.label : "";
+    if (!fresh) return "Last reported: " + (s.globalFiles || 0) + " files · " + bytes(s.globalBytes) + suffix;
+    if (hasErrors(folder))
+        return (s.error || ((s.errors || [])[0] || {}).error || "Folder needs attention") + suffix;
+    if (folder.paused) return "Syncing paused" + suffix;
+    if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
+    if (s.needTotalItems > 0 || s.state === "syncing")
+        return s.needTotalItems + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
+            + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
+    var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
+    return (s.globalFiles || 0) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+}
+
+function deviceStatus(device, fresh) {
+    if (!device) return "";
+    return !fresh ? "UNKNOWN" : device.paused ? "PAUSED" : device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+function deviceStateRole(state) {
+    return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
+}

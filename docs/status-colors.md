@@ -94,10 +94,14 @@ the scheme's `m3error` and `m3onError` pair for label contrast.
 | Role    | Token                           |
 | ------- | ------------------------------- |
 | success | `Appearance.m3colors.m3success` |
-| warning | open                            |
+| warning | `#ff9800` (fixed)               |
 | error   | `Appearance.colors.colError`    |
-| info    | open                            |
+| info    | `#2196f3` (fixed)               |
 | muted   | `Appearance.colors.colSubtext`  |
+
+The ii family has no warning or info role, so those two use the fixed
+Material hues Caelestia uses. Waffle takes `Looks.colors.warning` and
+`Looks.colors.link`.
 
 ### Noctalia
 

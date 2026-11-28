@@ -18,6 +18,7 @@ Item {
     Accessible.name: accessibleLabel
     Accessible.description: enabled ? help : disabledReason || help
     property bool selected: false
+    property bool leftAlign: false
     signal clicked(var source)
     signal alternate
     readonly property alias item: content.item
@@ -67,6 +68,7 @@ Item {
         text: root.disabledReason || root.help
     }
     Binding { target: root.item; property: "accessibleLabel"; value: root.accessibleLabel }
+    Binding { target: root.item; property: "leftAlign"; value: root.leftAlign; when: !root.iconOnly }
     Connections {
         target: root.item
         function onActivated() {

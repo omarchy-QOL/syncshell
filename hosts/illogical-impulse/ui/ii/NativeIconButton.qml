@@ -18,7 +18,13 @@ IconToolbarButton {
             settings: "settings",
             scan: "sync",
             add: "add",
-            close: "close"
+            close: "close",
+            share: "share",
+            link: "link",
+            copy: "content_copy",
+            delete: "delete",
+            check: "check",
+            folders: "folder_shared"
         })
     text: icons[actionIcon]
     colText: contentColor

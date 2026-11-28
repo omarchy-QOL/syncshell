@@ -2,133 +2,75 @@ import QtQuick
 import QtQuick.Layouts
 import "../models/PanelModel.js" as Model
 
-ColumnLayout {
+// Omarchy's folder card: name, copy, state chip; activity, detail and path
+// rows beside Rescan, or Forget once the folder is unlinked.
+SharedWidgetCard {
     id: root
-    required property var style
-    required property var controller
     required property var folder
     readonly property var service: controller.service
-    readonly property var displayStatus: Model.folderDisplay(folder, service.online && service.connection.fresh,
-        service.busy && service._actionName === "folder.rescan" && service._actionTargetId === folder.id)
-    readonly property var status: folder.status || ({})
-    spacing: style.spacing
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        text: root.folder.label || Model.basename(root.folder.path)
-    }
-    SharedWidgetInfoPair {
-        style: root.style
-        Layout.fillWidth: true
-        label: "Status"
-        value: root.displayStatus.label
-        tone: root.displayStatus.role
-    }
-    SharedWidgetInfoPair {
-        style: root.style
-        Layout.fillWidth: true
-        label: "Path"
-        value: root.folder.path
-    }
-    SharedWidgetInfoPair {
-        style: root.style
-        Layout.fillWidth: true
-        label: "Contents"
-        value: (root.status.globalFiles || 0) + " files · " + Model.bytes(root.status.globalBytes)
-    }
-    SharedWidgetInfoPair {
-        style: root.style
-        Layout.fillWidth: true
-        label: "Remaining"
-        value: (root.status.needTotalItems || 0) + " items · " + Model.bytes(root.status.needBytes)
-    }
-    Loader {
-        id: progress
-        Layout.fillWidth: true
-        // Placeholder rows keep their room, so a sync never resizes the card.
-        opacity: root.status.needTotalItems > 0 && root.status.globalBytes > 0 ? 1 : 0
-        sourceComponent: root.style.progress
-        Binding {
-            target: progress.item
-            property: "value"
-            value: Math.max(0, 1 - Number(root.status.needBytes || 0) / Math.max(1, Number(root.status.globalBytes || 1)))
+    readonly property bool fresh: service.online && service.connection.fresh
+    readonly property bool rescanning: service.busy && service._actionName === "folder.rescan" && service._actionTargetId === folder.id
+    readonly property bool paused: folder.paused === true
+    readonly property bool errors: Model.hasErrors(folder)
+
+    title: Model.folderName(folder)
+    titleHelp: folder.path ? "Open " + folder.path : "Folder unavailable"
+    titleEnabled: !!folder.path
+    onTitleClicked: Qt.openUrlExternally("file://" + folder.path.split("/").map(encodeURIComponent).join("/"))
+    idValue: folder.id
+    stateText: Model.folderStatus(folder, fresh, service.currentActivity && service.currentActivity.folderId === folder.id, rescanning)
+    stateRole: Model.folderStateRole(stateText)
+    actionName: paused ? "folder-forget" : "folder-rescan"
+    actionText: paused ? "Forget" : "Rescan"
+    actionBusyText: paused ? "Forgetting" : "Rescanning"
+    actionTone: paused ? "danger" : "foreground"
+    actionHelp: !fresh ? "Refresh current status before changing this folder"
+        : paused ? "Remove only this unlinked Syncthing configuration" : "Rescan this folder for local changes"
+    actionBusy: rescanning || service.busy && service._actionName === "folder.forget" && service._actionTargetId === folder.id
+    actionEnabled: fresh && !controller.blocked
+    onActionClicked: source => {
+        if (!paused) {
+            service.rescanFolder(folder.id);
+            return;
         }
+        controller.rememberTrigger(source);
+        controller.ask("folder.forget", {folderId: folder.id},
+            "Forget folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
+            "This removes only its Syncthing configuration. The directory and data files will not be deleted. "
+            + (folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "")
+            + "Rejoining the same remote folder requires this exact Folder ID.");
     }
+
     BodyTabFoldersCardActivity {
+        Layout.fillWidth: true
         style: root.style
         service: root.service
         folderId: root.folder.id
-        Layout.fillWidth: true
     }
-    SharedWidgetCaption {
-        style: root.style
-        Layout.fillWidth: true
-        text: root.displayStatus.help
-    }
-    SharedWidgetCaption {
-        style: root.style
-        Layout.fillWidth: true
-        // One line, not one row per device: the card keeps a fixed height.
-        readonly property int remote: (root.folder.devices || []).filter(row => row.id !== root.service.localDeviceId).length
-        text: remote ? "Shared with " + remote + " remote device" + (remote === 1 ? "" : "s") : "Local only: no remote devices selected"
-    }
-    SharedWidgetTextButton {
-        objectName: "folder-errors"
-        style: root.style
-        text: "Show affected paths and errors"
-        // Placeholder rows keep their room; the list of errors opens from here.
-        opacity: root.displayStatus.hasErrors ? 1 : 0
-        enabled: root.displayStatus.hasErrors
-        tone: "danger"
-        onClicked: root.controller.showDiagnostics(root.folder.id)
-    }
-    Flow {
+    RowLayout {
         Layout.fillWidth: true
         spacing: 4
-        SharedWidgetTextButton {
+        SharedWidgetDetailLine {
             style: root.style
-            text: "Rescan"
-            enabled: root.service.online && !root.folder.paused && !root.controller.blocked
-            busy: root.service.busy && root.service._actionName === "folder.rescan" && root.service._actionTargetId === root.folder.id
-            busyText: "Rescanning"
-            onClicked: root.service.rescanFolder(root.folder.id)
+            text: Model.folderMeta(root.folder, root.fresh, root.service.localDeviceId, root.rescanning)
+            tone: root.errors ? "danger" : "foreground"
+            muted: !root.errors
+            // An error shares the line with its pointer to More, so it is whole on hover.
+            tooltip: root.errors ? text : ""
         }
         SharedWidgetTextButton {
+            objectName: "folder-errors"
+            visible: root.errors
             style: root.style
-            text: "Open"
-            onClicked: Qt.openUrlExternally("file://" + root.folder.path.split("/").map(encodeURIComponent).join("/"))
-        }
-        SharedWidgetIdCopyButton {
-            controller: root.controller
-            style: root.style
-            value: root.folder.id
-        }
-        SharedWidgetTextButton {
-            style: root.style
-            text: "Forget"
-            enabled: root.folder.paused === true && root.service.online && !root.controller.blocked
-            tone: "danger"
-            help: "Pause this folder before forgetting it. Files are kept."
-            onClicked: source => {
-                root.controller.rememberTrigger(source);
-                root.controller.ask("folder.forget", {
-                    folderId: root.folder.id
-                }, "Forget folder: " + (root.folder.label || root.folder.id) + " (folder ID: " + root.folder.id + ")?", "This removes only its Syncthing configuration. The directory and data files will not be deleted. " + (root.folder.markerName === ".stfolder" ? "Syncthing will also attempt to remove its internal .stfolder marker. " : "") + "Rejoining the same remote folder requires this exact Folder ID.");
-            }
+            text: '(see "More" below)'
+            help: "Show folder errors"
+            onClicked: root.controller.more = true
         }
     }
-    SharedWidgetNativeText {
+    SharedWidgetDetailLine {
         style: root.style
-        Layout.fillWidth: true
-        text: root.status.error || " "
-    }
-    SharedWidgetTextButton {
-        style: root.style
-        text: "Recheck errors"
-        opacity: Model.folderGroup(root.folder, true) === "errors" ? 1 : 0
-        enabled: Model.folderGroup(root.folder, true) === "errors" && root.service.online && !root.controller.blocked
-        busy: root.service.busy && root.service._actionName === "folder.recheck-errors"
-        busyText: "Rechecking errors"
-        onClicked: root.service.recheckErrors()
+        text: root.folder.path || ""
+        elide: Text.ElideLeft
+        tooltip: text
     }
 }

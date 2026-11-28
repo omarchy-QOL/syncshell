@@ -128,6 +128,7 @@ Item {
         style: root.style
         help: root.help
         selected: root.expanded
+        leftAlign: true
         text: root.multiple && root.showSummary ? root.label + " · " + root.selectedIds.filter(id => root.options.some(row => row.id === id)).length + " selected" : root.label
         onClicked: root.controller.openSelector(root.selectorKey)
     }

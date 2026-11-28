@@ -22,6 +22,8 @@ Item {
                     style: root.style
                     text: "[" + shortcut.modelData[0] + "]"
                     tone: "warning"
+                    size: "caption"
+                    strong: true
                 }
                 SharedWidgetCaption {
                     style: root.style

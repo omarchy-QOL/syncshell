@@ -32,26 +32,26 @@ ColumnLayout {
                 root.controller.addDevice(null, false);
             }
         }
-    }
-    RowLayout {
-        visible: root.controller.device !== null
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "folders"
             style: root.style
-            text: "Folders"
-            enabled: root.controller.service.online && !root.controller.blocked
-            help: "Inspect confirmed and unconfirmed shares or stop sharing selected folders"
+            text: "Shared folders"
+            actionIcon: "folders"
+            help: "View folder shared\nwith selected device"
+            enabled: root.controller.device !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 root.controller.deviceFolders(root.controller.device);
             }
         }
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "remove-device"
             style: root.style
-            text: "Remove"
+            text: "Remove device"
+            actionIcon: "close"
             tone: "danger"
-            enabled: root.controller.service.online && !root.controller.blocked
+            help: "Remove selected device"
+            enabled: root.controller.device !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var device = root.controller.device;
