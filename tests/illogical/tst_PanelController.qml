@@ -74,7 +74,8 @@ TestCase {
         panel.reconcileShares();
         compare(panel.draft.folderIds, ["new"]);
         verify(panel.save());
-        compare(panel.confirmation.args.folderIds, ["a", "b"]);
+        // Omarchy removes unchecked shares on save, without a second question.
+        compare(service.calls[service.calls.length - 1].args.folderIds, ["a", "b"]);
     }
     function test_preparation_failure_retry_and_manual_identity() {
         panel.addFolder(null);
@@ -195,7 +196,7 @@ TestCase {
         panel.reconcileShares();
         compare(panel.draft.folderIds, ["a", "new"]);
         panel.save();
-        compare(panel.confirmation.args.folderIds, ["b"]);
+        compare(service.calls[service.calls.length - 1].args.folderIds, ["b"]);
         var folders = ["valid", "paused", "notSharing", "unknown"].map(state =>
             ({id: state, label: state, devices: [{id: "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", remoteState: state}]}));
         var peer = {id: "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", connected: true, paused: false};

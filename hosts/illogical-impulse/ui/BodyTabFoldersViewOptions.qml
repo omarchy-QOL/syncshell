@@ -7,6 +7,23 @@ ColumnLayout {
     required property var style
     required property var controller
     readonly property var allGroups: ["ready", "active", "errors", "paused", "unknown"]
+    // Sorting first, in one row with Dux's words; the state filters below.
+    SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
+    RowLayout {
+        Layout.fillWidth: true
+        Repeater {
+            model: [{id: "name", label: "Name"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
+            SharedWidgetTextButton {
+                required property var modelData
+                objectName: "sort-" + modelData.id
+                Layout.fillWidth: true
+                style: root.style
+                text: modelData.label
+                selected: root.controller.sort === modelData.id
+                onClicked: root.controller.sort = modelData.id
+            }
+        }
+    }
     SharedWidgetNativeText { style: root.style; text: "Show folders"; Layout.fillWidth: true }
     GridLayout {
         columns: 2
@@ -27,19 +44,6 @@ ColumnLayout {
                     ? (root.controller.groups.length === 5 ? [] : root.allGroups.slice())
                     : Model.toggle(root.controller.groups, modelData)
             }
-        }
-    }
-    SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
-    Repeater {
-        model: [{id: "name", label: "Name A-Z"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
-        SharedWidgetTextButton {
-            required property var modelData
-            objectName: "sort-" + modelData.id
-            Layout.fillWidth: true
-            style: root.style
-            text: modelData.label
-            selected: root.controller.sort === modelData.id
-            onClicked: root.controller.sort = modelData.id
         }
     }
     RowLayout {

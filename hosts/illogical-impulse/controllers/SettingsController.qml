@@ -22,6 +22,7 @@ QtObject {
     property bool hasDraft: false
     property var submitted: null
     property bool writePending: false
+    property bool keepOpen: false
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/syncshell/illogical-impulse.json"
 
     function begin() {
@@ -58,6 +59,7 @@ QtObject {
             return false;
         }
         error = "";
+        keepOpen = reapply === true;
         submitted = Object.assign({}, draft, {
             probeIntervalSeconds: probe,
             refreshIntervalSeconds: refresh
@@ -90,8 +92,11 @@ QtObject {
         ready = true;
         submitted = null;
         saving = false;
-        if (preferenceOnly)
+        if (preferenceOnly || keepOpen) {
+            keepOpen = false;
+            draft = Object.assign({}, values);
             return;
+        }
         opened = false;
         hasDraft = false;
     }

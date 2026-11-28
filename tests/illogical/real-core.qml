@@ -131,7 +131,6 @@ ShellRoot {
             click("tab-devices"); click("folders");
         },
         () => { choose("device-folders", "newfolder"); input.keyClick(Qt.Key_Escape); click("save-sharing"); },
-        () => { check(controller.confirmation.args.folderIds.join() === "newfolder", "exact reverse sharing target"); confirm(); },
         () => { check(service.remoteDeviceIdsForFolder("newfolder").length === 0, "reverse sharing removed only remote peer"); click("add-device"); },
         () => { edit("device-id", newId.toLowerCase()); edit("device-name", "New peer"); click("save-device"); },
         () => { check(service.device(newId).name === "New peer", "normalized ID and name reached Go"); click("device-pause"); },
@@ -156,7 +155,7 @@ ShellRoot {
         },
         () => { choose("webui-profile", "Modern"); click("save-settings"); },
         () => { check(settings.error !== "" && settings.hasDraft, "profile backend failure retains draft"); click("reapply-profile"); },
-        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && !settings.hasDraft, "profile retry saved preference and actual theme"); click("settings"); },
+        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && settings.values.webUi === "modern" && settings.opened, "profile retry saved preference and actual theme; Apply keeps settings open"); click("settings"); },
         () => { check(item("actual-webui-theme").value === service.webUi.theme, "actual selected theme rendered"); click("cleanup-profiles"); },
         () => confirm(),
         () => {

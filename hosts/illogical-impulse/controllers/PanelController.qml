@@ -308,11 +308,10 @@ QtObject {
         if (view === "share-folder")
             return execute("folder.set-sharing", draft, draftGeneration);
         if (view === "device-folders") {
-            let removed = removedShareIds.slice();
-            return ask("device.remove-folder-shares", {
+            return execute("device.remove-folder-shares", {
                 deviceId: draft.deviceId,
-                folderIds: removed
-            }, "Remove selected shares?", "Files remain on both devices.");
+                folderIds: removedShareIds.slice()
+            }, draftGeneration);
         }
         return false;
     }

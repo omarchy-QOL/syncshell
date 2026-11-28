@@ -369,8 +369,9 @@ ShellRoot {
             click("save-sharing");
         },
         () => {
-            check(controller.confirmation.args.folderIds[0] === "a", "removal confirmation targets unchecked share");
-            click("confirmation-cancel"); click("cancel");
+            var removal = service.calls[service.calls.length - 1];
+            check(removal.action === "device.remove-folder-shares" && removal.args.folderIds[0] === "a", "saving removes the unchecked share");
+            service.settle(true, {});
             var before = service.calls.length;
             item("tab-devices").forceActiveFocus(); input.keyClick(Qt.Key_P);
             check(service.calls.length === before && !controller.confirmation, "hidden folder tab shortcut does not fire");
