@@ -461,7 +461,7 @@ ShellRoot {
             settle(() => selector.filtered.length === 40, "many rows remain searchable");
             settle(() => selector.filtered[list.currentIndex].id === "many-39" && item("folder-search").item.activeFocus,
                 "selected row current and positioned on reopen; the search has the keyboard");
-            check(list.currentItem && list.currentItem.y >= list.contentY - 1
+            settle(() => list.currentItem && list.currentItem.y >= list.contentY - 1
                 && list.currentItem.y + list.currentItem.height <= list.contentY + list.height + 1,
                 "selected native row is fully visible after measuring long rows");
             settle(() => selector.popupItem.width <= window.width && selector.popupItem.y + selector.popupItem.height <= window.height,
