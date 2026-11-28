@@ -19,6 +19,7 @@ IconToolbarButton {
             scan: "sync",
             add: "add",
             close: "close",
+            browse: "folder_open",
             share: "share",
             link: "link",
             copy: "content_copy",

@@ -18,6 +18,7 @@ WToolbarIconButton {
             scan: "arrow-sync",
             add: "add",
             close: "dismiss",
+            browse: "open",
             share: "people",
             link: "arrow-sync",
             copy: "image-copy",

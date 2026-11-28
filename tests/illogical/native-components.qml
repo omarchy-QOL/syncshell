@@ -103,6 +103,18 @@ ShellRoot {
             calls = calls.concat([{action: action, args: Model.clone(args), notice: notice}]);
             return true;
         }
+        // The shared service's calls, as AdapterService shapes them.
+        function forgetFolder(id) { return runAction("folder.forget", {folderId: id}, "", id); }
+        function setFolderPaused(id, paused) { return runAction(paused ? "folder.pause" : "folder.resume", {folderId: id}, "", id); }
+        function addFolder(values) { return runAction("folder.add-existing", Model.clone(values), "", values.folderId); }
+        function setFolderSharing(id, deviceIds) { return runAction("folder.set-sharing", {folderId: id, deviceIds: deviceIds}, "", id); }
+        function dismissPendingFolder(id, deviceId) { return runAction("folder.dismiss-pending", {folderId: id, pendingDeviceId: deviceId}, "", id); }
+        function addDevice(id, name) { return runAction("device.add", {deviceId: id, deviceName: String(name || "")}, "", id); }
+        function setDevicePaused(id, paused) { return runAction(paused ? "device.pause" : "device.resume", {deviceId: id}, "", id); }
+        function removeDevice(id) { return runAction("device.remove", {deviceId: id}, "", id); }
+        function removeDeviceFolderShares(id, folderIds) { return runAction("device.remove-folder-shares", {deviceId: id, folderIds: folderIds}, "", id); }
+        function dismissPendingDevice(id) { return runAction("device.dismiss-pending", {deviceId: id}, "", id); }
+        function removeWebProfile() { return runAction("webui.remove-profile", {}, "", ""); }
         function requestFolderIdSuggestion() { return runAction("folder.suggest-id", {}, "", ""); }
         function openWebUi() { return runAction("webui.open", {}, "", ""); }
         function rescanAllFolders() { return runAction("folder.rescan-all", {}, "", ""); }
