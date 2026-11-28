@@ -19,6 +19,8 @@ Item {
     property Component headerAccessory: null
     property Component optionsContent: null
     property bool showSummary: true
+    // Omarchy counts against every row, also those a filter hides.
+    property int totalCount: options.length
     signal chosen(string id)
     signal changed(var ids)
     readonly property bool expanded: controller.selector === selectorKey
@@ -208,7 +210,7 @@ Item {
                 style: root.style
                 visible: !root.controller.viewOptionsOpen
                 Layout.fillWidth: true
-                text: root.filtered.length + " of " + root.options.length + " results"
+                text: root.filtered.length + " of " + root.totalCount + " results"
             }
             SharedWidgetTextButton {
                 objectName: root.selectorKey + "-all"

@@ -68,11 +68,9 @@ FocusScope {
         if (event.key === Qt.Key_R) host.service.rescanAllFolders();
         else if (event.key === Qt.Key_W) host.service.openWebUi();
         else if (event.key === Qt.Key_S) host.settings.begin();
-        else if (event.key === Qt.Key_P && controller.tab === "folders" && controller.folder && !controller.blocked) {
-            let folder = controller.folder;
-            controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
-                (folder.paused ? "Link" : "Unlink") + " folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-                folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
+        else if (event.key === Qt.Key_P && host.service.canControlService === true && !controller.blocked) {
+            var start = host.service.lifecycle.active !== true;
+            host.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {}, start ? "Syncthing started" : "Syncthing stopped", "");
         } else if (event.key === Qt.Key_Q) host.close();
         else return;
         event.accepted = true;

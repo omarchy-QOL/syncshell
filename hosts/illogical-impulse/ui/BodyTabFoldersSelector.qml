@@ -4,6 +4,7 @@ SharedWidgetDropdown {
     id: root
     selectorKey: "folder"
     options: controller.folderRows
+    totalCount: (controller.service.folders || []).length
     selectedId: controller.folderId
     label: controller.folder ? controller.folder.label || controller.folder.path : "Choose folder"
     help: "Select a configured folder, including local-only folders"
