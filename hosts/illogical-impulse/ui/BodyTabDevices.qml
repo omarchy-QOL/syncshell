@@ -75,4 +75,11 @@ ColumnLayout {
         visible: !root.controller.device
         text: "No remote devices configured. Add a device or accept an invitation."
     }
+    // Omarchy's pending requests under the card.
+    BodyPendingRequests {
+        style: root.style
+        controller: root.controller
+        kind: "devices"
+        Layout.fillWidth: true
+    }
 }

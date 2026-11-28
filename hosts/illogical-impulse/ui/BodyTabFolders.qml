@@ -54,4 +54,11 @@ ColumnLayout {
         visible: !root.controller.folder
         text: "No folders configured. Add an existing directory or accept an invitation."
     }
+    // Omarchy's pending requests under the card.
+    BodyPendingRequests {
+        style: root.style
+        controller: root.controller
+        kind: "folders"
+        Layout.fillWidth: true
+    }
 }

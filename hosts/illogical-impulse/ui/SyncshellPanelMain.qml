@@ -53,11 +53,6 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.controller.tab === "devices"
     }
-    BodyPendingRequests {
-        style: root.style
-        controller: root.controller
-        Layout.fillWidth: true
-    }
     SharedWidgetTextButton {
         style: root.style
         text: root.controller.more ? "Less" : "More"
@@ -68,20 +63,6 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
         visible: root.controller.more
-    }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        objectName: "connection-error"
-        tone: "danger"
-        text: root.service.lastError
-        visible: text !== ""
-    }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        text: root.service.actionNotice
-        visible: text !== ""
     }
     SharedWidgetTextButton {
         style: root.style

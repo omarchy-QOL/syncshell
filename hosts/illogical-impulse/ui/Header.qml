@@ -2,45 +2,113 @@ import QtQuick
 import QtQuick.Layouts
 import "../models/PanelModel.js" as Model
 
+// Omarchy's header: status icon, "Syncthing" with the device name and its ID
+// copy, the service switch; the status or error line, a passing notice, then
+// the folder, device and tracked totals.
 ColumnLayout {
     id: root
     required property var style
     required property var controller
     readonly property var service: controller.service
+    readonly property bool fresh: service.online && service.connection.fresh
+    readonly property bool canControl: service.canControlService === true
+    spacing: 4
     RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
         SharedWidgetMonoIcon {
             style: root.style
-            Layout.preferredWidth: root.style.controlHeight + 8
-            Layout.preferredHeight: Layout.preferredWidth
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
             monochrome: root.service.monochromeIcon === true
+            opacity: root.service.online ? 1 : 0.5
             source: Qt.resolvedUrl("../../../assets/" + (monochrome ? "mono/" : "")
                 + "status-" + Model.iconVariant(root.service) + ".svg")
         }
-        SharedWidgetNativeText {
-            style: root.style
-            text: "Syncshell"
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+            SharedWidgetNativeText {
+                style: root.style
+                text: "Syncthing"
+                size: "title"
+                strong: true
+            }
+            RowLayout {
+                spacing: 2
+                SharedWidgetCaption {
+                    style: root.style
+                    text: root.service.deviceName(root.service.localDeviceId) || "This device"
+                }
+                SharedWidgetIdCopyButton {
+                    controller: root.controller
+                    style: root.style
+                    value: root.service.localDeviceId
+                }
+            }
+        }
+        Item {
             Layout.fillWidth: true
         }
-        SharedWidgetIdCopyButton {
-            controller: root.controller
-            style: root.style
-            value: root.service.localDeviceId
+        // Omarchy hides the switch when this host may not control the service.
+        Loader {
+            id: serviceSwitch
+            objectName: "service-switch"
+            visible: root.canControl
+            active: visible
+            sourceComponent: root.style.toggle
+            Binding {
+                target: serviceSwitch.item
+                property: "checked"
+                value: root.service.lifecycle.active === true
+            }
+            Binding {
+                target: serviceSwitch.item
+                property: "enabled"
+                value: root.canControl && !root.controller.blocked
+            }
+            Connections {
+                target: serviceSwitch.item
+                function onToggled() {
+                    var start = root.service.lifecycle.active !== true;
+                    root.controller.rememberTrigger(serviceSwitch);
+                    root.controller.ask(start ? "lifecycle.start" : "lifecycle.stop", {},
+                        (start ? "Start" : "Stop") + " Syncthing?",
+                        "Applies only to the verified syncthing.service user unit; autostart stays as it is.");
+                }
+            }
         }
     }
     SharedWidgetNativeText {
+        objectName: "connection-error"
         style: root.style
         Layout.fillWidth: true
-        text: root.service.deviceName(root.service.localDeviceId) || "This device"
+        text: root.service.actionError || root.service.lastError || (root.service.online ? "" : root.service.summaryText)
+        tone: root.service.actionError || root.service.lastError ? "danger" : "muted"
+        size: "secondary"
+        visible: text !== ""
     }
+    // Omarchy's passing notice, green, under the status.
     SharedWidgetNativeText {
+        objectName: "action-notice"
         style: root.style
         Layout.fillWidth: true
-        text: root.service.summaryText
+        text: root.service.actionNotice
+        tone: "success"
+        size: "secondary"
+        visible: text !== ""
     }
-    SharedWidgetNativeText {
+    SharedWidgetInfoPair {
         style: root.style
         Layout.fillWidth: true
-        text: root.service.folderCount + " folders · " + root.service.connectedDeviceCount + "/" + root.service.deviceCount + " devices connected"
+        label: "Folders"
+        value: String(root.service.folderCount)
+    }
+    SharedWidgetInfoPair {
+        style: root.style
+        Layout.fillWidth: true
+        label: "Devices"
+        value: root.fresh ? root.service.connectedDeviceCount + " of " + root.service.deviceCount + " connected" : "Connection unknown"
     }
     SharedWidgetInfoPair {
         style: root.style
@@ -48,49 +116,6 @@ ColumnLayout {
         objectName: "tracked-totals"
         label: "Tracked"
         value: root.controller.tracked.files + " files · " + Model.bytes(root.controller.tracked.bytes)
-            + (root.service.online && root.service.connection.fresh ? "" : " (last reported)")
-    }
-    SharedWidgetDropdown {
-        id: serviceChoice
-        style: root.style
-        controller: root.controller
-        Layout.fillWidth: true
-        selectorKey: "service"
-        label: "Syncthing service" + (root.service.canControlService ? root.service.lifecycle.active ? " · Running" : " · Stopped" : "")
-        enabled: root.service.canControlService && !root.controller.blocked
-        options: [
-            {
-                id: "start",
-                label: "Start now",
-                enabled: root.service.lifecycle.active === false,
-                help: "Start the verified user service"
-            },
-            {
-                id: "stop",
-                label: "Stop now",
-                enabled: root.service.lifecycle.active === true,
-                help: "Stop the verified user service; files and configuration are kept"
-            },
-            {
-                id: "enable",
-                label: "Enable on login",
-                enabled: String(root.service.lifecycle.unitFileState || "").indexOf("enabled") !== 0
-            },
-            {
-                id: "disable",
-                label: "Disable on login",
-                enabled: root.service.lifecycle.unitFileState !== "disabled"
-            }
-        ]
-        onChosen: id => {
-            root.controller.rememberTrigger(serviceChoice);
-            root.controller.ask("lifecycle." + id, {}, id + " Syncthing?", "Applies only to the verified syncthing.service user unit.");
-        }
-    }
-    SharedWidgetCaption {
-        style: root.style
-        Layout.fillWidth: true
-        visible: !root.service.canControlService
-        text: "Service control unavailable: " + (root.service.lifecycle.error || "this instance is externally managed or not yet verified")
+            + (root.fresh ? "" : " (last reported)")
     }
 }

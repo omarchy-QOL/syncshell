@@ -126,6 +126,21 @@ ColumnLayout {
     }
     SharedWidgetTextButton {
         style: root.style
+        objectName: "autostart"
+        readonly property bool autostart: String(root.host.service.lifecycle.unitFileState || "").indexOf("enabled") === 0
+        visible: root.host.service.canControlService === true
+        text: autostart ? "Disable autostart" : "Enable autostart"
+        help: "Start Syncthing on login; applies only to the verified syncthing.service user unit"
+        enabled: !root.host.controller.blocked
+        onClicked: source => {
+            root.host.controller.rememberTrigger(source);
+            var action = autostart ? "disable" : "enable";
+            root.host.controller.ask("lifecycle." + action, {}, (autostart ? "Disable" : "Enable") + " autostart?",
+                "Applies only to the verified syncthing.service user unit.");
+        }
+    }
+    SharedWidgetTextButton {
+        style: root.style
         objectName: "save-settings"
         text: "Save settings"
         busy: root.settings.saving
