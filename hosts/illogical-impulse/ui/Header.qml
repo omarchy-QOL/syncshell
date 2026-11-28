@@ -41,10 +41,19 @@ ColumnLayout {
                     text: root.service.deviceName(root.service.localDeviceId) || "This device"
                 }
                 SharedWidgetIdCopyButton {
+                    id: ownId
                     controller: root.controller
                     style: root.style
                     value: root.service.localDeviceId
                     notice: "Device ID copied"
+                }
+                // Omarchy's chip names what the glyph copies.
+                SharedWidgetCaption {
+                    style: root.style
+                    text: "device ID"
+                    TapHandler {
+                        onTapped: ownId.clicked(ownId)
+                    }
                 }
             }
         }
