@@ -43,7 +43,7 @@ RippleButton {
         }
         StyledText {
             Layout.fillWidth: true
-            color: root.contentColor
+            color: root.toggled ? Appearance.colors.colOnPrimary : root.contentColor
             text: root.label
             textFormat: Text.PlainText
             horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter

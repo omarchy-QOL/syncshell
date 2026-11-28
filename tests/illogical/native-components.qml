@@ -477,14 +477,11 @@ ShellRoot {
         () => {
             service.canControlService = true;
             service.lifecycle = {active: true, unitFileState: "enabled"};
-            // Omarchy's header switch starts and stops; autostart is in settings.
+            // Omarchy's header switch starts and stops at once; autostart is in settings.
             click("service-switch");
         },
         () => {
-            check(controller.confirmation.action === "lifecycle.stop", "service switch opens exact confirmation");
-            settle(() => item("confirmation-cancel").item.activeFocus, "service confirmation focuses Cancel first");
-            click("confirmation-submit");
-            check(service.calls[service.calls.length - 1].action === "lifecycle.stop", "verified service action submitted once");
+            check(controller.confirmation === null && service.calls[service.calls.length - 1].action === "lifecycle.stop", "service switch stops the verified service at once");
             service.settle(true, {});
             service.canControlService = false;
             service.lifecycle = {};

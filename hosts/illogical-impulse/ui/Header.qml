@@ -71,9 +71,8 @@ ColumnLayout {
                 target: serviceSwitch.item
                 function onToggled() {
                     var start = root.service.lifecycle.active !== true;
-                    root.controller.rememberTrigger(serviceSwitch);
-                    root.controller.ask(start ? "lifecycle.start" : "lifecycle.stop", {}, "Change Syncthing service?",
-                        "This changes the authorized systemd user service for this Syncthing instance.");
+                    root.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {},
+                        start ? "Syncthing started" : "Syncthing stopped", "");
                 }
             }
         }
@@ -85,7 +84,6 @@ ColumnLayout {
         readonly property string error: Model.serviceError(root.service)
         text: error || Model.connectionMessage(root.service)
         tone: error ? "danger" : "muted"
-        size: "secondary"
         visible: text !== ""
     }
     // Omarchy's passing notice, green, under the status.
@@ -95,7 +93,6 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.service.actionNotice
         tone: "success"
-        size: "secondary"
         visible: text !== ""
     }
     SharedWidgetInfoPair {

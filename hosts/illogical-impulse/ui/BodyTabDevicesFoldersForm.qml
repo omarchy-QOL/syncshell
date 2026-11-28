@@ -15,6 +15,10 @@ ColumnLayout {
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
+    SharedWidgetNativeText {
+        style: root.style
+        text: "Existing shares"
+    }
     SharedWidgetMultiSelect {
         id: choices
         enabled: !root.controller.blocked
@@ -22,11 +26,17 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "device-folders"
-        label: "Existing shares"
+        showSummary: false
+        label: options.length ? Model.selectionSummary(options, selectedIds, "No folders selected") : "No confirmed shares"
         help: "Unchecked folders stop sharing with this device"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, false)
         onChanged: ids => root.controller.edit("folderIds", ids)
+    }
+    SharedWidgetNativeText {
+        style: root.style
+        Layout.fillWidth: true
+        text: "Unconfirmed shares (acceptance pending/device offline)"
     }
     SharedWidgetMultiSelect {
         style: root.style
@@ -34,7 +44,8 @@ ColumnLayout {
         enabled: !root.controller.blocked
         Layout.fillWidth: true
         selectorKey: "unconfirmed-device-folders"
-        label: "Unconfirmed shares (acceptance pending/device offline)"
+        showSummary: false
+        label: options.length ? Model.selectionSummary(options, selectedIds, "No folders selected") : "No unconfirmed shares"
         help: "Removing a share does not delete files"
         selectedIds: root.controller.draft.folderIds || []
         options: Model.deviceFolderOptions(root.service.folders, root.service.device(root.controller.draft.deviceId), root.service.online && root.service.connection.fresh, true)

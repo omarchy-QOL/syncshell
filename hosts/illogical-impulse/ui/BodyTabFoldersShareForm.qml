@@ -20,6 +20,10 @@ ColumnLayout {
         visible: root.controller.service.shareableDevices().length === 0
         text: "No remote devices available. Add a remote device below."
     }
+    SharedWidgetNativeText {
+        style: root.style
+        text: "Share with devices"
+    }
     SharedWidgetMultiSelect {
         id: choices
         enabled: !root.controller.blocked
@@ -27,7 +31,8 @@ ColumnLayout {
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "sharing"
-        label: "Share with devices"
+        showSummary: false
+        label: Model.selectionSummary(options, selectedIds, "Local only")
         selectedIds: root.controller.draft.deviceIds || []
         options: root.controller.service.shareableDevices().map(device => ({
                     id: device.id,

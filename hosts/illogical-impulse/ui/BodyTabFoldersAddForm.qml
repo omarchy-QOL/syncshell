@@ -113,12 +113,17 @@ ColumnLayout {
         visible: text !== ""
         tone: "danger"
     }
+    SharedWidgetNativeText {
+        style: root.style
+        text: "Share with devices"
+    }
     SharedWidgetMultiSelect {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "add-sharing"
-        label: "Share with devices"
+        showSummary: false
+        label: Model.selectionSummary(options, selectedIds, "Local only")
         selectedIds: root.controller.draft.deviceIds || []
         options: root.service.shareableDevices().map(device => ({
             id: device.id, label: device.name || device.id, description: device.id

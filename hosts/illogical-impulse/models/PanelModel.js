@@ -292,3 +292,9 @@ function connectionMessage(service) {
         return "Syncing stopped";
     return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
 }
+
+// Omarchy's list fields show their selection, or a placeholder when empty.
+function selectionSummary(options, ids, empty) {
+    var names = (options || []).filter(row => (ids || []).indexOf(row.id) >= 0).map(row => row.label);
+    return names.length ? names.join(", ") : empty;
+}
