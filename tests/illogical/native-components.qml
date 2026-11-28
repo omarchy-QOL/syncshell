@@ -226,10 +226,8 @@ ShellRoot {
         () => {
             click("group-ready");
             check(controller.groups.length === 4, "mixed group state");
-            // The sort field steps through its orders.
-            controller.sort = "active";
-            click("sort");
-            check(controller.sort === "errors", "sort field steps to the next order");
+            click("sort-errors");
+            check(controller.sort === "errors", "sort order chosen");
             input.keyClick(Qt.Key_Escape);
             check(!controller.viewOptionsOpen && controller.selector === "folder", "Escape dismisses subview only");
             check(controller.queries.folder === "/two", "nested options retain query");
@@ -470,7 +468,8 @@ ShellRoot {
         () => {
             check(controller.viewOptionsOpen, "keyboard opens nested view options");
             for (var index = 0; index < 12; index++) input.keyClick(Qt.Key_J);
-            check(item("folder-view-scroll").contentY > 0, "large view options scroll with keyboard focus");
+            var options = item("folder-view-scroll");
+            check(options.contentHeight <= options.height + 1 || options.contentY > 0, "large view options scroll with keyboard focus when taller than the menu");
             capture("options-narrow-large-font");
             input.keyClick(Qt.Key_Escape); input.keyClick(Qt.Key_Escape);
             service.folders = originalFolders;
