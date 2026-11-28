@@ -11,6 +11,7 @@ RippleButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property bool busy: false
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
@@ -40,6 +41,19 @@ RippleButton {
         NativeSelectionMark {
             selection: root.selectionState
             visible: root.selectionState !== ""
+        }
+        MaterialSymbol {
+            visible: root.busy
+            text: "sync"
+            iconSize: Appearance.font.pixelSize.normal
+            color: root.contentColor
+            RotationAnimator on rotation {
+                running: root.busy
+                from: 360
+                to: 0
+                duration: 1200
+                loops: Animation.Infinite
+            }
         }
         StyledText {
             Layout.fillWidth: true

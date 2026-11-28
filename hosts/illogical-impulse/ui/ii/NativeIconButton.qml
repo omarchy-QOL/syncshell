@@ -7,6 +7,7 @@ IconToolbarButton {
     property color contentColor: Appearance.colors.colOnLayer0
     property bool destructive: false
     property string label: ""
+    property bool busy: false
     property string accessibleLabel: label
     property string actionIcon: "refresh"
     property bool selected: false

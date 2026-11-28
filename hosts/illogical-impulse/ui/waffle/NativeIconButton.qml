@@ -6,6 +6,7 @@ WToolbarIconButton {
     property color contentColor: Looks.colors.fg
     property bool destructive: false
     property string label: ""
+    property bool busy: false
     property string accessibleLabel: label
     property string actionIcon: "refresh"
     property bool selected: false

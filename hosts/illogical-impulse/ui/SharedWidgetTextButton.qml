@@ -48,10 +48,16 @@ Item {
         property: "selected"
         value: root.selected
     }
+    // Busy controls stay readable, as on Omarchy, and ignore input instead.
     Binding {
         target: root.item
         property: "enabled"
-        value: root.enabled && !root.busy
+        value: root.enabled
+    }
+    Binding {
+        target: root.item
+        property: "busy"
+        value: root.busy
     }
     Binding {
         target: root.item
@@ -72,7 +78,8 @@ Item {
     Connections {
         target: root.item
         function onActivated() {
-            root.clicked(root);
+            if (!root.busy)
+                root.clicked(root);
         }
         function onAlternate() {
             root.alternate();

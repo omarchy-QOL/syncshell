@@ -10,6 +10,7 @@ WButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property bool busy: false
     property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false

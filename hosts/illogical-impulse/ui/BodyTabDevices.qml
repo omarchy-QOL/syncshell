@@ -20,6 +20,14 @@ ColumnLayout {
                     status: status.label, role: status.role, help: status.help};
             })
             onChosen: id => root.controller.deviceId = id
+            visible: root.controller.service.remoteDevices().length > 0
+        }
+        // Omarchy's empty tab: the empty-state line takes the selector's place.
+        SharedWidgetNativeText {
+            style: root.style
+            Layout.fillWidth: true
+            visible: root.controller.service.remoteDevices().length === 0
+            text: "No remote devices configured. Add a device or accept an invitation."
         }
         SharedWidgetIconButton {
             objectName: "add-device"
@@ -34,6 +42,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             objectName: "folders"
+            visible: root.controller.service.remoteDevices().length > 0
             style: root.style
             text: "Shared folders"
             actionIcon: "folders"
@@ -69,12 +78,6 @@ ColumnLayout {
             controller: root.controller
             device: root.controller.device
         }
-    }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        visible: !root.controller.device
-        text: "No remote devices configured. Add a device or accept an invitation."
     }
     // Omarchy's pending requests under the card.
     BodyPendingRequests {

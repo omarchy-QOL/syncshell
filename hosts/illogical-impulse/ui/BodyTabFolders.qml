@@ -6,7 +6,14 @@ ColumnLayout {
     required property var style
     required property var controller
     SharedWidgetToolbar {
-        BodyTabFoldersSelector { style: root.style; controller: root.controller; Layout.fillWidth: true }
+        BodyTabFoldersSelector { style: root.style; controller: root.controller; Layout.fillWidth: true; visible: root.controller.service.folders.length > 0 }
+        // Omarchy's empty tab: the empty-state line takes the selector's place.
+        SharedWidgetNativeText {
+            style: root.style
+            Layout.fillWidth: true
+            visible: root.controller.service.folders.length === 0
+            text: "No folders configured. Add an existing directory or accept an invitation."
+        }
         SharedWidgetIconButton {
             objectName: "add-folder"
             style: root.style
@@ -18,6 +25,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             objectName: "share-folder"
+            visible: root.controller.service.folders.length > 0
             style: root.style
             text: "Share folder"
             actionIcon: "share"
@@ -27,6 +35,7 @@ ColumnLayout {
         }
         SharedWidgetIconButton {
             objectName: "folder-pause"
+            visible: root.controller.service.folders.length > 0
             readonly property bool paused: root.controller.folder !== null && root.controller.folder.paused === true
             style: root.style
             text: paused ? "Link folder" : "Unlink folder"
@@ -47,12 +56,6 @@ ColumnLayout {
         Layout.fillWidth: true
         active: root.controller.folder !== null
         sourceComponent: BodyTabFoldersCard { style: root.style; controller: root.controller; folder: root.controller.folder }
-    }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        visible: !root.controller.folder
-        text: "No folders configured. Add an existing directory or accept an invitation."
     }
     // Omarchy's pending requests under the card.
     BodyPendingRequests {

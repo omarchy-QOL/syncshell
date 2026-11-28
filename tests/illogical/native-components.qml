@@ -534,13 +534,10 @@ ShellRoot {
             service.online = true; service.connection = {fresh: true}; service.lastError = "";
             check(item("add-folder").enabled && !item("connection-error").visible, "recovery restores usable controls and clears errors");
             originalFolders = service.folders; service.folders = [];
-            click("folder-trigger");
         },
         () => {
-            settle(() => item("folder-empty").visible && item("folder-empty").text === "No choices available", "empty selector explains absence of choices");
-            input.keyClick(Qt.Key_Return);
-            check(controller.selector === "folder", "empty selector Enter cannot invent a target");
-            input.keyClick(Qt.Key_Escape);
+            // Omarchy's empty tab drops the selector and keeps only the add button.
+            settle(() => !item("folder-trigger").visible && !item("share-folder").visible && item("add-folder").visible, "empty folder tab shows only the add button");
             service.folders = originalFolders;
         }
     ]
