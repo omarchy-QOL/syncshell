@@ -9,7 +9,8 @@ QtObject {
     property string error: ""
     property var values: ({
             version: 1,
-            monochrome: false,
+            // Themed by default, as in the other adapters.
+            monochrome: true,
             probeIntervalSeconds: 15,
             refreshIntervalSeconds: 60,
             webUi: "default",

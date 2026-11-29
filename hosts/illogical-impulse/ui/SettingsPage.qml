@@ -37,24 +37,24 @@ ColumnLayout {
         Layout.fillWidth: true
         SharedWidgetNativeText {
             style: root.style
-            text: "Monochrome icon"
+            text: "Use branded icon"
             Layout.fillWidth: true
         }
         Loader {
             id: toggle
-            objectName: "settings-monochrome"
+            objectName: "settings-branded-icon"
             readonly property bool navigationControl: true
             function focusControl() { if (item) item.forceActiveFocus(); }
             sourceComponent: root.style.toggle
             Binding {
                 target: toggle.item
                 property: "checked"
-                value: root.settings.draft.monochrome === true
+                value: root.settings.draft.monochrome === false
             }
             Connections {
                 target: toggle.item
                 function onToggled() {
-                    root.settings.edit("monochrome", toggle.item.checked);
+                    root.settings.edit("monochrome", !toggle.item.checked);
                 }
             }
         }

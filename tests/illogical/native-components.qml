@@ -528,7 +528,7 @@ ShellRoot {
             click("settings");
         },
         () => {
-            var toggle = item("settings-monochrome"), before = settings.draft.monochrome;
+            var toggle = item("settings-branded-icon"), before = settings.draft.monochrome;
             toggle.focusControl(); input.keyClick(Qt.Key_Space);
             check(settings.draft.monochrome !== before, "native toggle edits settings by keyboard");
             input.keyClick(Qt.Key_J);
