@@ -219,9 +219,17 @@ ShellRoot {
             settle(() => item("folder").filtered.length === 1, "metadata search distinguishes duplicate basenames");
             input.keyClick(Qt.Key_Return);
             check(controller.folderId === "b", "Enter selects exact stable ID");
+            // A press while the menu is still closing counts as outside it.
+            settle(() => !item("folder").popupItem.visible, "Enter closes the menu");
+            input.wait(300);
             click("folder-trigger");
         },
-        () => { click("folder-view-options"); check(controller.viewOptionsOpen, "view control opens subview"); },
+        () => {
+            settle(() => item("folder").popupItem.visible
+                && input.findChild(window.contentItem, "folder-view-options") !== null, "menu reopened with view options");
+            click("folder-view-options");
+            check(controller.viewOptionsOpen, "view control opens subview");
+        },
         () => {
             click("group-ready");
             check(controller.groups.length === 4, "mixed group state");
