@@ -6,6 +6,7 @@ WToolbarIconButton {
     property color contentColor: Looks.colors.fg
     property bool destructive: false
     property string label: ""
+    property bool busy: false
     property string accessibleLabel: label
     property string actionIcon: "refresh"
     property bool selected: false
@@ -17,7 +18,15 @@ WToolbarIconButton {
             settings: "settings",
             scan: "arrow-sync",
             add: "add",
-            close: "dismiss"
+            close: "dismiss",
+            browse: "open",
+            share: "people",
+            link: "arrow-sync",
+            copy: "image-copy",
+            delete: "dismiss",
+            check: "checkmark",
+            folders: "people-team",
+            help: "open"
         })
     icon.name: icons[actionIcon]
     colForeground: contentColor

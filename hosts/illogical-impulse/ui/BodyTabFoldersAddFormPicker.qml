@@ -1,33 +1,84 @@
 import QtQuick
-import QtQuick.Dialogs
-import "../../../shared/Paths.js" as Paths
+import QtQuick.Layouts
+import Qt.labs.folderlistmodel
 
-FolderDialog {
+// Omarchy's directory picker inside the form: a location, its subdirectories,
+// the parent, and "Use this directory".
+ColumnLayout {
     id: root
+    required property var style
     required property var controller
-    property int draftGeneration: -1
-    signal opening
-    signal returned
-    title: "Choose synchronization directory"
-    options: FolderDialog.DontUseNativeDialog
-    function pick() {
-        if (controller.blocked || controller.view !== "add-folder") return;
-        draftGeneration = controller.draftGeneration;
-        opening();
-        open();
+    spacing: style.spacing
+    function go(path) {
+        var clean = String(path || "").replace(/\/+$/, "") || "/";
+        root.controller.browseLocation = clean;
     }
-    function finish() {
-        returned();
-        Qt.callLater(() => controller.focusRequested("first-field"));
+    BodyFormHeader {
+        style: root.style
+        Layout.fillWidth: true
+        title: "Choose directory"
+        onCanceled: root.controller.browsing = false
     }
-    onAccepted: {
-        if (controller.draftGeneration === draftGeneration && controller.view === "add-folder")
-            controller.edit("path", Paths.localFilePath(selectedFolder));
-        finish();
+    RowLayout {
+        Layout.fillWidth: true
+        SharedWidgetFormField {
+            id: location
+            objectName: "picker-location"
+            style: root.style
+            Layout.fillWidth: true
+            label: "Location"
+            text: root.controller.browseLocation
+            onAccepted: root.go(item.text)
+        }
+        SharedWidgetTextButton {
+            objectName: "picker-go"
+            Layout.alignment: Qt.AlignBottom
+            style: root.style
+            text: "Go"
+            onClicked: root.go(location.item.text)
+        }
     }
-    onRejected: finish()
-    property Connections requests: Connections {
-        target: root.controller
-        function onBrowseRequested() { root.pick(); }
+    // The choice stays put above a list of any length.
+    SharedWidgetTextButton {
+        objectName: "picker-use"
+        Layout.fillWidth: true
+        style: root.style
+        text: "Use this directory"
+        onClicked: root.controller.useBrowsed()
     }
+    SharedWidgetTextButton {
+        objectName: "picker-parent"
+        Layout.fillWidth: true
+        style: root.style
+        leftAlign: true
+        text: "Parent directory"
+        enabled: root.controller.browseLocation !== "/"
+        onClicked: root.go(root.controller.browseLocation.replace(/\/[^\/]*$/, "") || "/")
+    }
+    FolderListModel {
+        id: folders
+        folder: "file://" + root.controller.browseLocation.split("/").map(encodeURIComponent).join("/")
+        showFiles: false
+        showHidden: false
+        showDotAndDotDot: false
+        sortField: FolderListModel.Name
+    }
+    Repeater {
+        model: folders
+        SharedWidgetTextButton {
+            required property string fileName
+            Layout.fillWidth: true
+            style: root.style
+            leftAlign: true
+            text: fileName
+            onClicked: root.go(root.controller.browseLocation.replace(/\/$/, "") + "/" + fileName)
+        }
+    }
+    SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        visible: folders.status === FolderListModel.Ready && folders.count === 0
+        text: "No subdirectories"
+    }
+    Component.onCompleted: Qt.callLater(location.focusControl)
 }

@@ -29,17 +29,22 @@ ColumnLayout {
             }
         }
     }
+    // Dux's three orders, side by side under the state filters.
     SharedWidgetNativeText { style: root.style; text: "Sort"; Layout.fillWidth: true }
-    Repeater {
-        model: [{id: "name", label: "Name A-Z"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
-        SharedWidgetTextButton {
-            required property var modelData
-            objectName: "sort-" + modelData.id
-            Layout.fillWidth: true
-            style: root.style
-            text: modelData.label
-            selected: root.controller.sort === modelData.id
-            onClicked: root.controller.sort = modelData.id
+    RowLayout {
+        Layout.fillWidth: true
+        Repeater {
+            model: [{id: "name", label: "Name"}, {id: "active", label: "Active first"}, {id: "errors", label: "Errors first"}]
+            SharedWidgetTextButton {
+                required property var modelData
+                objectName: "sort-" + modelData.id
+                Layout.fillWidth: true
+                style: root.style
+                size: "secondary"
+                text: modelData.label
+                selected: root.controller.sort === modelData.id
+                onClicked: root.controller.sort = modelData.id
+            }
         }
     }
     RowLayout {

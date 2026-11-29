@@ -141,6 +141,8 @@ Scope {
         id: illogicalService
         active: root.enabled && Config.ready && settingsController.ready && root.predecessorExited
         monochromeIcon: settingsController.values.monochrome
+        desiredServiceState: settingsController.values.desiredServiceState || "enabled"
+        onDesiredStateChosen: value => settingsController.saveDesiredState(value)
         probeIntervalSeconds: settingsController.values.probeIntervalSeconds
         refreshIntervalSeconds: settingsController.values.refreshIntervalSeconds
         // Optional, as in the other adapters: which instance and which unit control it.

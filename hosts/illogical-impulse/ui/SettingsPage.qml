@@ -2,22 +2,39 @@ import QtQuick
 import QtQuick.Layouts
 
 // Illogical opens settings as a side-card page, not as Omarchy's in-panel
-// SettingsMenu; hence the different file name.
+// SettingsMenu; hence the different file name. Groups as on the Caelestia
+// page: panel, Syncthing Web UI, service, then what to do before uninstalling.
 ColumnLayout {
     id: root
     required property var host
     readonly property var style: host.style
     readonly property var settings: host.settings
+    readonly property var controller: host.controller
+    readonly property var service: host.service
+    readonly property bool autostart: String(service.lifecycle.unitFileState || "").indexOf("enabled") === 0
     spacing: style.spacing
     enabled: !settings.saving
     Component.onCompleted: Qt.callLater(probe.focusControl)
+
+    component GroupCaption: SharedWidgetCaption {
+        style: root.style
+        Layout.fillWidth: true
+        Layout.topMargin: 8
+        strong: true
+    }
+
     BodyFormHeader {
         style: root.style
         title: "Syncshell settings"
         Layout.fillWidth: true
         onCanceled: root.settings.cancel()
     }
+
+    GroupCaption {
+        text: "PANEL"
+    }
     RowLayout {
+        Layout.fillWidth: true
         SharedWidgetNativeText {
             style: root.style
             text: "Monochrome icon"
@@ -42,109 +59,146 @@ ColumnLayout {
             }
         }
     }
-    SharedWidgetFormField {
-        id: probe
-        style: root.style
+    RowLayout {
         Layout.fillWidth: true
-        objectName: "settings-probe"
-        label: "Probe interval (1–3600 seconds)"
-        text: String(root.settings.draft.probeIntervalSeconds || "")
-        onEdited: value => root.settings.edit("probeIntervalSeconds", value)
+        spacing: root.style.spacing
+        SharedWidgetFormField {
+            id: probe
+            style: root.style
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            objectName: "settings-probe"
+            label: "Probe (s)"
+            help: "1 to 3600"
+            text: String(root.settings.draft.probeIntervalSeconds || "")
+            onEdited: value => root.settings.edit("probeIntervalSeconds", value)
+        }
+        SharedWidgetFormField {
+            style: root.style
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            objectName: "settings-refresh"
+            label: "Refresh (s)"
+            help: "60 to 3600"
+            text: String(root.settings.draft.refreshIntervalSeconds || "")
+            onEdited: value => root.settings.edit("refreshIntervalSeconds", value)
+        }
     }
-    SharedWidgetFormField {
-        style: root.style
-        Layout.fillWidth: true
-        objectName: "settings-refresh"
-        label: "Refresh interval (60–3600 seconds)"
-        text: String(root.settings.draft.refreshIntervalSeconds || "")
-        onEdited: value => root.settings.edit("refreshIntervalSeconds", value)
+
+    GroupCaption {
+        text: "SYNCTHING WEB UI"
     }
-    SharedWidgetDropdown {
-        style: root.style
-        controller: root.host.controller
+    RowLayout {
         Layout.fillWidth: true
-        selectorKey: "webui-profile"
-        label: "Web UI: " + (root.settings.draft.webUi || "default")
-        selectedId: root.settings.draft.webUi || "default"
-        options: [
-            {
-                id: "default",
-                label: "Syncthing default"
-            },
-            {
-                id: "modern",
-                label: "Modern UI"
-            },
-            {
-                id: "themed",
-                label: "Host-themed UI"
+        SharedWidgetDropdown {
+            style: root.style
+            controller: root.controller
+            Layout.fillWidth: true
+            selectorKey: "webui-profile"
+            label: {
+                var labels = {default: "Default Syncthing UI", modern: "Modern UI", themed: "Illogical theme"};
+                return labels[root.settings.draft.webUi || "default"] || root.settings.draft.webUi;
             }
-        ]
-        onChosen: id => root.settings.edit("webUi", id)
-    }
-    SharedWidgetInfoPair {
-        style: root.style
-        Layout.fillWidth: true
-        label: "Saved choice"
-        value: root.settings.values.webUi
+            help: "Illogical theme follows your shell colours."
+            selectedId: root.settings.draft.webUi || "default"
+            options: [
+                {id: "default", label: "Default Syncthing UI"},
+                {id: "modern", label: "Modern UI"},
+                {id: "themed", label: "Illogical theme", help: "Follows your shell colours"}
+            ]
+            onChosen: id => root.settings.edit("webUi", id)
+        }
+        SharedWidgetTextButton {
+            objectName: "reapply-profile"
+            style: root.style
+            text: "Apply"
+            help: "Illogical theme follows your shell colours.\nApplies the selection again, even if another surface changed the shared theme."
+            enabled: root.service.online && !root.controller.blocked
+            onClicked: root.settings.save(root.style.palette, true)
+        }
     }
     SharedWidgetInfoPair {
         objectName: "actual-webui-theme"
         style: root.style
         Layout.fillWidth: true
-        label: "Selected theme"
-        value: root.host.service.webUi.theme || "Unknown"
+        label: "In use"
+        value: {
+            var theme = String(root.service.webUi.theme || "");
+            return theme === "default" ? "Default Syncthing UI" : /-modern$/.test(theme) ? "Modern UI"
+                : /-themed$/.test(theme) ? "Illogical theme" : theme || "Unknown";
+        }
     }
-    SharedWidgetTextButton {
-        objectName: "reapply-profile"
-        style: root.style
-        text: "Apply selected choice again"
-        help: "Explicitly select this profile even if another control surface changed the shared Syncthing theme"
-        enabled: root.host.service.online && !root.host.controller.blocked
-        onClicked: root.settings.save(root.style.palette, true)
-    }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: root.host.paletteController.error
+        muted: false
         tone: "danger"
         visible: text !== ""
     }
     SharedWidgetTextButton {
         objectName: "retry-palette"
         style: root.style
-        text: "Retry host colors"
+        text: "Retry host colours"
         visible: root.host.paletteController.error !== ""
-        enabled: root.host.paletteController.selected && root.host.service.online && !root.host.controller.blocked
+        enabled: root.host.paletteController.selected && root.service.online && !root.controller.blocked
         onClicked: root.host.paletteController.retry()
     }
-    SharedWidgetNativeText {
+
+    GroupCaption {
+        text: "SERVICE"
+        visible: root.service.canControlService === true
+    }
+    SharedWidgetTextButton {
+        objectName: "autostart"
+        style: root.style
+        visible: root.service.canControlService === true
+        text: root.autostart ? "Disable autostart" : "Enable autostart"
+        help: "Start Syncthing on login; applies only to the verified syncthing.service user unit"
+        enabled: !root.controller.blocked
+        onClicked: source => {
+            root.controller.rememberTrigger(source);
+            root.controller.ask("lifecycle." + (root.autostart ? "disable" : "enable"), {}, "Change Syncthing service?",
+                "This changes the authorized systemd user service for this Syncthing instance.");
+        }
+    }
+
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
         text: root.settings.error
+        muted: false
+        tone: "danger"
         visible: text !== ""
     }
     SharedWidgetTextButton {
         style: root.style
         objectName: "save-settings"
+        Layout.fillWidth: true
         text: "Save settings"
         busy: root.settings.saving
         busyText: "Saving settings"
         onClicked: root.settings.save(root.style.palette)
     }
+
+    GroupCaption {
+        text: "BEFORE UNINSTALLING"
+    }
     SharedWidgetTextButton {
         style: root.style
         objectName: "cleanup-profiles"
-        text: "Restore default and remove owned profiles"
-        enabled: root.host.service.online && !root.host.service.busy
+        Layout.fillWidth: true
+        text: "Restore Syncthing's default Web UI"
+        help: "Removes the Web UI themes Syncshell added"
+        enabled: root.service.online && !root.service.busy
         onClicked: source => {
-            root.host.controller.rememberTrigger(source);
-            root.host.controller.ask("webui.remove-profile", {}, "Clean up Syncshell Web UI profiles?", "Restore the default Syncthing Web UI, then remove only this adapter's owned profiles. Syncthing folders and configuration are kept.");
+            root.controller.rememberTrigger(source);
+            root.controller.ask("webui.remove-profile", {}, "Clean up Syncshell Web UI profiles?", "Restore the default Syncthing Web UI, then remove only this adapter's owned profiles. Syncthing folders and configuration are kept.");
         }
     }
-    SharedWidgetNativeText {
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: "Removal keeps private settings. First clean up profiles above, stop ii, then run: python3 ~/.config/quickshell/ii/syncshell/manage.py remove --target ~/.config/quickshell/ii --shell-stopped. See the host README for profile cleanup retry."
+        text: "Then stop ii and run manage.py remove, as the README describes."
     }
 }

@@ -131,20 +131,18 @@ ShellRoot {
             click("tab-devices"); click("folders");
         },
         () => { choose("device-folders", "newfolder"); input.keyClick(Qt.Key_Escape); click("save-sharing"); },
-        () => { check(controller.confirmation.args.folderIds.join() === "newfolder", "exact reverse sharing target"); confirm(); },
         () => { check(service.remoteDeviceIdsForFolder("newfolder").length === 0, "reverse sharing removed only remote peer"); click("add-device"); },
         () => { edit("device-id", newId.toLowerCase()); edit("device-name", "New peer"); click("save-device"); },
         () => { check(service.device(newId).name === "New peer", "normalized ID and name reached Go"); click("device-pause"); },
-        () => confirm(),
+        // Omarchy pauses and resumes a device without asking.
         () => { check(service.device(newId).paused, "device paused"); click("device-pause"); },
-        () => confirm(),
         () => { check(!service.device(newId).paused, "device resumed"); click("remove-device"); },
         () => confirm(),
         () => { check(service.device(newId) === null, "device removed"); choose("pending-devices", pendingId); click("accept-pending-device"); },
         () => { check(controller.draft.deviceId === pendingId, "pending identity frozen in accept form"); click("save-device"); },
         () => { check(service.device(pendingId) !== null, "pending device accepted"); click("dismiss-pending-device"); },
         () => confirm(),
-        () => { check(service.pendingDevices.length === 0, "remaining device request dismissed"); choose("pending-folders", "offered"); click("accept-pending-folder"); },
+        () => { check(service.pendingDevices.length === 0, "remaining device request dismissed"); click("tab-folders"); choose("pending-folders", "offered"); click("accept-pending-folder"); },
         () => { check(controller.draft.pendingDeviceId === peerId, "offered folder keeps sender"); edit("folder-path", work + "/offered"); click("save-folder"); },
         () => {
             check(service.folder("offered") !== null, "offered folder accepted");
@@ -157,8 +155,8 @@ ShellRoot {
         },
         () => { choose("webui-profile", "Modern"); click("save-settings"); },
         () => { check(settings.error !== "" && settings.hasDraft, "profile backend failure retains draft"); click("reapply-profile"); },
-        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && !settings.hasDraft, "profile retry saved preference and actual theme"); click("settings"); },
-        () => { check(item("actual-webui-theme").value === service.webUi.theme, "actual selected theme rendered"); click("cleanup-profiles"); },
+        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && settings.values.webUi === "modern" && settings.opened, "profile retry saved preference and actual theme; Apply keeps settings open"); click("settings"); },
+        () => { check(service.webUi.theme === "syncshell-illogical-impulse-modern" && item("actual-webui-theme").value === "Modern UI", "actual selected theme rendered by name"); click("cleanup-profiles"); },
         () => confirm(),
         () => {
             check(service.webUi.theme === "default" && settings.values.webUi === "default", "profile cleanup settled and persisted");

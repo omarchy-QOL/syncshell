@@ -51,6 +51,17 @@ QtObject {
     readonly property var folderRows: Model.folderOptions(service.folders, service.online && service.connection.fresh, groups, sort, "")
     readonly property bool pending: submitted !== null
     readonly property bool blocked: pending || service.busy || service.refreshing === true
+    // Omarchy asks when the saved service preference and systemd disagree.
+    readonly property var drift: view === "" && !confirmation && service.canControlService === true
+        ? Model.driftDecision(service.desiredServiceState, service.lifecycle) : null
+    function chooseDrift(item) {
+        if (blocked)
+            return false;
+        if (item.side === "system")
+            return service.setServiceEnabled(item.value === "enabled");
+        service.desiredStateChosen(item.value);
+        return true;
+    }
     readonly property var tracked: Model.totals(service.folders)
     readonly property var diagnosticRows: Model.diagnostics(service.folders, service.online && service.connection.fresh)
     readonly property var offerRows: Model.offerOptions(service.pendingFolderOffers ? service.pendingFolderOffers() : [], id => service.deviceName(id))
@@ -66,7 +77,21 @@ QtObject {
     signal focusRequested(string key)
     signal closeRequested
     signal revealRequested(string key)
-    signal browseRequested
+    // Omarchy's in-form directory picker.
+    property bool browsing: false
+    property string browseLocation: ""
+    function browse() {
+        if (blocked || view !== "add-folder")
+            return;
+        browseLocation = String(draft.path || "").replace(/\/+$/, "") || service.homePath || "/";
+        browsing = true;
+    }
+    function useBrowsed() {
+        edit("path", browseLocation);
+        browsing = false;
+        Qt.callLater(() => focusRequested("first-field"));
+    }
+    onViewChanged: browsing = false
 
     property Shared.DeviceWorkflow deviceWorkflow: Shared.DeviceWorkflow {
         service: root.service
@@ -247,6 +272,29 @@ QtObject {
         return true;
     }
 
+    // The shared service's own calls carry Omarchy's notices; the rest keep
+    // this adapter's wording.
+    function run(action, a) {
+        var pending = (service.pendingDevices || []).find(row => row.id === a.deviceId);
+        var name = pending && pending.name ? pending.name : a.deviceId ? service.deviceName(a.deviceId) : "";
+        switch (action) {
+        case "folder.forget": return service.forgetFolder(a.folderId);
+        case "folder.pause": return service.setFolderPaused(a.folderId, true);
+        case "folder.resume": return service.setFolderPaused(a.folderId, false);
+        case "folder.add-existing": return service.addFolder(a);
+        case "folder.set-sharing": return service.setFolderSharing(a.folderId, a.deviceIds || []);
+        case "folder.dismiss-pending": return service.dismissPendingFolder(a.folderId, a.pendingDeviceId);
+        case "device.add": return service.addDevice(a.deviceId, a.deviceName);
+        case "device.pause": return service.setDevicePaused(a.deviceId, true, name);
+        case "device.resume": return service.setDevicePaused(a.deviceId, false, name);
+        case "device.remove": return service.removeDevice(a.deviceId, name);
+        case "device.remove-folder-shares": return service.removeDeviceFolderShares(a.deviceId, a.folderIds, name);
+        case "device.dismiss-pending": return service.dismissPendingDevice(a.deviceId, name);
+        case "webui.remove-profile": return service.removeWebProfile();
+        }
+        return service.runAction(action, a, ActionModel.actionDescription(action, a, targetLabel(a)).success, a.folderId || a.deviceId || "");
+    }
+
     function execute(action, args, generation) {
         if (pending || service.busy)
             return false;
@@ -256,7 +304,7 @@ QtObject {
             args: frozen,
             generation: generation
         };
-        if (!service.runAction(action, frozen, ActionModel.actionDescription(action, frozen, targetLabel(frozen)).success, frozen.folderId || frozen.deviceId || "")) {
+        if (!run(action, frozen)) {
             submitted = null;
             return false;
         }
@@ -275,11 +323,10 @@ QtObject {
         if (view === "share-folder")
             return execute("folder.set-sharing", draft, draftGeneration);
         if (view === "device-folders") {
-            let removed = removedShareIds.slice();
-            return ask("device.remove-folder-shares", {
+            return execute("device.remove-folder-shares", {
                 deviceId: draft.deviceId,
-                folderIds: removed
-            }, "Remove selected shares?", "Files remain on both devices.");
+                folderIds: removedShareIds.slice()
+            }, draftGeneration);
         }
         return false;
     }
@@ -301,7 +348,7 @@ QtObject {
             if (action === "folder.add-existing" && failure && failure.code === "path_missing" && !completed.args.createDirectory) {
                 let args = Model.clone(completed.args);
                 args.createDirectory = true;
-                ask(action, args, "Create this directory?", args.path);
+                ask(action, args, "Create directory?", "Create " + args.path + " and add it to Syncthing?");
             }
             return;
         }
@@ -370,6 +417,9 @@ QtObject {
 
     function closeSelector() {
         var previous = selector;
+        // Omarchy opens a list without its filters; they close with it.
+        if (selectorStack.length === 0)
+            viewOptionsOpen = false;
         queries = Object.assign({}, queries, {[selector]: query});
         var stack = selectorStack.slice();
         selector = stack.pop() || "";

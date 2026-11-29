@@ -12,7 +12,7 @@ ColumnLayout {
     BodyFormHeader {
         style: root.style
         Layout.fillWidth: true
-        title: root.accepting ? "Accept folder invitation" : "Add folder"
+        title: "Add folder"
         enabled: !root.controller.pending
         onCanceled: root.controller.discard()
     }
@@ -36,46 +36,74 @@ ColumnLayout {
         enabled: root.service.online && !root.controller.blocked
         onClicked: root.service.openWebUi()
     }
+    // Omarchy's fields: the directory with its browse button, the label, then
+    // the folder ID with its regenerate button.
+    RowLayout {
+        Layout.fillWidth: true
+        SharedWidgetFormField {
+            id: path
+            objectName: "folder-path"
+            style: root.style
+            Layout.fillWidth: true
+            label: "Local directory"
+            placeholder: "/path/to/my/folder"
+            text: root.controller.draft.path || ""
+            readOnly: root.controller.pending
+            onEdited: value => root.controller.edit("path", value)
+            onAccepted: root.controller.save()
+        }
+        SharedWidgetIconButton {
+            objectName: "browse-directory"
+            Layout.alignment: Qt.AlignBottom
+            style: root.style
+            text: "Browse"
+            actionIcon: "browse"
+            help: "Browse for directory"
+            enabled: !root.controller.blocked
+            onClicked: root.controller.browse()
+        }
+    }
     SharedWidgetFormField {
-        id: path
-        objectName: "folder-path"
+        objectName: "folder-label"
         style: root.style
         Layout.fillWidth: true
-        label: "Directory path"
-        placeholder: "/home/you/Documents"
-        text: root.controller.draft.path || ""
+        label: "Label"
+        placeholder: "Derived from the directory name when empty"
+        text: root.controller.draft.label || ""
         readOnly: root.controller.pending
-        help: "Choose an existing directory, or enter a new path and confirm its creation."
-        onEdited: value => root.controller.edit("path", value)
+        onEdited: value => root.controller.edit("label", value)
         onAccepted: root.controller.save()
     }
-    SharedWidgetTextButton {
-        objectName: "browse-directory"
-        style: root.style
-        text: "Browse directory"
-        enabled: !root.controller.blocked
-        onClicked: root.controller.browseRequested()
+    RowLayout {
+        Layout.fillWidth: true
+        SharedWidgetFormField {
+            objectName: "folder-id"
+            style: root.style
+            Layout.fillWidth: true
+            label: "Folder ID"
+            text: root.controller.draft.folderId || ""
+            readOnly: root.controller.pending || root.accepting
+            onEdited: value => root.controller.edit("folderId", value)
+            onAccepted: root.controller.save()
+        }
+        SharedWidgetIconButton {
+            objectName: "new-folder-id"
+            Layout.alignment: Qt.AlignBottom
+            style: root.style
+            text: "New ID"
+            actionIcon: "refresh"
+            help: "Generate a new folder ID"
+            busy: root.controller.preparing
+            busyText: "Preparing ID"
+            enabled: root.service.online && !root.controller.blocked
+            onClicked: root.controller.generateFolderId()
+        }
     }
-    SharedWidgetFormField {
-        objectName: "folder-id"
+    SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        label: "Folder ID"
-        text: root.controller.draft.folderId || ""
-        readOnly: root.controller.pending || root.accepting
-        help: root.accepting ? "This identity belongs to the selected invitation. New ID leaves invitation mode."
-            : "Use the same ID on every peer sharing this folder. The directory name can differ."
-        onEdited: value => root.controller.edit("folderId", value)
-        onAccepted: root.controller.save()
-    }
-    SharedWidgetTextButton {
-        objectName: "new-folder-id"
-        style: root.style
-        text: "New ID"
-        busy: root.controller.preparing
-        busyText: "Preparing ID"
-        enabled: root.service.online && !root.controller.blocked
-        onClicked: root.controller.generateFolderId()
+        text: root.accepting ? "This identity belongs to the selected request. A new ID leaves it."
+            : "Reuse the exact ID to rejoin an existing remote folder. A new ID creates a different folder identity."
     }
     SharedWidgetNativeText {
         objectName: "folder-preparation-error"
@@ -85,23 +113,17 @@ ColumnLayout {
         visible: text !== ""
         tone: "danger"
     }
-    SharedWidgetFormField {
-        objectName: "folder-label"
+    SharedWidgetNativeText {
         style: root.style
-        Layout.fillWidth: true
-        label: "Folder label (optional)"
-        text: root.controller.draft.label || ""
-        readOnly: root.controller.pending
-        help: "Leave blank to use the directory name. Labels do not define sharing identity."
-        onEdited: value => root.controller.edit("label", value)
-        onAccepted: root.controller.save()
+        text: "Share with devices"
     }
     SharedWidgetMultiSelect {
         style: root.style
         controller: root.controller
         Layout.fillWidth: true
         selectorKey: "add-sharing"
-        label: "Share with devices"
+        showSummary: false
+        label: Model.selectionSummary(options, selectedIds, "Local only")
         selectedIds: root.controller.draft.deviceIds || []
         options: root.service.shareableDevices().map(device => ({
             id: device.id, label: device.name || device.id, description: device.id
@@ -113,8 +135,8 @@ ColumnLayout {
         style: root.style
         Layout.fillWidth: true
         text: root.accepting ? "Keep the offering device selected to accept this invitation."
-            : (root.controller.draft.deviceIds || []).length ? "Selected peers receive a sharing offer; they must accept it."
-            : "Local only: no remote device will receive this folder until you choose one."
+            : (root.controller.draft.deviceIds || []).length ? "Selected devices receive a share offer and may need to accept it."
+            : "Local only: not shared with other devices."
     }
     SharedWidgetNativeText {
         objectName: "folder-validation"
@@ -127,7 +149,9 @@ ColumnLayout {
     SharedWidgetTextButton {
         objectName: "save-folder"
         style: root.style
-        text: root.accepting ? "Accept folder" : "Add folder"
+        Layout.fillWidth: true
+        // Omarchy accepts a request through the same form and button.
+        text: "Add folder"
         busy: root.controller.pending
         busyText: "Adding folder"
         enabled: !root.controller.validation && root.service.online && !root.controller.blocked

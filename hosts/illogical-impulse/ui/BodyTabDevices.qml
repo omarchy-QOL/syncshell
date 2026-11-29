@@ -20,6 +20,14 @@ ColumnLayout {
                     status: status.label, role: status.role, help: status.help};
             })
             onChosen: id => root.controller.deviceId = id
+            visible: root.controller.service.remoteDevices().length > 0
+        }
+        // Omarchy's empty tab: the empty-state line takes the selector's place.
+        SharedWidgetNativeText {
+            style: root.style
+            Layout.fillWidth: true
+            visible: root.controller.service.remoteDevices().length === 0
+            text: "No remote devices configured."
         }
         SharedWidgetIconButton {
             objectName: "add-device"
@@ -32,31 +40,33 @@ ColumnLayout {
                 root.controller.addDevice(null, false);
             }
         }
-    }
-    RowLayout {
-        visible: root.controller.device !== null
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "folders"
+            visible: root.controller.service.remoteDevices().length > 0
             style: root.style
-            text: "Folders"
-            enabled: root.controller.service.online && !root.controller.blocked
-            help: "Inspect confirmed and unconfirmed shares or stop sharing selected folders"
+            text: "Shared folders"
+            actionIcon: "folders"
+            help: "View folder shared\nwith selected device"
+            enabled: root.controller.device !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 root.controller.deviceFolders(root.controller.device);
             }
         }
-        SharedWidgetTextButton {
+        SharedWidgetIconButton {
             objectName: "remove-device"
             style: root.style
-            text: "Remove"
+            text: "Remove device"
+            actionIcon: "close"
             tone: "danger"
-            enabled: root.controller.service.online && !root.controller.blocked
+            help: "Remove selected device"
+            enabled: root.controller.device !== null && root.controller.service.online && !root.controller.blocked
             onClicked: source => {
                 root.controller.rememberTrigger(source);
                 var device = root.controller.device;
                 root.controller.ask("device.remove", {deviceId: device.id},
-                    "Remove " + (device.name || device.id) + "?", "Stop sharing with this device. Files are kept.\n" + device.id);
+                    "Remove " + (device.name || device.id) + " from this device?",
+                    "Folder sharing with it will be removed locally. Local folders and files remain. The other device is unchanged.");
             }
         }
     }
@@ -69,10 +79,11 @@ ColumnLayout {
             device: root.controller.device
         }
     }
-    SharedWidgetNativeText {
+    // Omarchy's pending requests under the card.
+    BodyPendingRequests {
         style: root.style
+        controller: root.controller
+        kind: "devices"
         Layout.fillWidth: true
-        visible: !root.controller.device
-        text: "No remote devices configured. Add a device or accept an invitation."
     }
 }

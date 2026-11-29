@@ -10,6 +10,9 @@ WButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property bool busy: false
+    property real pixelSize: Looks.font.pixelSize.normal
+    property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
     property string help: ""
@@ -42,7 +45,7 @@ WButton {
             color: root.contentColor
             text: root.label
             textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
+            horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
             font: root.font
         }

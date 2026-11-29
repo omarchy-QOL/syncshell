@@ -41,6 +41,7 @@ RippleButton {
             StyledText {
                 Layout.fillWidth: true
                 text: root.label
+                color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.bold: root.current
@@ -49,6 +50,7 @@ RippleButton {
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: root.detail
+                color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
                 textFormat: Text.PlainText
                 elide: Text.ElideMiddle
                 opacity: 0.7

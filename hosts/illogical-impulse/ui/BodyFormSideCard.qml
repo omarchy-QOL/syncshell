@@ -16,7 +16,7 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         visible: !root.controller.confirmationVisible
-        sourceComponent: root.host.settings.opened ? settings : root.controller.view === "add-folder" ? addFolder : root.controller.view === "add-device" ? addDevice : root.controller.view === "accept-device" ? acceptDevice : root.controller.view === "share-folder" ? shareFolder : root.controller.view === "device-folders" ? deviceFolders : null
+        sourceComponent: root.host.settings.opened ? settings : root.controller.view === "add-folder" ? (root.controller.browsing ? picker : addFolder) : root.controller.view === "add-device" ? addDevice : root.controller.view === "accept-device" ? acceptDevice : root.controller.view === "share-folder" ? shareFolder : root.controller.view === "device-folders" ? deviceFolders : null
     }
     SharedWidgetNativeText {
         style: root.style
@@ -46,6 +46,13 @@ ColumnLayout {
     Component {
         id: addFolder
         BodyTabFoldersAddForm {
+            style: root.style
+            controller: root.controller
+        }
+    }
+    Component {
+        id: picker
+        BodyTabFoldersAddFormPicker {
             style: root.style
             controller: root.controller
         }

@@ -22,6 +22,9 @@ function actionDescription(action, args, target) {
         "lifecycle.disable": ["Disable on login", "Disabling service", "Disabled Syncthing on login"]
     };
     var value = descriptions[action] || ["Apply", "Applying", "Updated " + label];
-    return {label: value[0], busy: value[1], success: value[2],
+    // Omarchy answers its confirmations Yes or No; only a new directory is
+    // created and added explicitly.
+    var create = action === "folder.add-existing" && args.createDirectory;
+    return {label: create ? "Create and add" : "Yes", cancel: create ? "Cancel" : "No", busy: value[1], success: value[2],
         destructive: ["folder.forget", "device.remove", "device.remove-folder-shares", "lifecycle.stop", "lifecycle.disable", "webui.remove-profile"].indexOf(action) >= 0};
 }

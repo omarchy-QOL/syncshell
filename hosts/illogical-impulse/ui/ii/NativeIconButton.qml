@@ -7,6 +7,7 @@ IconToolbarButton {
     property color contentColor: Appearance.colors.colOnLayer0
     property bool destructive: false
     property string label: ""
+    property bool busy: false
     property string accessibleLabel: label
     property string actionIcon: "refresh"
     property bool selected: false
@@ -18,7 +19,15 @@ IconToolbarButton {
             settings: "settings",
             scan: "sync",
             add: "add",
-            close: "close"
+            close: "close",
+            browse: "folder_open",
+            share: "share",
+            link: "link",
+            copy: "content_copy",
+            delete: "delete",
+            check: "check",
+            folders: "folder_shared",
+            help: "help"
         })
     text: icons[actionIcon]
     colText: contentColor

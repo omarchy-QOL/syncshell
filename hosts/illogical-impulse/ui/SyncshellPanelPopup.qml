@@ -37,6 +37,11 @@ FocusScope {
         reveal(item);
     }
     function restore(key) {
+        // Omarchy opens with its cursor on the panel: here on the current tab.
+        if (key === "panel" && !side) {
+            let tab = Navigation.find(root, controller.tab === "devices" ? "tab-devices" : "tab-folders");
+            if (tab) { focusItem(tab); return; }
+        }
         var item = Navigation.find(root, key);
         if (item) focusItem(item);
         else if (!side && key === controller.triggerKey) {
@@ -60,19 +65,25 @@ FocusScope {
             : event.key === Qt.Key_Down || event.key === Qt.Key_J ? 1 : 0;
         if (dx || dy) {
             if (covered) return;
+            // Omarchy's cursor across the tabs selects them.
+            if (dx && focused && String(focused.objectName).indexOf("tab-") === 0) {
+                controller.tab = dx > 0 ? "devices" : "folders";
+                focusItem(Navigation.find(root, "tab-" + controller.tab));
+                event.accepted = true;
+                return;
+            }
             focusItem(Navigation.move(root, focused, dx, dy));
             event.accepted = true;
             return;
         }
         if (event.isAutoRepeat || covered || side) return;
-        if (event.key === Qt.Key_R) host.service.refreshStatus();
+        if (event.key === Qt.Key_R) host.service.rescanAllFolders();
         else if (event.key === Qt.Key_W) host.service.openWebUi();
-        else if (event.key === Qt.Key_S) host.service.rescanAllFolders();
-        else if (event.key === Qt.Key_P && controller.tab === "folders" && controller.folder && !controller.blocked) {
-            let folder = controller.folder;
-            controller.ask(folder.paused ? "folder.resume" : "folder.pause", {folderId: folder.id},
-                (folder.paused ? "Link" : "Unlink") + " folder: " + (folder.label || folder.id) + " (folder ID: " + folder.id + ")?",
-                folder.paused ? "Syncthing will resume synchronization for this folder." : "Syncthing will pause synchronization. Its configuration and local files remain.");
+        else if (event.key === Qt.Key_S) host.settings.begin();
+        else if (event.key === Qt.Key_P && host.service.canControlService === true) {
+            let start = host.service.lifecycle.active !== true;
+            if (host.service.busy && !host.service.lifecycleRunning()) host.service.queueServiceToggle();
+            else host.service.runAction(start ? "lifecycle.start" : "lifecycle.stop", {}, start ? "Syncthing started" : "Syncthing stopped", "");
         } else if (event.key === Qt.Key_Q) host.close();
         else return;
         event.accepted = true;
@@ -109,6 +120,14 @@ FocusScope {
                 FooterShortcutHint { style: root.style; Layout.fillWidth: true }
             }
         }
+    }
+    // Omarchy's dialogs are modal: a click on the panel beside one cancels it.
+    MouseArea {
+        objectName: "dialog-outside"
+        anchors.fill: parent
+        z: 100
+        visible: !root.side && root.controller.confirmationVisible
+        onClicked: root.controller.cancelConfirmation()
     }
     Component { id: mainBody; SyncshellPanelMain { host: root.host } }
     Component { id: sideBody; BodyFormSideCard { host: root.host } }

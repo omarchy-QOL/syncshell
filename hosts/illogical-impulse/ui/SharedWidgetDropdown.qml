@@ -19,12 +19,17 @@ Item {
     property Component headerAccessory: null
     property Component optionsContent: null
     property bool showSummary: true
+    // Omarchy counts against every row, also those a filter hides.
+    property int totalCount: options.length
     signal chosen(string id)
     signal changed(var ids)
     readonly property bool expanded: controller.selector === selectorKey
         || controller.selectorStack.indexOf(selectorKey) >= 0
     readonly property var filtered: options.filter(row => Model.matches(row, controller.queries[selectorKey] || ""))
     readonly property alias triggerItem: trigger
+    // A press on the trigger closes the open list as a press outside it; the
+    // same click must not open it again on release.
+    property double closedAt: 0
     readonly property alias popupItem: popup
     readonly property bool navigationControl: true
     implicitWidth: trigger.implicitWidth
@@ -128,8 +133,9 @@ Item {
         style: root.style
         help: root.help
         selected: root.expanded
+        leftAlign: true
         text: root.multiple && root.showSummary ? root.label + " · " + root.selectedIds.filter(id => root.options.some(row => row.id === id)).length + " selected" : root.label
-        onClicked: root.controller.openSelector(root.selectorKey)
+        onClicked: if (Date.now() - root.closedAt > 250) root.controller.openSelector(root.selectorKey)
     }
     Popup {
         id: popup
@@ -148,10 +154,12 @@ Item {
                 list.item.currentIndex = root.initialIndex();
                 list.item.positionViewAtIndex(list.item.currentIndex, ListView.Contain);
             }
-            root.focusList();
+            // Omarchy types into the search at once; Down moves into the list.
+            search.focusControl();
             selectionPosition.restart();
         }
         onClosed: {
+            root.closedAt = Date.now();
             if (root.controller.presentationActive && root.controller.selector === root.selectorKey) root.controller.closeSelector();
         }
         contentItem: ColumnLayout {
@@ -203,7 +211,7 @@ Item {
                 style: root.style
                 visible: !root.controller.viewOptionsOpen
                 Layout.fillWidth: true
-                text: root.filtered.length + " of " + root.options.length + " results"
+                text: root.filtered.length + " of " + root.totalCount + " results"
             }
             SharedWidgetTextButton {
                 objectName: root.selectorKey + "-all"
@@ -235,7 +243,7 @@ Item {
                 objectName: root.selectorKey + "-empty"
                 style: root.style
                 visible: root.filtered.length === 0
-                text: root.options.length ? "No matches. Change the search or filters." : "No choices available"
+                text: root.totalCount ? "No matches. Change the search or filters." : "No choices available"
                 Layout.fillWidth: true
             }
         }

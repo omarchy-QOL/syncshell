@@ -12,15 +12,16 @@ function basename(path) {
     return String(path || "").replace(/\/+$/, "").split("/").pop() || "/";
 }
 
+// Omarchy's groups: a paused folder counts as paused whatever its last state.
 function folderGroup(folder, fresh) {
-    var status = folder.status || {};
-    if (!fresh || !status.state || status.state === "unknown") return "unknown";
+    if (!fresh) return "unknown";
     if (folder.paused) return "paused";
+    var status = folder.status || {};
     if (status.error || status.pullErrors > 0 || (status.errors || []).length
             || status.state === "error") return "errors";
-    if (status.state.indexOf("scan") === 0 || status.state === "syncing"
+    if (String(status.state).indexOf("scan") === 0 || status.state === "syncing"
             || status.needTotalItems > 0) return "active";
-    return "ready";
+    return status.state === "idle" ? "ready" : "unknown";
 }
 
 function folderOptions(folders, fresh, groups, sort, query) {
@@ -197,4 +198,104 @@ function deviceDisplay(device, fresh) {
         : device.paused ? {label: "Paused", role: "warning", help: "Connections and synchronization are paused"}
         : device.connected ? {label: "Connected", role: "success", help: "Available for synchronization"}
         : {label: "Disconnected", role: "muted", help: "Waiting for the remote device to connect"};
+}
+
+// Omarchy's card words and colours (ii roles: success, warning, danger, muted).
+function folderName(folder) {
+    var trimmed = String(folder.path || "").replace(/\/+$/, "");
+    if (String(folder.path || "").charAt(0) === "/" && trimmed === "")
+        return "/";
+    return trimmed.split("/").pop() || String(folder.label || folder.id || "Unnamed folder");
+}
+
+function hasErrors(folder) {
+    var s = folder && folder.status || {};
+    return !!(s.error || s.pullErrors > 0 || (s.errors || []).length || s.state === "error");
+}
+
+function folderStatus(folder, fresh, active, rescanning) {
+    if (!folder || !fresh) return "UNKNOWN";
+    if (folder.paused) return "UNLINKED";
+    var s = folder.status || {};
+    if (hasErrors(folder)) return "ERROR";
+    var syncing = s.needTotalItems > 0 || s.state === "syncing" || !!active;
+    if (rescanning || String(s.state).indexOf("scan") === 0)
+        return syncing ? "SCAN+SYNC" : "SCANNING";
+    if (syncing) return "SYNCING";
+    return s.state === "idle" ? "SYNCED" : "UNKNOWN";
+}
+
+function folderStateRole(state) {
+    if (state === "SYNCED") return "success";
+    if (state === "ERROR") return "danger";
+    if (["UNLINKED", "SCANNING", "SCAN+SYNC", "SYNCING"].indexOf(state) >= 0) return "warning";
+    return "muted";
+}
+
+function folderMeta(folder, fresh, localDeviceId, rescanning) {
+    if (!folder) return "";
+    var s = folder.status || {};
+    var suffix = folder.label && folder.label !== folderName(folder) ? " · " + folder.label : "";
+    if (!fresh) return "Last reported: " + (s.globalFiles || 0) + " files · " + bytes(s.globalBytes) + suffix;
+    if (hasErrors(folder))
+        return (s.error || ((s.errors || [])[0] || {}).error || "Folder needs attention") + suffix;
+    if (folder.paused) return "Syncing paused" + suffix;
+    if (rescanning || String(s.state).indexOf("scan") === 0) return "Scanning local changes" + suffix;
+    if (s.needTotalItems > 0 || s.state === "syncing")
+        return s.needTotalItems + " item" + (s.needTotalItems === 1 ? "" : "s") + " remaining"
+            + (s.needBytes > 0 ? " · " + bytes(s.needBytes) : "") + suffix;
+    var localOnly = !(folder.devices || []).some(d => d.id && d.id !== localDeviceId);
+    return (s.globalFiles || 0) + " files · " + (localOnly ? "local only" : bytes(s.globalBytes));
+}
+
+function deviceStatus(device, fresh) {
+    if (!device) return "";
+    return !fresh ? "UNKNOWN" : device.paused ? "PAUSED" : device.connected ? "CONNECTED" : "DISCONNECTED";
+}
+
+function deviceStateRole(state) {
+    return state === "CONNECTED" ? "success" : state === "PAUSED" ? "warning" : "muted";
+}
+
+// Omarchy's choice between the saved preference and systemd's autostart state.
+function driftDecision(config, lifecycle) {
+    var unit = String(lifecycle && lifecycle.unitFileState || "");
+    var active = String(lifecycle && lifecycle.activeState || "");
+    if (config === unit || (unit !== "enabled" && unit !== "disabled") || (active !== "active" && active !== "inactive"))
+        return null;
+    var preferred = active === "active" ? "enabled" : "disabled";
+    var system = {side: "system", value: config, label: (config === "enabled" ? "Enable" : "Disable") + " systemd autostart"};
+    var host = {side: "config", value: unit, label: "Set Syncthing config to " + unit};
+    if (system.value === preferred)
+        system.label += " (preferred)";
+    else
+        host.label += " (preferred)";
+    return {
+        first: system.value === preferred ? system : host,
+        second: system.value === preferred ? host : system,
+        message: "Syncthing config (" + config + ") differs from its systemd autostart setting (" + unit + ").\n\nPlease choose:"
+    };
+}
+
+// Omarchy's header line: a stopped service says so instead of an error.
+function serviceStopped(service) {
+    return !!service && !!service.core && service.core.protocolReady === true
+        && service.canControlService === true && !service.online
+        && !!service.lifecycle && service.lifecycle.active === false;
+}
+
+function serviceError(service) {
+    return String(service.actionError || (!serviceStopped(service) ? service.lastError : "") || "");
+}
+
+function connectionMessage(service) {
+    if (serviceStopped(service))
+        return "Syncing stopped";
+    return service.online ? "" : String(service.summaryText || "Syncthing unavailable");
+}
+
+// Omarchy's list fields show their selection, or a placeholder when empty.
+function selectionSummary(options, ids, empty) {
+    var names = (options || []).filter(row => (ids || []).indexOf(row.id) >= 0).map(row => row.label);
+    return names.length ? names.join(", ") : empty;
 }

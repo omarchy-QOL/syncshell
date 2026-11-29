@@ -17,6 +17,18 @@ TestCase {
         property var configuredShareIds: ["a", "b"]
         signal actionFinished(string action, bool ok, var data, var error)
         function runAction(action, args) { calls = calls.concat([{action: action, args: Model.clone(args)}]); return true; }
+        // The shared service's calls, as AdapterService shapes them.
+        function forgetFolder(id) { return runAction("folder.forget", {folderId: id}, "", id); }
+        function setFolderPaused(id, paused) { return runAction(paused ? "folder.pause" : "folder.resume", {folderId: id}, "", id); }
+        function addFolder(values) { return runAction("folder.add-existing", Model.clone(values), "", values.folderId); }
+        function setFolderSharing(id, deviceIds) { return runAction("folder.set-sharing", {folderId: id, deviceIds: deviceIds}, "", id); }
+        function dismissPendingFolder(id, deviceId) { return runAction("folder.dismiss-pending", {folderId: id, pendingDeviceId: deviceId}, "", id); }
+        function addDevice(id, name) { return runAction("device.add", {deviceId: id, deviceName: String(name || "")}, "", id); }
+        function setDevicePaused(id, paused) { return runAction(paused ? "device.pause" : "device.resume", {deviceId: id}, "", id); }
+        function removeDevice(id) { return runAction("device.remove", {deviceId: id}, "", id); }
+        function removeDeviceFolderShares(id, folderIds) { return runAction("device.remove-folder-shares", {deviceId: id, folderIds: folderIds}, "", id); }
+        function dismissPendingDevice(id) { return runAction("device.dismiss-pending", {deviceId: id}, "", id); }
+        function removeWebProfile() { return runAction("webui.remove-profile", {}, "", ""); }
         function folder(id) { return Model.byId(folders, id); }
         function device(id) { return Model.byId(devices, id); }
         function folderArguments(value) { return Model.clone(value); }
@@ -62,7 +74,8 @@ TestCase {
         panel.reconcileShares();
         compare(panel.draft.folderIds, ["new"]);
         verify(panel.save());
-        compare(panel.confirmation.args.folderIds, ["a", "b"]);
+        // Omarchy removes unchecked shares on save, without a second question.
+        compare(service.calls[service.calls.length - 1].args.folderIds, ["a", "b"]);
     }
     function test_preparation_failure_retry_and_manual_identity() {
         panel.addFolder(null);
@@ -183,7 +196,7 @@ TestCase {
         panel.reconcileShares();
         compare(panel.draft.folderIds, ["a", "new"]);
         panel.save();
-        compare(panel.confirmation.args.folderIds, ["b"]);
+        compare(service.calls[service.calls.length - 1].args.folderIds, ["b"]);
         var folders = ["valid", "paused", "notSharing", "unknown"].map(state =>
             ({id: state, label: state, devices: [{id: "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", remoteState: state}]}));
         var peer = {id: "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA", connected: true, paused: false};

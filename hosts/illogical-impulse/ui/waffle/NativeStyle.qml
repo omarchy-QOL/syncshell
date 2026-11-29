@@ -32,6 +32,16 @@ QtObject {
             : role === "success" ? palette.success : role === "accent" ? accent
             : role === "muted" ? muted : foreground;
     }
+    readonly property int smallControlHeight: 28
+    readonly property int radius: Looks.radius.large
+    readonly property color cardSurface: Looks.colors.bg1
+    readonly property color chipSurface: Looks.colors.bg2
+    readonly property color outline: Looks.colors.bg0Border
+    function fontSize(role) {
+        return role === "title" ? Looks.font.pixelSize.large
+            : role === "caption" ? Looks.font.pixelSize.normal - 1
+            : Looks.font.pixelSize.normal;
+    }
     readonly property int controlHeight: 34
     readonly property int menuWidth: 340
     function rgb(value) {

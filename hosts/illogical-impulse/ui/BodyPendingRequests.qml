@@ -1,108 +1,83 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Device requests and folder offers; Illogical lists them below both tabs.
+// Omarchy's pending requests: a caption, one selector, accept and reject.
+// Folder offers and device requests differ only in their rows and actions;
+// each tab shows its own kind.
 ColumnLayout {
     id: root
     required property var style
     required property var controller
+    property string kind: "folders"
     readonly property var service: controller.service
-    spacing: style.spacing
-    SharedWidgetNativeText {
+    readonly property bool folders: kind === "folders"
+    readonly property var device: controller.pendingDevice
+    readonly property var offer: controller.selectedOffer ? controller.selectedOffer.offer : null
+    readonly property bool encrypted: !!offer && offer.encrypted
+    readonly property int count: folders ? controller.offerRows.length : service.pendingDevices.length
+    visible: count > 0
+    spacing: 4
+    SharedWidgetCaption {
         style: root.style
-        Layout.fillWidth: true
-        text: "Invitations · " + root.service.pendingDevices.length + " devices · " + root.controller.offerRows.length + " folders"
+        text: root.folders ? "PENDING FOLDER REQUESTS" : "PENDING DEVICE REQUESTS"
+        strong: true
+    }
+    SharedWidgetToolbar {
+        SharedWidgetDropdown {
+            style: root.style
+            controller: root.controller
+            Layout.fillWidth: true
+            selectorKey: root.folders ? "pending-folders" : "pending-devices"
+            label: root.folders ? (root.controller.selectedOffer ? root.controller.selectedOffer.label : "No pending requests")
+                : (root.device ? root.device.name || root.device.id : "No pending requests")
+            selectedId: root.folders ? root.controller.pendingOfferId : root.controller.pendingDeviceId
+            options: root.folders ? root.controller.offerRows : root.service.pendingDevices.map(device => ({id: device.id,
+                label: device.name || device.id, description: device.id + " · " + (device.address || "Address not reported")}))
+            onChosen: id => {
+                if (root.folders) root.controller.pendingOfferId = id;
+                else root.controller.pendingDeviceId = id;
+            }
+        }
+        SharedWidgetIconButton {
+            objectName: root.folders ? "accept-pending-folder" : "accept-pending-device"
+            style: root.style
+            text: root.folders ? (root.encrypted ? "Open Web UI" : "Accept folder") : "Accept device"
+            actionIcon: "check"
+            tone: "success"
+            help: root.folders ? (root.encrypted ? "Open Web UI to set up this encrypted share" : "Accept folder request") : "Accept device request"
+            enabled: (root.folders ? root.offer !== null : root.device !== null) && root.service.online && !root.controller.blocked
+            onClicked: source => {
+                root.controller.rememberTrigger(source);
+                if (root.folders) root.controller.addFolder(root.offer);
+                else root.controller.addDevice(root.device, true);
+            }
+        }
+        SharedWidgetIconButton {
+            objectName: root.folders ? "dismiss-pending-folder" : "dismiss-pending-device"
+            style: root.style
+            text: root.folders ? "Reject folder" : "Reject device"
+            actionIcon: "close"
+            tone: "danger"
+            help: root.folders ? "Reject folder request" : "Reject device request"
+            enabled: (root.folders ? root.offer !== null : root.device !== null) && root.service.online && !root.controller.blocked
+            onClicked: source => {
+                root.controller.rememberTrigger(source);
+                if (root.folders)
+                    root.controller.ask("folder.dismiss-pending", {folderId: root.offer.folderId, pendingDeviceId: root.offer.deviceId},
+                        "Reject folder request for " + (root.offer.label || root.offer.folderId) + " (by " + root.service.deviceName(root.offer.deviceId) + ")?",
+                        "The folder is not added, and this device will not offer it again.");
+                else
+                    root.controller.ask("device.dismiss-pending", {deviceId: root.device.id},
+                        "Dismiss pending request from " + (root.device.name || root.device.id) + "?", "It can reappear if the device connects again.");
+            }
+        }
     }
     SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: "No pending invitations"
-        visible: root.service.pendingDevices.length === 0 && root.controller.offerRows.length === 0
-    }
-    SharedWidgetDropdown {
-        style: root.style
-        controller: root.controller
-        Layout.fillWidth: true
-        selectorKey: "pending-devices"
-        label: root.controller.pendingDevice ? root.controller.pendingDevice.name || root.controller.pendingDevice.id : "Device invitations"
-        selectedId: root.controller.pendingDeviceId
-        visible: root.service.pendingDevices.length > 0
-        options: root.service.pendingDevices.map(device => ({id: device.id,
-            label: device.name || device.id, description: device.id + " · " + (device.address || "Address not reported")}))
-        onChosen: id => root.controller.pendingDeviceId = id
-    }
-    RowLayout {
-        visible: root.controller.pendingDevice !== null
-        SharedWidgetTextButton {
-            objectName: "accept-pending-device"
-            style: root.style
-            text: "Accept device"
-            enabled: root.service.online && !root.controller.blocked
-            onClicked: source => {
-                root.controller.rememberTrigger(source);
-                root.controller.addDevice(root.controller.pendingDevice, true);
-            }
-        }
-        SharedWidgetTextButton {
-            objectName: "dismiss-pending-device"
-            style: root.style
-            text: "Dismiss"
-            enabled: root.service.online && !root.controller.blocked
-            onClicked: source => {
-                root.controller.rememberTrigger(source);
-                var device = root.controller.pendingDevice;
-                root.controller.ask("device.dismiss-pending", {deviceId: device.id},
-                    "Dismiss device invitation?", (device.name || device.id) + "\n" + device.id);
-            }
-        }
-    }
-    SharedWidgetDropdown {
-        style: root.style
-        controller: root.controller
-        Layout.fillWidth: true
-        selectorKey: "pending-folders"
-        label: root.controller.selectedOffer ? root.controller.selectedOffer.label : "Folder invitations"
-        selectedId: root.controller.pendingOfferId
-        visible: root.controller.offerRows.length > 0
-        options: root.controller.offerRows
-        onChosen: id => root.controller.pendingOfferId = id
-    }
-    SharedWidgetCaption {
-        style: root.style
-        Layout.fillWidth: true
-        visible: root.controller.selectedOffer !== null
-        text: root.controller.selectedOffer ? root.controller.selectedOffer.description : ""
-    }
-    SharedWidgetNativeText {
-        style: root.style
-        Layout.fillWidth: true
-        visible: !!root.controller.selectedOffer && root.controller.selectedOffer.offer.encrypted
-        text: "This offer is encrypted. Use the Web UI to configure the encryption password."
+        visible: root.encrypted
+        text: "Encrypted or untrusted shares require setup in Web UI."
+        muted: false
         tone: "warning"
-    }
-    RowLayout {
-        visible: root.controller.selectedOffer !== null
-        SharedWidgetTextButton {
-            objectName: "accept-pending-folder"
-            style: root.style
-            text: root.controller.selectedOffer && root.controller.selectedOffer.offer.encrypted ? "Open Web UI" : "Accept folder"
-            enabled: root.service.online && !root.controller.blocked
-            onClicked: source => {
-                root.controller.rememberTrigger(source);
-                root.controller.addFolder(root.controller.selectedOffer.offer);
-            }
-        }
-        SharedWidgetTextButton {
-            objectName: "dismiss-pending-folder"
-            style: root.style
-            text: "Dismiss"
-            enabled: root.service.online && !root.controller.blocked
-            onClicked: source => {
-                root.controller.rememberTrigger(source);
-                var offer = root.controller.selectedOffer.offer;
-                root.controller.ask("folder.dismiss-pending", {folderId: offer.folderId, pendingDeviceId: offer.deviceId},
-                    "Dismiss folder invitation?", (offer.label || offer.folderId) + "\nFrom " + root.service.deviceName(offer.deviceId));
-            }
-        }
     }
 }

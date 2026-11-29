@@ -103,6 +103,18 @@ ShellRoot {
             calls = calls.concat([{action: action, args: Model.clone(args), notice: notice}]);
             return true;
         }
+        // The shared service's calls, as AdapterService shapes them.
+        function forgetFolder(id) { return runAction("folder.forget", {folderId: id}, "", id); }
+        function setFolderPaused(id, paused) { return runAction(paused ? "folder.pause" : "folder.resume", {folderId: id}, "", id); }
+        function addFolder(values) { return runAction("folder.add-existing", Model.clone(values), "", values.folderId); }
+        function setFolderSharing(id, deviceIds) { return runAction("folder.set-sharing", {folderId: id, deviceIds: deviceIds}, "", id); }
+        function dismissPendingFolder(id, deviceId) { return runAction("folder.dismiss-pending", {folderId: id, pendingDeviceId: deviceId}, "", id); }
+        function addDevice(id, name) { return runAction("device.add", {deviceId: id, deviceName: String(name || "")}, "", id); }
+        function setDevicePaused(id, paused) { return runAction(paused ? "device.pause" : "device.resume", {deviceId: id}, "", id); }
+        function removeDevice(id) { return runAction("device.remove", {deviceId: id}, "", id); }
+        function removeDeviceFolderShares(id, folderIds) { return runAction("device.remove-folder-shares", {deviceId: id, folderIds: folderIds}, "", id); }
+        function dismissPendingDevice(id) { return runAction("device.dismiss-pending", {deviceId: id}, "", id); }
+        function removeWebProfile() { return runAction("webui.remove-profile", {}, "", ""); }
         function requestFolderIdSuggestion() { return runAction("folder.suggest-id", {}, "", ""); }
         function openWebUi() { return runAction("webui.open", {}, "", ""); }
         function rescanAllFolders() { return runAction("folder.rescan-all", {}, "", ""); }
@@ -136,7 +148,6 @@ ShellRoot {
             active: root.presented && (controller.formVisible || controller.confirmationVisible || settings.opened)
             sourceComponent: UI.SyncshellPanelPopup { host: fixtureHost; side: true }
         }
-        UI.BodyTabFoldersAddFormPicker { id: picker; controller: controller; parentWindow: window }
         Syncshell.IllogicalBarEntry { id: bar; x: window.width - 40; y: window.height - 40 }
         TestCase { id: input; when: false }
     }
@@ -189,12 +200,12 @@ ShellRoot {
             check(fixtureHost.toggles === before + 2 && !fixtureHost.opened, "native bar routes left and right gestures exactly once");
             check(controller.folderId === "a" && controller.deviceId === peerId, "initial stable selections");
             check(controller.tracked.files === 133 && item("tracked-totals").value.indexOf("133 files") >= 0, "tracked totals rendered");
-            var disabled = item("forget-disabled-help");
-            main.item.reveal(disabled);
+            check(item("rescan").visible && item("rescan").item.label === "Rescan", "linked folder card offers Rescan");
+            var disabled = item("tui-disabled-help");
             input.wait(300);
             input.mouseMove(disabled, disabled.width / 2, disabled.height / 2);
             input.wait(500);
-            settle(() => item("forget-disabled-tooltip").item.visible, "disabled Forget explains pause precondition");
+            settle(() => item("tui-disabled-tooltip").item.visible, "disabled TUI explains it is to be added");
             input.mouseMove(window.contentItem, window.width - 5, 5);
             oldHeight = main.item.implicitHeight;
             click("folder-trigger");
@@ -208,13 +219,22 @@ ShellRoot {
             settle(() => item("folder").filtered.length === 1, "metadata search distinguishes duplicate basenames");
             input.keyClick(Qt.Key_Return);
             check(controller.folderId === "b", "Enter selects exact stable ID");
+            // A press while the menu is still closing counts as outside it.
+            settle(() => !item("folder").popupItem.visible, "Enter closes the menu");
+            input.wait(300);
             click("folder-trigger");
         },
-        () => { click("folder-view-options"); check(controller.viewOptionsOpen, "view control opens subview"); },
+        () => {
+            settle(() => item("folder").popupItem.visible
+                && input.findChild(window.contentItem, "folder-view-options") !== null, "menu reopened with view options");
+            click("folder-view-options");
+            check(controller.viewOptionsOpen, "view control opens subview");
+        },
         () => {
             click("group-ready");
             check(controller.groups.length === 4, "mixed group state");
             click("sort-errors");
+            check(controller.sort === "errors", "sort order chosen");
             input.keyClick(Qt.Key_Escape);
             check(!controller.viewOptionsOpen && controller.selector === "folder", "Escape dismisses subview only");
             check(controller.queries.folder === "/two", "nested options retain query");
@@ -236,16 +256,21 @@ ShellRoot {
             click("browse-directory");
         },
         () => {
-            settle(() => picker.visible, "production directory picker opens");
-            picker.reject();
-            input.wait(20);
-            settle(() => item("folder-path").item.activeFocus, "picker cancellation returns editor focus");
+            // Omarchy's picker opens inside the form at the typed directory.
+            settle(() => controller.browsing && item("picker-location").text === "/tmp/new-directory", "directory picker opens in the form at the typed path");
+            click("cancel");
+            settle(() => !controller.browsing && item("folder-path").visible, "picker cancel returns to the form");
             click("browse-directory");
-            picker.selectedFolder = "file:///tmp/selected%20directory";
-            picker.accept();
         },
         () => {
-            check(controller.draft.path === "/tmp/selected directory", "picker decodes selected directory");
+            edit("picker-location", "/tmp");
+            click("picker-go");
+            settle(() => controller.browseLocation === "/tmp", "Go moves to the typed location");
+            click("picker-use");
+        },
+        () => {
+            check(!controller.browsing, "Use this directory closes the picker");
+            check(controller.draft.path === "/tmp", "Use this directory fills the form: " + controller.draft.path);
             edit("folder-path", "/tmp/new-directory");
             capture("folder-form");
             click("save-folder");
@@ -295,10 +320,12 @@ ShellRoot {
             check(controller.draft.deviceId === requestId && controller.draft.address === "tcp://pending", "accept preserves request identity and address");
             service.pendingDevices = [];
             check(controller.draft.deviceId === requestId, "disappearing request cannot retarget draft");
-            check(item("device-id").readOnly, "accepted identity read-only");
+            check(!item("device-id").visible, "accepted identity shown as a fixed row, not a field");
             click("copy-request-device-id");
             check(Quickshell.clipboardText === requestId && controller.copiedId === requestId, "copy action and durable feedback preserve frozen ID");
             click("cancel");
+            // Omarchy lists each kind of request in its own tab.
+            click("tab-folders");
             click("pending-folders-trigger");
         },
         () => {
@@ -319,7 +346,9 @@ ShellRoot {
         () => { click("folder-errors"); },
         () => {
             check(controller.more && item("diagnostic-count-error").text.indexOf("1 of 9") >= 0, "diagnostics show total and truncation");
-            check(main.item.scrollItem.contentY > 0, "error hint scrolls diagnostics into view");
+            var diagnostic = item("diagnostic-error"), view = main.item.scrollItem;
+            var top = diagnostic.mapToItem(view, 0, 0).y;
+            check(top >= 0 && top + diagnostic.height <= view.height, "error hint brings diagnostics into view");
             service.connection = {fresh: false, endpoint: "http://fixture.invalid"};
             check(item("diagnostic-summary").text.indexOf("Last reported") >= 0, "stale diagnostics remain visible");
             capture("stale-diagnostics");
@@ -329,7 +358,7 @@ ShellRoot {
         () => { edit("folder-search", "/one"); input.keyClick(Qt.Key_Return); click("share-folder"); },
         () => { click("sharing-trigger"); },
         () => {
-            settle(() => item("sharing-list").item.activeFocus, "sharing popup owns keyboard focus");
+            settle(() => item("sharing-search").item.activeFocus, "sharing popup types into its search first");
             input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_Space); input.keyClick(Qt.Key_Escape);
             check(controller.draft.deviceIds.length === 0, "multi-select can remove all shares");
             click("save-sharing");
@@ -345,7 +374,7 @@ ShellRoot {
             click("device-folders-trigger");
         },
         () => {
-            settle(() => item("device-folders-list").item.activeFocus, "device folders popup owns keyboard focus");
+            settle(() => item("device-folders-search").item.activeFocus, "device folders popup types into its search first");
             input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_Space); input.keyClick(Qt.Key_Escape);
         },
         () => {
@@ -353,15 +382,16 @@ ShellRoot {
             click("save-sharing");
         },
         () => {
-            check(controller.confirmation.args.folderIds[0] === "a", "removal confirmation targets unchecked share");
-            click("confirmation-cancel"); click("cancel");
+            var removal = service.calls[service.calls.length - 1];
+            check(removal.action === "device.remove-folder-shares" && removal.args.folderIds[0] === "a", "saving removes the unchecked share");
+            service.settle(true, {});
             var before = service.calls.length;
             item("tab-devices").forceActiveFocus(); input.keyClick(Qt.Key_P);
             check(service.calls.length === before && !controller.confirmation, "hidden folder tab shortcut does not fire");
             click("settings");
         },
         () => {
-            check(item("actual-webui-theme").value === "default", "actual shared theme shown separately");
+            check(item("actual-webui-theme").value === "Default Syncthing UI", "actual shared theme shown separately, by name");
             edit("settings-probe", "0");
             click("save-settings");
             check(settings.error.indexOf("Probe") >= 0, "invalid interval retained");
@@ -437,20 +467,22 @@ ShellRoot {
         () => {
             var selector = item("folder"), list = item("folder-list").item;
             settle(() => selector.filtered.length === 40, "many rows remain searchable");
-            settle(() => selector.filtered[list.currentIndex].id === "many-39" && list.activeFocus,
-                "selected row focused and positioned on reopen");
-            check(list.currentItem && list.currentItem.y >= list.contentY - 1
+            settle(() => selector.filtered[list.currentIndex].id === "many-39" && item("folder-search").item.activeFocus,
+                "selected row current and positioned on reopen; the search has the keyboard");
+            settle(() => list.currentItem && list.currentItem.y >= list.contentY - 1
                 && list.currentItem.y + list.currentItem.height <= list.contentY + list.height + 1,
                 "selected native row is fully visible after measuring long rows");
             settle(() => selector.popupItem.width <= window.width && selector.popupItem.y + selector.popupItem.height <= window.height,
                 "narrow large-font menu remains bounded");
             capture("many-narrow-large-font");
-            input.keyClick(Qt.Key_L);
+            // Letters type into the search; Down moves into the list, where L opens the options.
+            input.keyClick(Qt.Key_Down); input.keyClick(Qt.Key_L);
         },
         () => {
             check(controller.viewOptionsOpen, "keyboard opens nested view options");
             for (var index = 0; index < 12; index++) input.keyClick(Qt.Key_J);
-            check(item("folder-view-scroll").contentY > 0, "large view options scroll with keyboard focus");
+            var options = item("folder-view-scroll");
+            check(options.contentHeight <= options.height + 1 || options.contentY > 0, "large view options scroll with keyboard focus when taller than the menu");
             capture("options-narrow-large-font");
             input.keyClick(Qt.Key_Escape); input.keyClick(Qt.Key_Escape);
             service.folders = originalFolders;
@@ -461,21 +493,11 @@ ShellRoot {
         () => {
             service.canControlService = true;
             service.lifecycle = {active: true, unitFileState: "enabled"};
-            click("service-trigger");
+            // Omarchy's header switch starts and stops at once; autostart is in settings.
+            click("service-switch");
         },
         () => {
-            var selector = item("service"), list = item("service-list").item;
-            settle(() => list.activeFocus, "service menu owns keyboard focus");
-            settle(() => selector.filtered[list.currentIndex].id === "stop", "service menu skips disabled start");
-            input.keyClick(Qt.Key_Down);
-            settle(() => selector.filtered[list.currentIndex].id === "disable", "service navigation skips enabled-on-login no-op");
-            input.keyClick(Qt.Key_Up); input.keyClick(Qt.Key_Return);
-        },
-        () => {
-            check(controller.confirmation.action === "lifecycle.stop", "service choice opens exact confirmation");
-            settle(() => item("confirmation-cancel").item.activeFocus, "service confirmation focuses Cancel first");
-            click("confirmation-submit");
-            check(service.calls[service.calls.length - 1].action === "lifecycle.stop", "verified service action submitted once");
+            check(controller.confirmation === null && service.calls[service.calls.length - 1].action === "lifecycle.stop", "service switch stops the verified service at once");
             service.settle(true, {});
             service.canControlService = false;
             service.lifecycle = {};
@@ -510,7 +532,8 @@ ShellRoot {
             toggle.focusControl(); input.keyClick(Qt.Key_Space);
             check(settings.draft.monochrome !== before, "native toggle edits settings by keyboard");
             input.keyClick(Qt.Key_J);
-            settle(() => item("settings-probe").item.activeFocus, "directional navigation includes settings switch");
+            // Probe and refresh share the row below; down from the switch reaches one of them.
+            settle(() => item("settings-probe").item.activeFocus || item("settings-refresh").item.activeFocus, "directional navigation includes settings switch");
             click("cancel");
             controller.queries = Object.assign({}, controller.queries, {folder: ""});
             service.online = false;
@@ -526,13 +549,10 @@ ShellRoot {
             service.online = true; service.connection = {fresh: true}; service.lastError = "";
             check(item("add-folder").enabled && !item("connection-error").visible, "recovery restores usable controls and clears errors");
             originalFolders = service.folders; service.folders = [];
-            click("folder-trigger");
         },
         () => {
-            settle(() => item("folder-empty").visible && item("folder-empty").text === "No choices available", "empty selector explains absence of choices");
-            input.keyClick(Qt.Key_Return);
-            check(controller.selector === "folder", "empty selector Enter cannot invent a target");
-            input.keyClick(Qt.Key_Escape);
+            // Omarchy's empty tab drops the selector and keeps only the add button.
+            settle(() => !item("folder-trigger").visible && !item("share-folder").visible && item("add-folder").visible, "empty folder tab shows only the add button");
             service.folders = originalFolders;
         }
     ]

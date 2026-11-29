@@ -11,6 +11,9 @@ RippleButton {
     property bool destructive: false
     property string selectionState: ""
     property string label: ""
+    property bool busy: false
+    property real pixelSize: Appearance.font.pixelSize.small
+    property bool leftAlign: false
     property string accessibleLabel: label
     property bool selected: false
     property string help: ""
@@ -40,12 +43,26 @@ RippleButton {
             selection: root.selectionState
             visible: root.selectionState !== ""
         }
+        MaterialSymbol {
+            visible: root.busy
+            text: "sync"
+            iconSize: Appearance.font.pixelSize.normal
+            color: root.contentColor
+            RotationAnimator on rotation {
+                running: root.busy
+                from: 360
+                to: 0
+                duration: 1200
+                loops: Animation.Infinite
+            }
+        }
         StyledText {
             Layout.fillWidth: true
-            color: root.contentColor
+            font.pixelSize: root.pixelSize
+            color: root.toggled ? Appearance.colors.colOnPrimary : root.contentColor
             text: root.label
             textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignHCenter
+            horizontalAlignment: root.leftAlign ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
         }
     }

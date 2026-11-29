@@ -17,7 +17,6 @@ Scope {
     readonly property var controller: host.controller
     readonly property var style: host.style
     readonly property bool sideVisible: controller.confirmationVisible || controller.formVisible || host.settings.opened
-    property bool picking: false
     readonly property var bounds: Model.geometry(host.invokingScreen.width, host.invokingScreen.height, host.anchorRect, {
         width: style.panelWidth,
         height: mainPane.implicitHeight + style.margin * 2 + 12
@@ -29,7 +28,7 @@ Scope {
     }, host.edge, 10, 12)
 
     function registerFocus() {
-        if (host.family !== "ii" || picking)
+        if (host.family !== "ii")
             return;
         GlobalFocusGrab.addDismissable(main);
         if (sideVisible)
@@ -65,7 +64,7 @@ Scope {
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "quickshell:syncshell"
-        WlrLayershell.keyboardFocus: root.picking ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         Loader {
             id: mainSurface
             anchors.fill: parent
@@ -100,7 +99,12 @@ Scope {
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.namespace: "quickshell:syncshell-form"
-        WlrLayershell.keyboardFocus: root.picking ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+        // Omarchy's dialogs are modal and take the keyboard, so an open
+        // confirmation holds it; forms take it on demand.
+        // A dialog over a form keeps the form's focus: switching an open
+        // surface to exclusive would read to ii as leaving the panel.
+        WlrLayershell.keyboardFocus: root.host.controller.confirmationVisible && !root.host.controller.formVisible
+            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         Loader {
             anchors.fill: parent
             anchors.margins: 6
@@ -116,15 +120,14 @@ Scope {
     }
 
     HyprlandFocusGrab {
-        active: root.host.family === "waffle" && !root.picking
+        active: root.host.family === "waffle"
         windows: root.sideVisible ? [main, side] : [main]
-        onCleared: if (!root.picking)
-            root.host.close()
+        onCleared: root.host.close()
     }
     Connections {
         target: GlobalFocusGrab
         function onDismissed() {
-            if (root.host.family === "ii" && !root.picking)
+            if (root.host.family === "ii")
                 root.host.close();
         }
     }
@@ -133,18 +136,6 @@ Scope {
         function onOpenedChanged() {
             if (!root.host.settings.opened)
                 root.controller.restoreTrigger();
-        }
-    }
-    BodyTabFoldersAddFormPicker {
-        controller: root.controller
-        parentWindow: side.contentItem.Window.window
-        onOpening: {
-            root.picking = true;
-            root.releaseFocus();
-        }
-        onReturned: {
-            root.picking = false;
-            root.registerFocus();
         }
     }
 }
