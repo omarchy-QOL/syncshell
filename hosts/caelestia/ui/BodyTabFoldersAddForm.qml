@@ -19,6 +19,31 @@ ColumnLayout {
         busy: root.controller.busy
         onCancelled: root.controller.cancelForm()
     }
+    // Omarchy's source list: a folder invitation or a new folder identity.
+    SharedWidgetDropdown {
+        readonly property var offers: root.controller.service.pendingFolderOffers().filter(offer => !offer.encrypted)
+        Layout.fillWidth: true
+        visible: offers.length > 0
+        placeholder: "Create a new folder identity"
+        options: [{
+                value: "",
+                label: "Create a new folder identity"
+            }].concat(offers.map(offer => ({
+                    value: JSON.stringify([offer.folderId, offer.deviceId]),
+                    label: offer.label,
+                    detail: "by " + root.controller.service.deviceName(offer.deviceId)
+                })))
+        value: root.controller.view.draft.pendingDeviceId ? JSON.stringify([root.controller.view.draft.folderId, root.controller.view.draft.pendingDeviceId]) : ""
+        disabled: root.locked
+        onChosen: id => root.controller.chooseFolderOffer(id)
+    }
+    SharedWidgetCaption {
+        readonly property int encrypted: root.controller.service.pendingFolderOffers().filter(offer => offer.encrypted).length
+        Layout.fillWidth: true
+        visible: encrypted > 0
+        wrapMode: Text.WordWrap
+        text: encrypted + " encrypted folder offer" + (encrypted === 1 ? " requires" : "s require") + " the Syncthing Web UI."
+    }
     SharedWidgetCaption {
         text: "Local directory"
     }

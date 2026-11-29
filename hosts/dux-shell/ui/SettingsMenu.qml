@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins as Plugins
 import "../controllers"
+import "../../../shared/Paths.js" as Paths
 
 // DMS shows plugin settings as a page in its settings window, not as
 // Omarchy's in-panel SettingsMenu; hence the different file name.
@@ -41,6 +43,11 @@ Plugins.PluginSettings {
             visible: text !== ""
             color: Theme.error
             wrapMode: Text.WordWrap
+        }
+        // Outside the checked settings, so an invalid file can be corrected.
+        DButton {
+            text: "Open settings file"
+            onClicked: Quickshell.execDetached(Paths.editorCommand(SettingsData.pluginSettingsPath, "{}\n"))
         }
         ColumnLayout {
             Layout.fillWidth: true

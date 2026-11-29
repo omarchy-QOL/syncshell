@@ -2,12 +2,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
 import "."
 import "../models/PanelModel.js" as Model
+import "../../../shared/Paths.js" as Paths
 
 // Caelestia opens settings as a form page, not as Omarchy's in-panel
 // SettingsMenu; hence the different file name. Groups sit apart, fields within
@@ -218,6 +220,20 @@ ColumnLayout {
                 busy: root.controller.busy
                 onClicked: root.owner.applyWebUi(root.draft.webUiStyle)
             }
+        }
+    }
+    // Caelestia keeps these settings in its plugins file, beside other plugins'.
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Tokens.spacing.small
+        SharedWidgetCaption {
+            text: "Settings file"
+        }
+        SharedWidgetTextButton {
+            Layout.fillWidth: true
+            caption: "Open settings file"
+            help: "Edit icon and Web UI preferences in plugins.json"
+            onClicked: Quickshell.execDetached(Paths.editorCommand((Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/caelestia/plugins.json"))
         }
     }
     // Resets Syncthing's Web UI and removes the installed themes: a step

@@ -149,6 +149,9 @@ QtObject {
         path: root.path
         blockLoading: false
         printErrors: false
+        // Edits from "Open settings file" apply without a restart.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             if (root.writePending) { Qt.callLater(root.writeSettings); return; }
             try {

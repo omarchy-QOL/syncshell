@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import "../../../shared/Paths.js" as Paths
 
 // Illogical opens settings as a side-card page, not as Omarchy's in-panel
 // SettingsMenu; hence the different file name. Groups as on the Caelestia
@@ -179,6 +181,18 @@ ColumnLayout {
         busy: root.settings.saving
         busyText: "Saving settings"
         onClicked: root.settings.save(root.style.palette)
+    }
+
+    GroupCaption {
+        text: "SETTINGS FILE"
+    }
+    SharedWidgetTextButton {
+        style: root.style
+        objectName: "open-settings-file"
+        Layout.fillWidth: true
+        text: "Open settings file"
+        help: "Edit icon and Web UI preferences in " + root.settings.path
+        onClicked: Quickshell.execDetached(Paths.editorCommand(root.settings.path, JSON.stringify(root.settings.values, null, 2) + "\n"))
     }
 
     GroupCaption {
