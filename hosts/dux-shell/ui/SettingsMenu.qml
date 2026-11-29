@@ -16,6 +16,8 @@ Plugins.PluginSettings {
     property var savedSettings: SettingsData.getPluginSettingsForPlugin(pluginId)
     property var host: pluginService ? pluginService.getGlobalVar(pluginId, "host", null) : null
     property bool confirmCleanup: false
+    property bool confirmAutostart: false
+    readonly property bool autostart: !!root.host && !!root.host.service && String(root.host.service.lifecycle.unitFileState || "").indexOf("enabled") === 0
     property SettingsController settings: SettingsController {
         pluginId: root.pluginId
         pluginService: root.pluginService
@@ -132,6 +134,28 @@ Plugins.PluginSettings {
                 description: "Permits the matching service to follow the saved enabled/disabled state."
                 checked: root.settings.values.lifecycleAuthorized
                 onToggled: checked => root.settings.save("lifecycleAuthorized", checked)
+            }
+            // As on the other adapters' settings: autostart of the verified service.
+            DButton {
+                visible: !!root.host && !!root.host.service && root.host.service.canControlService
+                text: root.autostart ? "Disable autostart" : "Enable autostart"
+                enabled: !root.host.service.busy
+                onClicked: root.confirmAutostart = true
+            }
+            RowLayout {
+                visible: root.confirmAutostart
+                DButton {
+                    text: "Cancel"
+                    onClicked: root.confirmAutostart = false
+                }
+                DButton {
+                    text: root.autostart ? "Disable at login" : "Enable at login"
+                    enabled: !!root.host && !root.host.service.busy
+                    onClicked: {
+                        if (root.host.service.setServiceEnabled(!root.autostart))
+                            root.confirmAutostart = false;
+                    }
+                }
             }
             StyledText {
                 text: "Connection"
