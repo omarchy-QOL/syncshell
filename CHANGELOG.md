@@ -2,6 +2,15 @@
 
 Notable changes to Syncshell and its shell adapters are documented here.
 
+## Unreleased
+
+- stop a refresh feedback loop that kept Syncthing busy on large folders:
+  `FolderSummary`, `StateChanged` and `FolderCompletion` events are now applied
+  from their payloads instead of triggering a full rehydration
+- coalesce structural events into at most one rehydration every 5 seconds
+- cache remote sharing states and only query `/rest/db/completion` after
+  topology changes, mutations, reconnects or a 15 minute TTL
+
 ## 0.2.5 - 2026-11-21
 
 - move the Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia and Waybar
