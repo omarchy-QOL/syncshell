@@ -569,6 +569,7 @@ func (s *Session) requireOnline() *ActionResult {
 }
 
 func (s *Session) refreshAfterMutation(ctx context.Context) ActionResult {
+	s.invalidateRemoteSharing()
 	_, err := s.Refresh(ctx)
 	if err != nil {
 		return ActionResult{Error: publicError(err)}
@@ -578,6 +579,7 @@ func (s *Session) refreshAfterMutation(ctx context.Context) ActionResult {
 
 func (s *Session) afterAmbiguousMutation(ctx context.Context, err error) ActionResult {
 	if ambiguousMutation(err) {
+		s.invalidateRemoteSharing()
 		_, _ = s.Refresh(ctx)
 		return ActionResult{Error: publicError(err)}
 	}

@@ -56,6 +56,8 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 	nextLifecycle := time.Now().Add(s.ProbeInterval())
 	nextTelemetry := time.Now().Add(deviceTelemetryInterval)
 	nextActivity := time.Now().Add(activityCycle)
+	var lastHydration time.Time
+	pendingHydration := false
 	for {
 		since, limit := cursor, 256
 		if retry > 0 {
@@ -88,11 +90,13 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if len(events) == 0 || events[len(events)-1].ID < cursor {
 				cursor = 0
 			}
+			s.invalidateRemoteSharing() // events may have been missed
 			published, _ := s.Refresh(ctx)
 			emitLatest(updates, published)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
+			lastHydration, pendingHydration = time.Now(), false
 			retry = 0
 			continue
 		}
@@ -103,13 +107,26 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if s.processActivityEvents(ctx, events, time.Now()) {
 				emitLatest(updates, s.publishActivity(false, time.Now()))
 			}
-			if gap || requiresHydration(events) {
-				published, _ := s.Refresh(ctx)
-				emitLatest(updates, published)
-				nextRefresh = time.Now().Add(s.RefreshInterval())
-				nextLifecycle = time.Now().Add(s.ProbeInterval())
-				nextTelemetry = time.Now().Add(deviceTelemetryInterval)
+			effect := classifyEvents(events)
+			if gap || effect.invalidate {
+				s.invalidateRemoteSharing()
 			}
+			patched, insufficient := s.applyEventPatches(events, time.Now())
+			if gap || effect.hydrate || insufficient {
+				pendingHydration = true
+			} else if patched {
+				emitLatest(updates, s.Current())
+			}
+		}
+		// Coalesce structural changes into at most one hydration per interval;
+		// the 1s event long-poll guarantees the trailing refresh runs promptly.
+		if pendingHydration && time.Since(lastHydration) >= minHydrationInterval {
+			published, _ := s.Refresh(ctx)
+			emitLatest(updates, published)
+			nextRefresh = time.Now().Add(s.RefreshInterval())
+			nextLifecycle = time.Now().Add(s.ProbeInterval())
+			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
+			lastHydration, pendingHydration = time.Now(), false
 		}
 		s.reconcileScheduled(ctx, updates, time.Now(),
 			&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
@@ -186,17 +203,6 @@ func eventDiscontinuity(cursor int64, events []syncthing.Event) bool {
 			return true
 		}
 		expected = event.ID + 1
-	}
-	return false
-}
-
-func requiresHydration(events []syncthing.Event) bool {
-	for _, event := range events {
-		switch event.Type {
-		case "RemoteDownloadProgress", "DownloadProgress", "ItemStarted", "ItemFinished":
-		default:
-			return true
-		}
 	}
 	return false
 }
