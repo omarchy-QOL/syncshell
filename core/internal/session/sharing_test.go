@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync/atomic"
@@ -47,6 +48,7 @@ func TestRemoteSharingStatesHydrateAndRecover(t *testing.T) {
 	s := newTestSession(t, handler, "inactive", "LOCAL-ID")
 	check := func(allUnknown, allValid bool) {
 		t.Helper()
+		s.invalidateRemoteSharing()
 		snapshot, err := s.Refresh(context.Background())
 		if err != nil || !snapshot.State.Connection.Fresh {
 			t.Fatalf("optional completion failed the local snapshot: %v", err)
@@ -102,7 +104,7 @@ func TestRemoteSharingSkipsUnavailablePeersAndBoundsConcurrency(t *testing.T) {
 	}}
 	folders := make([]Folder, 21)
 	for i := range folders {
-		folders[i].ID = "folder"
+		folders[i].ID = fmt.Sprintf("folder-%d", i)
 		for _, device := range devices {
 			folders[i].Devices = append(folders[i].Devices,
 				FolderDevice{ID: device.DeviceID, RemoteState: "unknown"})
@@ -148,8 +150,65 @@ func TestRemoteSharingCancellationLeavesUnknown(t *testing.T) {
 
 func TestSharingEventsRefreshRemoteState(t *testing.T) {
 	for _, kind := range []string{"ClusterConfigReceived", "FolderCompletion"} {
-		if !slices.Contains(eventTypes, kind) || !requiresHydration([]syncthing.Event{{Type: kind}}) {
-			t.Errorf("%s does not refresh sharing state", kind)
+		if !slices.Contains(eventTypes, kind) {
+			t.Errorf("%s is not subscribed", kind)
 		}
+	}
+	if effect := classifyEvents([]syncthing.Event{{Type: "ClusterConfigReceived"}}); !effect.hydrate || !effect.invalidate {
+		t.Errorf("ClusterConfigReceived must rehydrate and invalidate sharing: %#v", effect)
+	}
+	if effect := classifyEvents([]syncthing.Event{{Type: "FolderCompletion"}}); effect.hydrate {
+		t.Error("FolderCompletion must be patched from its payload, not rehydrate")
+	}
+}
+
+func TestRemoteSharingIsCachedUntilInvalidated(t *testing.T) {
+	var completions atomic.Int32
+	var fail atomic.Bool
+	api := &testAPI{}
+	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/db/completion" {
+			completions.Add(1)
+			if fail.Load() {
+				http.Error(w, "unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			writeSessionJSON(w, `{"remoteState":"valid"}`)
+			return
+		}
+		api.ServeHTTP(w, r)
+	}), "inactive", "LOCAL-ID")
+	refresh := func() string {
+		t.Helper()
+		snapshot, err := s.Refresh(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return snapshot.State.Folders[0].Devices[0].RemoteState
+	}
+	for i := 0; i < 3; i++ {
+		if state := refresh(); state != "valid" {
+			t.Fatalf("refresh %d state = %s", i, state)
+		}
+	}
+	if completions.Load() != 1 {
+		t.Fatalf("cached sharing state was re-queried: %d requests", completions.Load())
+	}
+	s.invalidateRemoteSharing()
+	fail.Store(true)
+	refresh()
+	refresh()
+	if completions.Load() != 2 {
+		t.Fatalf("failed lookups are not backed off: %d requests", completions.Load())
+	}
+	s.remoteMu.Lock()
+	for key, entry := range s.remoteSharing {
+		entry.at = entry.at.Add(-remoteSharingFailureTTL)
+		s.remoteSharing[key] = entry
+	}
+	s.remoteMu.Unlock()
+	fail.Store(false)
+	if state := refresh(); state != "valid" || completions.Load() != 3 {
+		t.Fatalf("expired failure was not retried: state=%s requests=%d", state, completions.Load())
 	}
 }

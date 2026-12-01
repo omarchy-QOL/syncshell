@@ -78,6 +78,9 @@ type Session struct {
 	externalLatched     bool
 	deviceSamples       map[string]deviceTransferSample
 	deviceConfigAddress map[string]string
+
+	remoteMu      sync.Mutex
+	remoteSharing map[string]remoteSharingEntry
 }
 
 // New discovers exactly one target and constructs its sole session.

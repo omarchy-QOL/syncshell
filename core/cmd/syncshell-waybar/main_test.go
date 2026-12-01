@@ -231,6 +231,7 @@ func TestExecutableSessionLifecycle(t *testing.T) {
 	p.await(t, func(o waybar.Output) bool { return o.Alt == "healthy" })
 	api.active.Store(true)
 	api.push("StateChanged", `{"folder":"f1","to":"syncing"}`)
+	api.push("StateChanged", `{"folder":"f2","to":"scanning"}`)
 	api.push("LocalIndexUpdated", `{"folder":"f1","filenames":["directory"]}`)
 	api.push("DownloadProgress", `{"f1":{"private-directory/report.pdf":{}}}`)
 	p.await(t, func(o waybar.Output) bool {
@@ -242,6 +243,7 @@ func TestExecutableSessionLifecycle(t *testing.T) {
 	}
 	api.active.Store(false)
 	api.push("StateChanged", `{"folder":"f1","to":"idle"}`)
+	api.push("StateChanged", `{"folder":"f2","from":"scanning","to":"idle"}`)
 	api.push("ItemFinished", `{"folder":"f1","item":"private-directory/report.pdf"}`)
 	out = p.await(t, func(o waybar.Output) bool { return o.Alt == "healthy" })
 	if strings.Contains(out.Text, "File syncing") {
