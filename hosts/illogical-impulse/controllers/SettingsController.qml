@@ -9,7 +9,8 @@ QtObject {
     property string error: ""
     property var values: ({
             version: 1,
-            monochrome: false,
+            // Themed by default, as in the other adapters.
+            monochrome: true,
             probeIntervalSeconds: 15,
             refreshIntervalSeconds: 60,
             webUi: "default",
@@ -148,6 +149,9 @@ QtObject {
         path: root.path
         blockLoading: false
         printErrors: false
+        // Edits from "Open settings file" apply without a restart.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             if (root.writePending) { Qt.callLater(root.writeSettings); return; }
             try {

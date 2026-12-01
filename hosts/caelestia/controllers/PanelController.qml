@@ -150,6 +150,30 @@ QtObject {
             suggestFolderId();
         restoreFocus("form");
     }
+    function chooseFolderOffer(value) {
+        if (busy || submittedAction || view.confirmation || view.form !== "add-folder")
+            return false;
+        var offer = value ? service.pendingFolderOffers().find(o => JSON.stringify([o.folderId, o.deviceId]) === value) : null;
+        if (value && (!offer || offer.encrypted)) {
+            error = "This invitation is no longer available";
+            return false;
+        }
+        error = "";
+        draft(offer ? {
+            label: offer.label,
+            folderId: offer.folderId,
+            pendingDeviceId: offer.deviceId,
+            deviceIds: [offer.deviceId]
+        } : {
+            label: "",
+            folderId: "",
+            pendingDeviceId: "",
+            deviceIds: []
+        });
+        if (!offer)
+            suggestFolderId();
+        return true;
+    }
     function suggestFolderId() {
         if (busy || submittedAction || view.confirmation || view.form !== "add-folder" || view.draft.pendingDeviceId)
             return false;

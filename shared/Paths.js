@@ -20,3 +20,14 @@ function resolveFolderPath(value, homePath) {
         return path;
     return homePath + "/" + path;
 }
+
+// As Omarchy opens its settings: the editor in a terminal, or the desktop's
+// file handler when neither is found. A missing file starts from the template.
+function editorCommand(path, template) {
+    var script = '[ -e "$1" ] || [ -z "$2" ] || { mkdir -p "${1%/*}" && printf "%s" "$2" > "$1"; }\n'
+        + 'terminal=$(command -v xdg-terminal-exec || command -v "${TERMINAL:-}" || command -v foot || command -v kitty || command -v alacritty || command -v ghostty)\n'
+        + 'editor=${VISUAL:-${EDITOR:-nvim}}; editor=${editor%% *}\n'
+        + 'if [ -n "$terminal" ] && command -v "$editor" >/dev/null; then exec "$terminal" -e "$editor" "$1"; fi\n'
+        + 'exec xdg-open "$1"';
+    return ["sh", "-c", script, "sh", String(path), String(template || "")];
+}

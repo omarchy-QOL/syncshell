@@ -6,7 +6,7 @@ import "models/PanelModel.js" as Model
 Shared.AdapterService {
     id: root
     property bool active: false
-    property bool monochromeIcon: false
+    property bool monochromeIcon: true
     desktopAuthorized: true
     profilePolicy: ({
             authorized: true,

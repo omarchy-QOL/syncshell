@@ -153,6 +153,31 @@ QtObject {
         return true;
     }
 
+    function chooseFolderOffer(value) {
+        if (!service || busy || confirmation || form !== "add-folder")
+            return false;
+        var offer = value ? service.pendingFolderOffers().find(item => JSON.stringify([item.folderId, item.deviceId]) === value) : null;
+        if (value && (!offer || offer.encrypted)) {
+            error = "This invitation is no longer available";
+            return false;
+        }
+        error = "";
+        draft = Object.assign({}, draft, offer ? {
+            label: offer.label,
+            folderId: offer.folderId,
+            pendingDeviceId: offer.deviceId,
+            ids: [offer.deviceId]
+        } : {
+            label: "",
+            folderId: "",
+            pendingDeviceId: "",
+            ids: []
+        });
+        if (!offer)
+            suggestFolderId();
+        return true;
+    }
+
     function suggestFolderId() {
         if (!service || busy || confirmation || form !== "add-folder" || draft.pendingDeviceId)
             return false;

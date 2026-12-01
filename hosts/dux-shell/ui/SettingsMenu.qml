@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Common
 import qs.DCommon.Widgets
 import qs.Modules.Plugins as Plugins
 import "../controllers"
+import "../../../shared/Paths.js" as Paths
 
 // DMS shows plugin settings as a page in its settings window, not as
 // Omarchy's in-panel SettingsMenu; hence the different file name.
@@ -14,6 +16,8 @@ Plugins.PluginSettings {
     property var savedSettings: SettingsData.getPluginSettingsForPlugin(pluginId)
     property var host: pluginService ? pluginService.getGlobalVar(pluginId, "host", null) : null
     property bool confirmCleanup: false
+    property bool confirmAutostart: false
+    readonly property bool autostart: !!root.host && !!root.host.service && String(root.host.service.lifecycle.unitFileState || "").indexOf("enabled") === 0
     property SettingsController settings: SettingsController {
         pluginId: root.pluginId
         pluginService: root.pluginService
@@ -41,6 +45,11 @@ Plugins.PluginSettings {
             visible: text !== ""
             color: Theme.error
             wrapMode: Text.WordWrap
+        }
+        // Outside the checked settings, so an invalid file can be corrected.
+        DButton {
+            text: "Open settings file"
+            onClicked: Quickshell.execDetached(Paths.editorCommand(SettingsData.pluginSettingsPath, "{}\n"))
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -125,6 +134,28 @@ Plugins.PluginSettings {
                 description: "Permits the matching service to follow the saved enabled/disabled state."
                 checked: root.settings.values.lifecycleAuthorized
                 onToggled: checked => root.settings.save("lifecycleAuthorized", checked)
+            }
+            // As on the other adapters' settings: autostart of the verified service.
+            DButton {
+                visible: !!root.host && !!root.host.service && root.host.service.canControlService
+                text: root.autostart ? "Disable autostart" : "Enable autostart"
+                enabled: !root.host.service.busy
+                onClicked: root.confirmAutostart = true
+            }
+            RowLayout {
+                visible: root.confirmAutostart
+                DButton {
+                    text: "Cancel"
+                    onClicked: root.confirmAutostart = false
+                }
+                DButton {
+                    text: root.autostart ? "Disable at login" : "Enable at login"
+                    enabled: !!root.host && !root.host.service.busy
+                    onClicked: {
+                        if (root.host.service.setServiceEnabled(!root.autostart))
+                            root.confirmAutostart = false;
+                    }
+                }
             }
             StyledText {
                 text: "Connection"
