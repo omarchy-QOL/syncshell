@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
 )
@@ -24,6 +25,7 @@ type actionAPI struct {
 	devices           []syncthing.Device
 	pending           syncthing.PendingFolders
 	theme             string
+	guiAssets         string
 	rescans           int
 	status            syncthing.FolderStatus
 	errors            []syncthing.FolderError
@@ -36,11 +38,14 @@ type actionAPI struct {
 	folderPatchStatus map[string]int
 	dropFolderPatch   map[string]bool
 	dropThemeResponse bool
+	guiDownReads      int
+	ignoreThemePatch  int
 	rescanStarted     chan struct{}
 	rescanRelease     chan struct{}
 	rescanFolders     []string
 	rescanFailures    map[string]int
 	folderReads       int
+	ignored           map[string][]syncthing.IgnoredFolder
 }
 
 func TestRecheckFolderErrorsPublishesLatestState(t *testing.T) {
@@ -188,6 +193,10 @@ func TestDismissPendingFolder(t *testing.T) {
 	if !result.OK || len(api.pending) != 0 ||
 		len(coreSession.Current().State.PendingFolders) != 0 {
 		t.Fatalf("dismiss pending folder failed: %#v %#v", result, api.pending)
+	}
+	// Rejected stays rejected: the device ignores the folder from now on.
+	if ignored := api.ignored[remoteID]; len(ignored) != 1 || ignored[0].ID != "offered" || ignored[0].Label != "Offered" {
+		t.Fatalf("rejected folder is not ignored: %#v", api.ignored)
 	}
 	result = coreSession.Act(context.Background(), "folder.dismiss-pending",
 		ActionArguments{FolderID: "offered", PendingDeviceID: remoteID})
@@ -622,6 +631,9 @@ func TestActionArgumentShapesRejectUnrelatedFields(t *testing.T) {
 		{"webui.open", ActionArguments{}, map[string]bool{"deviceId": true}},
 		{"webui.set-theme", ActionArguments{Theme: "default"},
 			map[string]bool{"theme": true}},
+		{"webui.apply-profile", ActionArguments{Profile: "modern"},
+			map[string]bool{"profile": true}},
+		{"webui.remove-profile", ActionArguments{}, map[string]bool{}},
 		{"lifecycle.start", ActionArguments{}, map[string]bool{}},
 		{"lifecycle.stop", ActionArguments{}, map[string]bool{}},
 		{"lifecycle.enable", ActionArguments{}, map[string]bool{}},
@@ -637,6 +649,8 @@ func TestActionArgumentShapesRejectUnrelatedFields(t *testing.T) {
 		"deviceId":        func(value *ActionArguments) { value.DeviceID = "OTHER" },
 		"deviceName":      func(value *ActionArguments) { value.DeviceName = "Other" },
 		"theme":           func(value *ActionArguments) { value.Theme = "other" },
+		"profile":         func(value *ActionArguments) { value.Profile = "modern" },
+		"palette":         func(value *ActionArguments) { value.Palette = map[string]string{"mode": "dark"} },
 	}
 	for _, shape := range shapes {
 		t.Run(shape.name, func(t *testing.T) {
@@ -810,6 +824,25 @@ func (a *actionAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 		})
 		writer.WriteHeader(http.StatusOK)
 	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
+		request.Method == http.MethodGet:
+		deviceID := strings.TrimPrefix(request.URL.Path, "/rest/config/devices/")
+		a.writeValue(writer, map[string]any{"deviceID": deviceID, "ignoredFolders": a.ignored[deviceID]})
+	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
+		request.Method == http.MethodPatch:
+		deviceID := strings.TrimPrefix(request.URL.Path, "/rest/config/devices/")
+		var patch struct {
+			IgnoredFolders []syncthing.IgnoredFolder `json:"ignoredFolders"`
+		}
+		if json.NewDecoder(request.Body).Decode(&patch) != nil {
+			http.Error(writer, "bad patch", http.StatusBadRequest)
+			return
+		}
+		if a.ignored == nil {
+			a.ignored = map[string][]syncthing.IgnoredFolder{}
+		}
+		a.ignored[deviceID] = patch.IgnoredFolders
+		writer.WriteHeader(http.StatusOK)
+	case strings.HasPrefix(request.URL.Path, "/rest/config/devices/") &&
 		request.Method == http.MethodDelete:
 		deviceID := strings.TrimPrefix(request.URL.Path, "/rest/config/devices/")
 		devices := a.devices[:0]
@@ -927,11 +960,23 @@ func (a *actionAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 	case request.URL.Path == "/rest/system/discovery":
 		a.writeValue(writer, syncthing.DiscoveryCache{})
 	case request.URL.Path == "/rest/config/gui" && request.Method == http.MethodGet:
+		if a.guiDownReads > 0 {
+			a.guiDownReads--
+			connection, _, err := writer.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = connection.Close()
+			}
+			return
+		}
 		a.writeValue(writer, syncthing.GUIConfig{Theme: a.theme})
 	case request.URL.Path == "/rest/config/gui" && request.Method == http.MethodPatch:
 		var patch map[string]string
 		_ = json.NewDecoder(request.Body).Decode(&patch)
-		a.theme = patch["theme"]
+		if a.ignoreThemePatch > 0 {
+			a.ignoreThemePatch--
+		} else {
+			a.theme = patch["theme"]
+		}
 		if a.dropThemeResponse {
 			a.dropThemeResponse = false
 			connection, _, err := writer.(http.Hijacker).Hijack()
@@ -942,7 +987,11 @@ func (a *actionAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request)
 		}
 		writer.WriteHeader(http.StatusOK)
 	case request.URL.Path == "/rest/system/paths":
-		a.write(writer, `{"guiAssets":"/tmp/gui","baseDir-userHome":"/tmp"}`)
+		assets := a.guiAssets
+		if assets == "" {
+			assets = "/tmp/gui"
+		}
+		a.writeValue(writer, map[string]string{"guiAssets": assets, "baseDir-userHome": "/tmp"})
 	case request.URL.Path == "/rest/config/defaults/folder":
 		a.write(writer, `{"id":"","label":"","path":"","paused":false,"devices":[]}`)
 	case request.URL.Path == "/rest/config/defaults/device":
@@ -1078,4 +1127,51 @@ func (a *actionAPI) write(writer http.ResponseWriter, value string) {
 func (a *actionAPI) writeValue(writer http.ResponseWriter, value any) {
 	writer.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(writer).Encode(value)
+}
+
+func TestThemeChangeIsDecidedByTheThemeReadAfterTheRestart(t *testing.T) {
+	api := &actionAPI{folders: map[string]syncthing.Folder{},
+		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+		pending: syncthing.PendingFolders{}, theme: "default"}
+	coreSession := newActionSession(t, api)
+	if _, err := coreSession.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	act := func(theme string) ActionResult {
+		return coreSession.Act(context.Background(), "webui.set-theme", ActionArguments{Theme: theme})
+	}
+	// The reply drops and the GUI stays away for a while; the read once it is back decides.
+	api.mu.Lock()
+	api.dropThemeResponse, api.guiDownReads = true, 4
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); !result.OK || api.currentTheme() != "syncthing-omarchy" {
+		t.Fatalf("a held change behind a slow restart was not confirmed: %#v", result)
+	}
+	// A change that did not land is sent once more.
+	api.mu.Lock()
+	api.ignoreThemePatch = 1
+	api.mu.Unlock()
+	if result := act("default"); !result.OK || api.currentTheme() != "default" {
+		t.Fatalf("a lost change was not sent again: %#v", result)
+	}
+	// Twice not landing is a real failure.
+	api.mu.Lock()
+	api.ignoreThemePatch = 2
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); result.OK || result.Error == nil || result.Error.Code != "theme_unverified" {
+		t.Fatalf("an unretained theme was reported as set: %#v", result)
+	}
+	api.mu.Lock()
+	api.ignoreThemePatch = 0
+	api.mu.Unlock()
+	// Away past the probe interval is offline: the outcome stays unknown, not a success.
+	coreSession.configMu.Lock()
+	coreSession.probeInterval = time.Second
+	coreSession.configMu.Unlock()
+	api.mu.Lock()
+	api.dropThemeResponse, api.guiDownReads = true, 1000
+	api.mu.Unlock()
+	if result := act("syncthing-omarchy"); result.OK || result.Error == nil {
+		t.Fatalf("an unreachable Syncthing was reported as switched: %#v", result)
+	}
 }

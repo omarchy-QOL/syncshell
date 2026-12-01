@@ -10,15 +10,18 @@ import (
 	"github.com/omarchy-QOL/syncshell/core/internal/desktop"
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
 	"github.com/omarchy-QOL/syncshell/core/internal/systemduser"
+	"github.com/omarchy-QOL/syncshell/core/internal/webprofile"
 )
 
 // Config constructs one authoritative session.
 type Config struct {
+	ReadOnly            bool
 	Discovery           syncthing.DiscoveryOptions
 	Lifecycle           systemduser.Binding
 	SystemdCommand      string
 	ProbeInterval       time.Duration
 	DesiredServiceState string
+	WebProfile          webprofile.Policy
 }
 
 type deviceTransferSample struct {
@@ -41,13 +44,16 @@ type hydratedState struct {
 // Session owns refresh, public state, lifecycle classification, and mutation
 // serialization for one selected instance.
 type Session struct {
+	readOnly       bool
 	desktopEnabled bool
 	desktop        *desktop.Bridge
-	executable     string
-	client         *syncthing.Client
-	target         syncthing.Target
-	binding        systemduser.Binding
-	lifecycle      systemduser.Controller
+	// Resolved on every hydrate, so an install after startup is found on refresh.
+	syncthingBinary string
+	client          *syncthing.Client
+	target          syncthing.Target
+	binding         systemduser.Binding
+	lifecycle       systemduser.Controller
+	webProfile      webprofile.Policy
 
 	refreshMu sync.Mutex
 	actionMu  sync.Mutex
@@ -63,6 +69,11 @@ type Session struct {
 	eventsOnce          sync.Once
 	activityMu          sync.Mutex
 	activityRecords     map[string]activityRecord
+	finishedItems       map[string]time.Time
+	rescansMu           sync.Mutex
+	rescansInFlight     map[string]bool
+	lastFile            *Activity
+	lastFileUntil       time.Time
 	activityIndex       int
 	externalLatched     bool
 	deviceSamples       map[string]deviceTransferSample
@@ -88,11 +99,13 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		desired = "enabled"
 	}
 	return &Session{
-		executable:          syncthing.FindExecutable(config.Discovery.SyncthingBinary),
+		readOnly:            config.ReadOnly,
+		syncthingBinary:     config.Discovery.SyncthingBinary,
 		client:              client,
 		target:              target,
 		binding:             config.Lifecycle,
 		lifecycle:           systemduser.Controller{Command: config.SystemdCommand},
+		webProfile:          config.WebProfile,
 		probeInterval:       interval,
 		refreshInterval:     60 * time.Second,
 		desiredServiceState: desired,
@@ -134,6 +147,10 @@ func (s *Session) Refresh(ctx context.Context) (PublishedSnapshot, error) {
 	return published, refreshErr
 }
 
+func installation(executable string) Installation {
+	return Installation{ExecutablePath: boundedPath(executable), Available: executable != ""}
+}
+
 func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 	previous := s.Current().State
 	snapshot := Snapshot{
@@ -146,9 +163,8 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 		NearbyDevices:  previous.NearbyDevices,
 		Activity:       previous.Activity,
 		WebUI:          previous.WebUI,
-		Installation: Installation{ExecutablePath: boundedPath(s.executable),
-			Available: s.executable != ""},
-		Truncation: previous.Truncation,
+		Installation:   installation(syncthing.FindExecutable(s.syncthingBinary)),
+		Truncation:     previous.Truncation,
 	}
 	if err := s.client.Health(ctx); err != nil {
 		snapshot.Connection.Phase = "error"

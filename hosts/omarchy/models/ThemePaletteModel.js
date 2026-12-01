@@ -1,4 +1,5 @@
 .pragma library
+// Host-only: parses the palette for controllers/ThemePaletteController.
 
 var DefaultYellow = "#ebcb8b"
 var DefaultGreen = "#a3be8c"

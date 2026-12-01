@@ -20,6 +20,9 @@ const rescanAllWorkers = 8
 
 // Act serializes, validates, and executes one domain action.
 func (s *Session) Act(ctx context.Context, action string, arguments ActionArguments) ActionResult {
+	if s.readOnly {
+		return rejected("read_only", "actions are disabled for this session")
+	}
 	s.actionMu.Lock()
 	defer s.actionMu.Unlock()
 
@@ -65,12 +68,36 @@ func (s *Session) Act(ctx context.Context, action string, arguments ActionArgume
 		return s.openWebUI(ctx, arguments.DeviceID)
 	case "webui.set-theme":
 		return s.setWebUITheme(ctx, arguments.Theme)
+	case "webui.apply-profile":
+		return s.applyWebProfile(ctx, arguments)
+	case "webui.refresh-profile":
+		return s.refreshWebProfile(ctx, arguments)
+	case "webui.remove-profile":
+		return s.removeWebProfile(ctx)
 	default:
 		return rejected("unsupported_action", "action is not supported")
 	}
 }
 
 func validateActionArguments(action string, arguments ActionArguments) *ActionResult {
+	if action == "webui.apply-profile" || action == "webui.refresh-profile" {
+		base := arguments
+		base.Profile = ""
+		base.Palette = nil
+		if validation := validateActionArguments("folder.rescan-all", base); validation != nil {
+			return validation
+		}
+		if (arguments.Profile == "modern" && len(arguments.Palette) == 0) ||
+			(arguments.Profile == "themed" && len(arguments.Palette) == 12) {
+			return nil
+		}
+		result := rejected("invalid_action", "Web UI profile arguments are invalid")
+		return &result
+	}
+	if arguments.Profile != "" || len(arguments.Palette) != 0 {
+		result := rejected("invalid_action", "palette arguments require a profile action")
+		return &result
+	}
 	if arguments.CreateDirectory && action != "folder.add-existing" {
 		result := rejected("invalid_action", "directory creation is only valid when adding a folder")
 		return &result
@@ -101,7 +128,7 @@ func validateActionArguments(action string, arguments ActionArguments) *ActionRe
 		valid = folderOnly
 	case "folder.dismiss-pending":
 		valid = pendingFolderOnly
-	case "folder.recheck-errors", "folder.rescan-all", "folder.suggest-id",
+	case "folder.recheck-errors", "folder.rescan-all", "folder.suggest-id", "webui.remove-profile",
 		"lifecycle.start", "lifecycle.stop", "lifecycle.enable", "lifecycle.disable":
 		valid = empty
 	case "folder.add-existing":
@@ -167,8 +194,13 @@ func (s *Session) dismissPendingFolder(
 	if !exists {
 		return rejected("pending_folder_missing", "pending folder is no longer available")
 	}
-	if _, exists := folder.OfferedBy[deviceID]; !exists {
+	offer, exists := folder.OfferedBy[deviceID]
+	if !exists {
 		return rejected("pending_folder_missing", "pending folder offer is no longer available")
+	}
+	// Rejected stays rejected: the device's next cluster config would offer it again.
+	if err := s.client.IgnoreFolder(ctx, deviceID, folderID, offer.Label, time.Now()); err != nil {
+		return s.afterAmbiguousMutation(ctx, err)
 	}
 	if err := s.client.DismissPendingFolder(ctx, folderID, deviceID); err != nil {
 		return s.afterAmbiguousMutation(ctx, err)
@@ -466,22 +498,44 @@ func (s *Session) setWebUITheme(ctx context.Context, theme string) ActionResult 
 	if theme == "" || len(theme) > 64 || !safeName.MatchString(theme) {
 		return rejected("theme_invalid", "Web UI theme name is invalid")
 	}
-	setErr := s.client.SetGUITheme(ctx, theme)
-	if setErr != nil && !ambiguousMutation(setErr) {
-		return ActionResult{Error: publicError(setErr)}
+	if gui, err := s.client.GUIConfig(ctx); err == nil && gui.Theme == theme {
+		return s.refreshAfterMutation(ctx)
 	}
-	for attempt := 0; attempt < 6; attempt++ {
-		gui, err := s.client.GUIConfig(ctx)
-		if err == nil && gui.Theme == theme {
-			return s.refreshAfterMutation(ctx)
+	// A GUI change restarts Syncthing's GUI listener, which can drop the reply:
+	// a dropped reply is unknown, and the theme read once the API answers again
+	// decides. A change that did not land is sent once more.
+	for attempt := 0; attempt < 2; attempt++ {
+		setErr := s.client.SetGUITheme(ctx, theme)
+		if setErr != nil && !ambiguousMutation(setErr) {
+			return ActionResult{Error: publicError(setErr)}
 		}
-		select {
-		case <-ctx.Done():
-			return rejected("canceled", "theme verification was canceled")
-		case <-time.After(time.Duration(attempt+1) * 100 * time.Millisecond):
+		gui, err := s.guiAfterRestart(ctx)
+		if err != nil {
+			return s.afterAmbiguousMutation(ctx, err)
+		}
+		if gui.Theme == theme {
+			return s.refreshAfterMutation(ctx)
 		}
 	}
 	return rejected("theme_unverified", "Syncthing did not retain the requested Web UI theme")
+}
+
+// guiAfterRestart reads the GUI config once Syncthing answers again. Being
+// unreachable for longer than a probe interval is the session's own meaning of
+// offline, so the outcome stays unknown then.
+func (s *Session) guiAfterRestart(ctx context.Context) (syncthing.GUIConfig, error) {
+	offline := time.Now().Add(s.ProbeInterval())
+	for {
+		gui, err := s.client.GUIConfig(ctx)
+		if err == nil || !ambiguousMutation(err) || time.Now().After(offline) {
+			return gui, err
+		}
+		select {
+		case <-ctx.Done():
+			return gui, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 }
 
 func (s *Session) verifiedFolder(

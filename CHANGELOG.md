@@ -1,6 +1,46 @@
 # Changelog
 
-Notable changes to Syncshell for Omarchy are documented here.
+Notable changes to Syncshell and its shell adapters are documented here.
+
+## 0.2.5 - 2026-11-21
+
+- move the Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia and Waybar
+  adapters from alpha to beta
+- show the Omarchy panel's data under replacement bars such as Station, until
+  Omarchy gives their widgets a service lookup (omacom/omarchy#11796)
+- show the Omarchy footer shortcut keys such as `[r]` in the theme yellow,
+  like other Omarchy plugin footers
+- remember the folder sort and filters across restarts: Omarchy writes them to
+  the new `[view]` section of `settings.toml` when the view options or the
+  panel close; files without it keep the defaults
+- edit Omarchy's `settings.toml` in place from one parser: saves keep your
+  comments, quoting, CRLF line endings and symlinks, and a hand edit made
+  while the panel is open is no longer overwritten
+- bundle the core with Go 1.27.3
+- support Omarchy 4.5 on Apple Silicon Macs (M1, M2, M3 and MacBook Neo) with
+  the bundled aarch64 core; verify that it maps on 16K- and 64K-page kernels,
+  pin the x86_64 and aarch64 instruction-set baselines, and test it on a
+  native ARM CI runner
+- ask Syncthing to rescan a directory only once while that rescan is still
+  running, so repeated index updates during a pull cannot pile up requests
+- keep the syncing file name visible during bulk syncs: the core no longer
+  stalls for up to minutes on lookups and rescans for files Syncthing already
+  reported, and the Omarchy folder card no longer rebuilds on each update
+- fit the monochrome icons' view box to the mark so the Omarchy 4.5 bar no
+  longer shrinks them below its built-in icons
+- replace the experimental DMS adapter with native folder, device, sharing
+  and invitation workflows
+- target DMS 2.1.2 (Dux Shell) or later: `qs.DCommon.Widgets` controls, the
+  2.0 surface roles and the 2.1 button variants, so dialogs follow the theme
+  like the shell's own; DMS 1.6 and 2.0 are no longer supported
+- show the DMS footer shortcut keys in the theme's warning color, as in
+  Omarchy, with twice the gap between them
+- rename the DMS adapter to `hosts/dux-shell` and `integrations/dux-shell`
+  after the shell's rename; the plugin id and `dms` command are unchanged
+- add adapter-owned Modern and DMS-themed Web UI profiles with explicit
+  cleanup, and require explicit authority for Syncthing service control
+- assemble a reproducible DMS package with bundled Linux workers and a Nix
+  recipe, without installing tools or changing bar placement
 
 ## 0.2.4 - 2026-10-19
 
