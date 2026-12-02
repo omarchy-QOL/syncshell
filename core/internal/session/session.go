@@ -79,8 +79,10 @@ type Session struct {
 	deviceSamples       map[string]deviceTransferSample
 	deviceConfigAddress map[string]string
 
-	remoteMu      sync.Mutex
-	remoteSharing map[string]remoteSharingEntry
+	hydrationInterval time.Duration
+	// Remote sharing from FolderCompletion, guarded by refreshMu.
+	sharing       map[sharingKey]string
+	sharingLoaded bool
 }
 
 // New discovers exactly one target and constructs its sole session.
@@ -111,6 +113,7 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		webProfile:          config.WebProfile,
 		probeInterval:       interval,
 		refreshInterval:     60 * time.Second,
+		hydrationInterval:   5 * time.Second,
 		desiredServiceState: desired,
 		configChanged:       make(chan struct{}, 1),
 		activityRecords:     make(map[string]activityRecord),

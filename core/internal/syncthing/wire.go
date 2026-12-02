@@ -187,6 +187,32 @@ type Event struct {
 	Data json.RawMessage `json:"data"`
 }
 
+// FolderSummaryEvent is the FolderSummary event payload.
+type FolderSummaryEvent struct {
+	Folder  string        `json:"folder"`
+	Summary *FolderStatus `json:"summary"`
+}
+
+// StateChangedEvent is the StateChanged event payload.
+type StateChangedEvent struct {
+	Folder string `json:"folder"`
+	From   string `json:"from"`
+	To     string `json:"to"`
+}
+
+// FolderErrorsEvent is the FolderErrors event payload.
+type FolderErrorsEvent struct {
+	Folder string        `json:"folder"`
+	Errors []FolderError `json:"errors"`
+}
+
+// FolderCompletionEvent is the sharing part of a FolderCompletion payload.
+type FolderCompletionEvent struct {
+	Folder      string `json:"folder"`
+	Device      string `json:"device"`
+	RemoteState string `json:"remoteState"`
+}
+
 // FolderConfig preserves the server's current default folder fields.
 type FolderConfig map[string]any
 

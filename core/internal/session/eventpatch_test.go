@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -20,16 +19,16 @@ func patchTestSession() *Session {
 	}}}
 }
 
-func TestEventPatchesApplyPayloadsWithoutHydration(t *testing.T) {
+func TestApplyEventsPatchesPayloadsWithoutHydration(t *testing.T) {
 	s := patchTestSession()
 	events := []syncthing.Event{
 		{Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"syncing","needTotalItems":4,"needBytes":10,"globalFiles":7,"globalBytes":99}}`)},
 		{Type: "FolderCompletion", Data: []byte(`{"folder":"folder","device":"REMOTE","remoteState":"valid","completion":50}`)},
+		{Type: "FolderErrors", Data: []byte(`{"folder":"folder","errors":[{"path":"b","error":"x"},{"path":"a","error":"y"}]}`)},
 		{Type: "StateChanged", Data: []byte(`{"folder":"folder","from":"syncing","to":"idle"}`)},
 	}
-	changed, hydrate := s.applyEventPatches(events, time.Now())
-	if !changed || hydrate {
-		t.Fatalf("changed=%v hydrate=%v", changed, hydrate)
+	if effect := s.applyEvents(events); effect != (eventEffect{changed: true}) {
+		t.Fatalf("effect = %+v", effect)
 	}
 	current := s.Current()
 	folder := current.State.Folders[0]
@@ -37,115 +36,187 @@ func TestEventPatchesApplyPayloadsWithoutHydration(t *testing.T) {
 		folder.Status.GlobalFiles != 7 || folder.Devices[0].RemoteState != "valid" {
 		t.Fatalf("unexpected patched folder: %#v", folder)
 	}
-	if current.State.Counts.SyncingFolders != 1 || current.Revision != 2 {
+	if errors := folder.Status.Errors; len(errors) != 2 || errors[0].Path != "a" {
+		t.Fatalf("errors were not patched in order: %#v", errors)
+	}
+	if current.State.Counts.SyncingFolders != 1 || current.State.Counts.FolderProblems != 1 ||
+		current.Revision != 2 {
 		t.Fatalf("counts/revision not updated: %#v rev=%d", current.State.Counts, current.Revision)
 	}
-	if entry, fresh := s.cachedRemoteSharing("folder", "REMOTE", time.Now()); !fresh || entry.state != "valid" {
-		t.Fatal("FolderCompletion event did not refresh the sharing cache")
+	if s.sharing[sharingKey{"folder", "REMOTE"}] != "valid" {
+		t.Fatal("FolderCompletion did not record the sharing state")
 	}
-	if changed, _ := s.applyEventPatches(events[2:], time.Now()); changed {
+	if effect := s.applyEvents(events[2:]); effect.changed || s.Current().Revision != 2 {
 		t.Fatal("unchanged payload bumped the revision")
 	}
 }
 
-func TestEventPatchesRequestHydrationWhenPayloadIsInsufficient(t *testing.T) {
-	for name, event := range map[string]syncthing.Event{
-		"empty state change":  {Type: "StateChanged", Data: []byte(`{}`)},
-		"unknown folder":      {Type: "FolderSummary", Data: []byte(`{"folder":"other","summary":{"state":"idle"}}`)},
-		"error transition":    {Type: "StateChanged", Data: []byte(`{"folder":"folder","from":"idle","to":"error"}`)},
-		"pull errors changed": {Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"idle","pullErrors":2}}`)},
-		"malformed summary":   {Type: "FolderSummary", Data: []byte(`not json`)},
+func TestApplyEventsDecisions(t *testing.T) {
+	hydrate := eventEffect{hydrate: true}
+	for name, test := range map[string]struct {
+		event syncthing.Event
+		want  eventEffect
+	}{
+		"activity only":       {syncthing.Event{Type: "LocalIndexUpdated", Data: []byte(`{"folder":"folder"}`)}, eventEffect{}},
+		"config saved":        {syncthing.Event{Type: "ConfigSaved"}, eventEffect{hydrate: true, resetSharing: true}},
+		"cluster config":      {syncthing.Event{Type: "ClusterConfigReceived"}, hydrate},
+		"device connected":    {syncthing.Event{Type: "DeviceConnected"}, hydrate},
+		"empty state change":  {syncthing.Event{Type: "StateChanged", Data: []byte(`{}`)}, hydrate},
+		"unknown folder":      {syncthing.Event{Type: "FolderSummary", Data: []byte(`{"folder":"other","summary":{"state":"idle"}}`)}, hydrate},
+		"malformed summary":   {syncthing.Event{Type: "FolderSummary", Data: []byte(`not json`)}, hydrate},
+		"unknown completion":  {syncthing.Event{Type: "FolderCompletion", Data: []byte(`{"folder":"folder","device":"REMOTE","remoteState":"unknown"}`)}, eventEffect{}},
+		"error transition":    {syncthing.Event{Type: "StateChanged", Data: []byte(`{"folder":"folder","from":"idle","to":"error"}`)}, eventEffect{changed: true, hydrate: true}},
+		"pull errors changed": {syncthing.Event{Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"idle","pullErrors":2}}`)}, eventEffect{changed: true, hydrate: true}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, hydrate := patchTestSession().applyEventPatches([]syncthing.Event{event}, time.Now()); !hydrate {
-				t.Fatal("insufficient payload did not request hydration")
+			if got := patchTestSession().applyEvents([]syncthing.Event{test.event}); got != test.want {
+				t.Fatalf("effect = %+v, want %+v", got, test.want)
 			}
 		})
 	}
 }
 
-// A steady stream of status events must not translate into REST requests;
-// Syncthing emits these continuously on large folders and every completion
-// or status lookup costs seconds of CPU there.
-func TestStatusEventStreamDoesNotQueryExpensiveEndpoints(t *testing.T) {
-	previous := minHydrationInterval
-	minHydrationInterval = 200 * time.Millisecond
-	t.Cleanup(func() { minHydrationInterval = previous })
-
+// An action's refresh reads Syncthing first and publishes later. An event
+// applied in between is newer and must survive.
+func TestEventDuringRefreshIsNotOverwritten(t *testing.T) {
 	api := &testAPI{}
-	var statusCalls, completionCalls, eventCalls atomic.Int32
-	var mu sync.Mutex
-	batches := [][]string{
-		{`{"id":1,"type":"FolderSummary","data":{"folder":"folder","summary":{"state":"syncing","needTotalItems":3}}}`},
-		{`{"id":2,"type":"FolderCompletion","data":{"folder":"folder","device":"REMOTE","remoteState":"paused"}}`},
-		{`{"id":3,"type":"StateChanged","data":{"folder":"folder","from":"idle","to":"scanning"}}`},
-		{`{"id":4,"type":"FolderScanProgress","data":{"folder":"folder"}}`},
-		{`{"id":5,"type":"LocalIndexUpdated","data":{"folder":"folder","filenames":[]}}`},
-	}
-	for id := 6; id < 16; id++ { // a burst of structural events
-		batches = append(batches, []string{`{"id":` + strconv.Itoa(id) + `,"type":"ConfigSaved","data":{}}`})
-	}
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/rest/db/status":
-			statusCalls.Add(1)
-		case "/rest/db/completion":
-			completionCalls.Add(1)
-			writeSessionJSON(w, `{"remoteState":"valid"}`)
-			return
-		case "/rest/events":
-			call := int(eventCalls.Add(1))
-			mu.Lock()
-			defer mu.Unlock()
-			if call == 1 { // cursor initialization
-				writeSessionJSON(w, `[]`)
-				return
-			}
-			if call-2 < len(batches) {
-				writeSessionJSON(w, "["+batches[call-2][0]+"]")
-				return
-			}
-			waitContext(r.Context(), 50*time.Millisecond)
-			writeSessionJSON(w, `[]`)
-			return
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	var hold atomic.Bool
+	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hold.Load() && r.URL.Path == "/rest/db/status" {
+			once.Do(func() { close(entered) })
+			<-release
 		}
 		api.ServeHTTP(w, r)
-	})
-	s := newTestSession(t, handler, "inactive", "LOCAL-ID")
+	}), "inactive", "LOCAL-ID")
 	if _, err := s.Refresh(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	baseStatus, baseCompletion := statusCalls.Load(), completionCalls.Load()
+	hold.Store(true)
+	refreshed, applied := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(refreshed)
+		_, _ = s.Refresh(context.Background())
+	}()
+	<-entered
+	go func() {
+		defer close(applied)
+		s.applyEvents([]syncthing.Event{{Type: "StateChanged",
+			Data: []byte(`{"folder":"folder","from":"idle","to":"syncing"}`)}})
+	}()
+	// Without the lock the event applies at once; with it, it waits.
+	select {
+	case <-applied:
+	case <-time.After(100 * time.Millisecond):
+	}
+	close(release)
+	<-refreshed
+	<-applied
+	if got := s.Current().State.Folders[0].Status.State; got != "syncing" {
+		t.Fatalf("state = %q, the newer event was overwritten", got)
+	}
+}
 
+func TestHydrationGate(t *testing.T) {
+	start := time.Unix(1000, 0)
+	type step struct {
+		at      time.Duration
+		request bool
+		done    bool // another trigger hydrated, e.g. the periodic reconcile
+		want    bool
+	}
+	for name, steps := range map[string][]step{
+		"idle never runs":            {{at: 0}, {at: time.Hour}},
+		"first request runs at once": {{at: 0, request: true, want: true}, {at: time.Minute}},
+		"burst collapses into one trailing run": {
+			{at: 0, request: true, want: true},
+			{at: time.Second, request: true}, {at: 2 * time.Second, request: true},
+			{at: 4999 * time.Millisecond},
+			{at: 5 * time.Second, want: true}, {at: time.Minute}},
+		"quiet period runs at once again": {
+			{at: 0, request: true, want: true}, {at: 10 * time.Second, request: true, want: true}},
+		"other hydration satisfies the request": {
+			{at: 0, request: true, want: true}, {at: time.Second, request: true},
+			{at: 2 * time.Second, done: true}, {at: time.Minute}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			gate := hydrationGate{interval: 5 * time.Second}
+			for i, step := range steps {
+				now := start.Add(step.at)
+				if step.request {
+					gate.request()
+				}
+				if step.done {
+					gate.done(now)
+				}
+				if got := gate.due(now); got != step.want {
+					t.Fatalf("step %d: due = %v, want %v", i, got, step.want)
+				}
+				if step.want {
+					gate.done(now)
+				}
+			}
+		})
+	}
+}
+
+// Syncthing emits status events continuously on large folders and every
+// status or completion lookup costs seconds of CPU there.
+func TestStatusEventStreamDoesNotQueryExpensiveEndpoints(t *testing.T) {
+	api := &testAPI{}
+	var expensive, eventCalls atomic.Int32
+	batches := []string{
+		`[{"id":1,"type":"FolderSummary","data":{"folder":"folder","summary":{"state":"syncing","needTotalItems":3}}}]`,
+		`[{"id":2,"type":"FolderCompletion","data":{"folder":"folder","device":"REMOTE","remoteState":"paused"}}]`,
+		`[{"id":3,"type":"LocalIndexUpdated","data":{"folder":"folder","filenames":[]}}]`,
+		`[{"id":4,"type":"StateChanged","data":{"folder":"folder","from":"syncing","to":"scanning"}}]`,
+	}
+	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/rest/db/completion":
+			expensive.Add(1)
+			writeSessionJSON(w, `{"remoteState":"valid"}`)
+			return
+		case "/rest/db/status", "/rest/folder/errors":
+			expensive.Add(1)
+		case "/rest/events":
+			switch call := int(eventCalls.Add(1)); {
+			case call == 1: // cursor initialization
+				writeSessionJSON(w, `[]`)
+			case call-2 < len(batches):
+				writeSessionJSON(w, batches[call-2])
+			default:
+				<-r.Context().Done()
+			}
+			return
+		}
+		api.ServeHTTP(w, r)
+	}), "inactive", "LOCAL-ID")
+	if _, err := s.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	base := expensive.Load()
 	ctx, cancel := context.WithCancel(context.Background())
 	updates := s.Updates(ctx)
 	defer cancelEventUpdates(t, cancel, updates)
 	deadline := time.After(3 * time.Second)
-	sawPatched := false
-	for !sawPatched {
+	for {
 		select {
 		case update := <-updates:
 			folder := update.State.Folders[0]
-			sawPatched = folder.Status.State == "scanning" &&
-				folder.Status.NeedTotalItems == 3 && folder.Devices[0].RemoteState == "paused"
+			if folder.Status.State != "scanning" {
+				continue
+			}
+			if folder.Status.NeedTotalItems != 3 || folder.Devices[0].RemoteState != "paused" {
+				t.Fatalf("status events were not patched: %#v", folder)
+			}
+			if got := expensive.Load() - base; got != 0 {
+				t.Fatalf("status events caused %d expensive requests", got)
+			}
+			return
 		case <-deadline:
-			t.Fatal("status events were not patched into published state")
+			t.Fatal("status events were not published")
 		}
-	}
-	if statusCalls.Load() != baseStatus || completionCalls.Load() != baseCompletion {
-		t.Fatalf("status events queried REST: status=%d completion=%d",
-			statusCalls.Load()-baseStatus, completionCalls.Load()-baseCompletion)
-	}
-	// Let the ConfigSaved burst drain plus one trailing hydration window.
-	for int(eventCalls.Load()) < len(batches)+2 {
-		select {
-		case <-updates:
-		case <-time.After(3 * time.Second):
-			t.Fatal("event batches were not consumed")
-		}
-	}
-	waitContext(context.Background(), 2*minHydrationInterval)
-	if hydrations := statusCalls.Load() - baseStatus; hydrations < 1 || hydrations > 3 {
-		t.Fatalf("10 structural batches caused %d hydrations, want coalesced 1..3", hydrations)
 	}
 }

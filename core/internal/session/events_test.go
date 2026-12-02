@@ -535,7 +535,7 @@ func TestEventLoopRecoversCursor(t *testing.T) {
 	}
 }
 
-func TestStateChangeAfterFolderErrorPublishesRecoveredState(t *testing.T) {
+func TestSummaryAfterFolderErrorPublishesRecoveredState(t *testing.T) {
 	base := &actionAPI{
 		folders: map[string]syncthing.Folder{"folder": {
 			ID: "folder", Label: "Folder", Path: t.TempDir(),
@@ -564,7 +564,7 @@ func TestStateChangeAfterFolderErrorPublishesRecoveredState(t *testing.T) {
 				return
 			}
 		case <-deadline:
-			t.Fatal("FolderErrors event did not publish recovered state")
+			t.Fatal("folder summary did not publish recovered state")
 		}
 	}
 }
@@ -593,7 +593,8 @@ func (a *folderErrorEventAPI) ServeHTTP(writer http.ResponseWriter, request *htt
 		a.actionAPI.status.NeedTotalItems = 0
 		a.actionAPI.errors = nil
 		a.actionAPI.mu.Unlock()
-		writeSessionJSON(writer, `[{"id":11,"type":"StateChanged","data":{}}]`)
+		writeSessionJSON(writer, `[{"id":11,"type":"FolderSummary",`+
+			`"data":{"folder":"folder","summary":{"state":"idle","pullErrors":0}}}]`)
 	default:
 		<-request.Context().Done()
 	}

@@ -16,7 +16,7 @@ var eventTypes = []string{
 	"ConfigSaved", "ClusterConfigReceived", "FolderCompletion",
 	"DeviceConnected", "DeviceDisconnected", "DevicePaused",
 	"DeviceResumed", "DownloadProgress",
-	"FolderErrors", "FolderPaused", "FolderResumed", "FolderScanProgress",
+	"FolderErrors", "FolderPaused", "FolderResumed",
 	"FolderSummary", "ItemFinished", "ItemStarted", "LocalIndexUpdated",
 	"PendingDevicesChanged", "PendingFoldersChanged", "DeviceDiscovered",
 	"RemoteDownloadProgress", "StateChanged",
@@ -56,8 +56,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 	nextLifecycle := time.Now().Add(s.ProbeInterval())
 	nextTelemetry := time.Now().Add(deviceTelemetryInterval)
 	nextActivity := time.Now().Add(activityCycle)
-	var lastHydration time.Time
-	pendingHydration := false
+	gate := hydrationGate{interval: s.hydrationInterval}
 	for {
 		since, limit := cursor, 256
 		if retry > 0 {
@@ -82,7 +81,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				return
 			}
 			retry++
-			s.reconcileScheduled(ctx, updates, time.Now(),
+			s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 				&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 			continue
 		}
@@ -90,13 +89,13 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if len(events) == 0 || events[len(events)-1].ID < cursor {
 				cursor = 0
 			}
-			s.invalidateRemoteSharing() // events may have been missed
+			s.resetSharing() // events may have been missed
 			published, _ := s.Refresh(ctx)
 			emitLatest(updates, published)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
-			lastHydration, pendingHydration = time.Now(), false
+			gate.done(time.Now())
 			retry = 0
 			continue
 		}
@@ -107,28 +106,27 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if s.processActivityEvents(ctx, events, time.Now()) {
 				emitLatest(updates, s.publishActivity(false, time.Now()))
 			}
-			effect := classifyEvents(events)
-			if gap || effect.invalidate {
-				s.invalidateRemoteSharing()
+			effect := s.applyEvents(events)
+			if gap {
+				s.resetSharing()
 			}
-			patched, insufficient := s.applyEventPatches(events, time.Now())
-			if gap || effect.hydrate || insufficient {
-				pendingHydration = true
-			} else if patched {
+			if effect.changed {
 				emitLatest(updates, s.Current())
 			}
+			if gap || effect.hydrate {
+				gate.request()
+			}
 		}
-		// Coalesce structural changes into at most one hydration per interval;
-		// the 1s event long-poll guarantees the trailing refresh runs promptly.
-		if pendingHydration && time.Since(lastHydration) >= minHydrationInterval {
+		// The 1s event long-poll lets a trailing hydration run promptly.
+		if gate.due(time.Now()) {
 			published, _ := s.Refresh(ctx)
 			emitLatest(updates, published)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
-			lastHydration, pendingHydration = time.Now(), false
+			gate.done(time.Now())
 		}
-		s.reconcileScheduled(ctx, updates, time.Now(),
+		s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 			&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 	}
 }
@@ -137,6 +135,7 @@ func (s *Session) reconcileScheduled(
 	ctx context.Context,
 	updates chan PublishedSnapshot,
 	now time.Time,
+	gate *hydrationGate,
 	nextRefresh, nextLifecycle, nextTelemetry, nextActivity *time.Time,
 ) {
 	select {
@@ -153,6 +152,7 @@ func (s *Session) reconcileScheduled(
 	if !now.Before(*nextRefresh) {
 		published, _ := s.Refresh(ctx)
 		emitLatest(updates, published)
+		gate.done(time.Now())
 		*nextRefresh = now.Add(s.RefreshInterval())
 		*nextLifecycle = now.Add(s.ProbeInterval())
 		*nextTelemetry = now.Add(deviceTelemetryInterval)

@@ -48,7 +48,7 @@ func TestRemoteSharingStatesHydrateAndRecover(t *testing.T) {
 	s := newTestSession(t, handler, "inactive", "LOCAL-ID")
 	check := func(allUnknown, allValid bool) {
 		t.Helper()
-		s.invalidateRemoteSharing()
+		s.resetSharing()
 		snapshot, err := s.Refresh(context.Background())
 		if err != nil || !snapshot.State.Connection.Fresh {
 			t.Fatalf("optional completion failed the local snapshot: %v", err)
@@ -148,67 +148,54 @@ func TestRemoteSharingCancellationLeavesUnknown(t *testing.T) {
 	}
 }
 
-func TestSharingEventsRefreshRemoteState(t *testing.T) {
+func TestSharingEventsAreSubscribed(t *testing.T) {
 	for _, kind := range []string{"ClusterConfigReceived", "FolderCompletion"} {
 		if !slices.Contains(eventTypes, kind) {
 			t.Errorf("%s is not subscribed", kind)
 		}
 	}
-	if effect := classifyEvents([]syncthing.Event{{Type: "ClusterConfigReceived"}}); !effect.hydrate || !effect.invalidate {
-		t.Errorf("ClusterConfigReceived must rehydrate and invalidate sharing: %#v", effect)
-	}
-	if effect := classifyEvents([]syncthing.Event{{Type: "FolderCompletion"}}); effect.hydrate {
-		t.Error("FolderCompletion must be patched from its payload, not rehydrate")
-	}
 }
 
-func TestRemoteSharingIsCachedUntilInvalidated(t *testing.T) {
+func TestRemoteSharingIsQueriedOnceAndThenFollowsEvents(t *testing.T) {
 	var completions atomic.Int32
-	var fail atomic.Bool
+	var offline atomic.Bool
 	api := &testAPI{}
 	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/rest/db/completion" {
+		switch {
+		case r.URL.Path == "/rest/db/completion":
 			completions.Add(1)
-			if fail.Load() {
-				http.Error(w, "unavailable", http.StatusServiceUnavailable)
-				return
-			}
 			writeSessionJSON(w, `{"remoteState":"valid"}`)
+			return
+		case r.URL.Path == "/rest/system/connections" && offline.Load():
+			writeSessionJSON(w, `{"connections":{}}`)
 			return
 		}
 		api.ServeHTTP(w, r)
 	}), "inactive", "LOCAL-ID")
-	refresh := func() string {
+	check := func(step, want string, queries int32) {
 		t.Helper()
 		snapshot, err := s.Refresh(context.Background())
 		if err != nil {
 			t.Fatal(err)
 		}
-		return snapshot.State.Folders[0].Devices[0].RemoteState
-	}
-	for i := 0; i < 3; i++ {
-		if state := refresh(); state != "valid" {
-			t.Fatalf("refresh %d state = %s", i, state)
+		if got := snapshot.State.Folders[0].Devices[0].RemoteState; got != want || completions.Load() != queries {
+			t.Fatalf("%s: state=%s queries=%d, want %s and %d", step, got, completions.Load(), want, queries)
 		}
 	}
-	if completions.Load() != 1 {
-		t.Fatalf("cached sharing state was re-queried: %d requests", completions.Load())
+	completion := func(state string) {
+		s.applyEvents([]syncthing.Event{{Type: "FolderCompletion",
+			Data: []byte(`{"folder":"folder","device":"REMOTE","remoteState":"` + state + `"}`)}})
 	}
-	s.invalidateRemoteSharing()
-	fail.Store(true)
-	refresh()
-	refresh()
-	if completions.Load() != 2 {
-		t.Fatalf("failed lookups are not backed off: %d requests", completions.Load())
-	}
-	s.remoteMu.Lock()
-	for key, entry := range s.remoteSharing {
-		entry.at = entry.at.Add(-remoteSharingFailureTTL)
-		s.remoteSharing[key] = entry
-	}
-	s.remoteMu.Unlock()
-	fail.Store(false)
-	if state := refresh(); state != "valid" || completions.Load() != 3 {
-		t.Fatalf("expired failure was not retried: state=%s requests=%d", state, completions.Load())
-	}
+	check("first load", "valid", 1)
+	check("later hydration", "valid", 1)
+	completion("notSharing")
+	check("event survives hydration", "notSharing", 1)
+	offline.Store(true)
+	check("offline device", "unknown", 1)
+	offline.Store(false)
+	check("reconnect waits for the event", "unknown", 1)
+	completion("valid")
+	check("event after reconnect", "valid", 1)
+	s.applyEvents([]syncthing.Event{{Type: "ConfigSaved"}})
+	check("config change", "valid", 2)
 }
