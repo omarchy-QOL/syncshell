@@ -70,6 +70,8 @@ func (s *Session) loadRemoteSharing(ctx context.Context, folders []Folder,
 		}
 	} else {
 		s.querySharing(ctx, pairs)
+		// Loaded even if the query ran out of its budget: asking again on
+		// every hydration is the load this avoids. Events fill in the rest.
 		s.sharingLoaded = ctx.Err() == nil
 	}
 	// Rebuilding drops removed pairs and devices that went offline.

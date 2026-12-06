@@ -55,6 +55,9 @@ type Session struct {
 	lifecycle       systemduser.Controller
 	webProfile      webprofile.Policy
 
+	// Refresh reads Syncthing, then replaces current. Any other writer of a
+	// field that hydration loads must hold refreshMu, or a running refresh
+	// publishes its older value over it. stateMu only guards access.
 	refreshMu sync.Mutex
 	actionMu  sync.Mutex
 	stateMu   sync.RWMutex
@@ -454,6 +457,8 @@ func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 func (s *Session) publish(snapshot Snapshot) PublishedSnapshot {
 	s.stateMu.Lock()
 	defer s.stateMu.Unlock()
+	// Activity is not hydrated: keep what the event loop published meanwhile.
+	snapshot.Activity = s.current.State.Activity
 	if s.current.Revision == 0 || !reflect.DeepEqual(s.current.State, snapshot) {
 		s.current.Revision++
 		s.current.State = snapshot

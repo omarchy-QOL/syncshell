@@ -73,6 +73,9 @@ func (s *Session) applyFolderSummary(data json.RawMessage) eventEffect {
 		return eventEffect{hydrate: true}
 	}
 	next := normalizeFolderStatus(*payload.Summary, folder.Status.Errors)
+	// A summary computed during a scan can be logged after the StateChanged
+	// that ended it; StateChanged and hydration own the state.
+	next.State = folder.Status.State
 	// The error list is not part of the summary.
 	effect := eventEffect{hydrate: next.PullErrors != folder.Status.PullErrors}
 	effect.changed = !sameFolderNumbers(folder.Status, next)

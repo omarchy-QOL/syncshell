@@ -8,8 +8,8 @@ Notable changes to Syncshell and its shell adapters are documented here.
   `FolderSummary`, `StateChanged`, `FolderErrors` and `FolderCompletion` events
   are now applied from their payloads instead of reloading everything
 - coalesce structural events into at most one reload every 5 seconds
-- query remote sharing only at first load, after configuration changes, own
-  actions and missed events, and otherwise follow `FolderCompletion` events
+- query remote sharing only at first load, after configuration changes and
+  missed events, and otherwise follow `FolderCompletion` events
 - move the Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia and Waybar
   adapters from alpha to beta
 - show the Omarchy panel's data under replacement bars such as Station, until

@@ -118,6 +118,55 @@ func TestEventDuringRefreshIsNotOverwritten(t *testing.T) {
 	}
 }
 
+// Syncthing reads the folder state for a summary before logging it, so a
+// summary from a scan can arrive after the StateChanged that ended the scan.
+func TestLateFolderSummaryDoesNotRestoreState(t *testing.T) {
+	s := patchTestSession()
+	s.current.State.Folders[0].Status.State = "scanning"
+	s.applyEvents([]syncthing.Event{
+		{Type: "StateChanged", Data: []byte(`{"folder":"folder","from":"scanning","to":"idle"}`)},
+		{Type: "FolderSummary", Data: []byte(`{"folder":"folder","summary":{"state":"scanning","globalFiles":3}}`)},
+	})
+	folder := s.Current().State.Folders[0]
+	if folder.Status.State != "idle" || folder.Status.GlobalFiles != 3 {
+		t.Fatalf("state=%q globalFiles=%d, want idle and 3", folder.Status.State, folder.Status.GlobalFiles)
+	}
+}
+
+func TestActivityDuringRefreshIsNotReverted(t *testing.T) {
+	api := &testAPI{}
+	entered, release := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	var hold atomic.Bool
+	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hold.Load() && r.URL.Path == "/rest/db/status" {
+			once.Do(func() { close(entered) })
+			<-release
+		}
+		api.ServeHTTP(w, r)
+	}), "inactive", "LOCAL-ID")
+	if _, err := s.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	hold.Store(true)
+	refreshed := make(chan struct{})
+	go func() {
+		defer close(refreshed)
+		_, _ = s.Refresh(context.Background())
+	}()
+	<-entered
+	now := time.Now()
+	s.activityMu.Lock()
+	s.storeActivity("folder", "report.pdf", "syncing", "", now)
+	s.activityMu.Unlock()
+	s.publishActivity(false, now)
+	close(release)
+	<-refreshed
+	if current := s.Current().State.Activity.Current; current == nil || current.Path != "report.pdf" {
+		t.Fatalf("activity after refresh = %#v, want report.pdf", current)
+	}
+}
+
 func TestHydrationGate(t *testing.T) {
 	start := time.Unix(1000, 0)
 	type step struct {

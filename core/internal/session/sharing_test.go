@@ -198,4 +198,8 @@ func TestRemoteSharingIsQueriedOnceAndThenFollowsEvents(t *testing.T) {
 	check("event after reconnect", "valid", 1)
 	s.applyEvents([]syncthing.Event{{Type: "ConfigSaved"}})
 	check("config change", "valid", 2)
+	// An own action waits for its ConfigSaved instead of querying itself.
+	if result := s.refreshAfterMutation(context.Background()); !result.OK || completions.Load() != 2 {
+		t.Fatalf("own action: ok=%v queries=%d, want no new query", result.OK, completions.Load())
+	}
 }
