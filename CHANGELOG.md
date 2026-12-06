@@ -2,7 +2,7 @@
 
 Notable changes to Syncshell and its shell adapters are documented here.
 
-## Unreleased
+## 0.2.5 - 2026-12-06
 
 - stop redundant Syncthing queries that kept it busy on large folders:
   `FolderSummary`, `StateChanged`, `FolderErrors` and `FolderCompletion` events
@@ -10,9 +10,6 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - coalesce structural events into at most one reload every 5 seconds
 - query remote sharing only at first load, after configuration changes, own
   actions and missed events, and otherwise follow `FolderCompletion` events
-
-## 0.2.5 - 2026-11-21
-
 - move the Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia and Waybar
   adapters from alpha to beta
 - show the Omarchy panel's data under replacement bars such as Station, until
@@ -50,6 +47,24 @@ Notable changes to Syncshell and its shell adapters are documented here.
   cleanup, and require explicit authority for Syncthing service control
 - assemble a reproducible DMS package with bundled Linux workers and a Nix
   recipe, without installing tools or changing bar placement
+- find a Syncthing installed after the shell started on the next refresh,
+  without a shell restart
+- keep a rejected folder request rejected: the folder is added to the
+  device's ignored folders, so the next cluster config does not bring it back
+- decide a Web UI theme change by the theme read after Syncthing's GUI restart
+- bring Illogical Impulse to the Dux standard: Omarchy's header, cards, forms,
+  dialogs, keyboard model and notices, a grouped settings page, and optional
+  Syncthing config and service unit settings
+- pick a pending folder invitation in the Dux and Caelestia add-folder forms,
+  and open the settings file from the Dux, Caelestia and Illogical Impulse
+  settings
+- add an autostart button to the Dux settings page
+- target Noctalia 5.6 (plugin API 56): the panel follows its page up to 580 px
+  and grows to 760 px for the More section
+- let Caelestia forms replace the panel page, group its settings, and show a
+  state chip matching the card action in Caelestia and Dux
+- read "More" and "Less" word first with the chevron after, in Omarchy,
+  Noctalia, Dux and Caelestia
 
 ## 0.2.4 - 2026-10-19
 

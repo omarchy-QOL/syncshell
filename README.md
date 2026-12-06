@@ -322,7 +322,8 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
 | Future  | TBD        | stable DMS, II, Caelestia, Noctalia, Waybar adapters    |
-| 0.2.5   | 2026-11-21 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
+| 0.2.5   | 2026-12-06 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
+|         |            | stop redundant Syncthing queries on large folders       |
 |         |            | show panel data under replacement bars such as Station  |
 |         |            | remember folder sort and filters across restarts        |
 |         |            | color the footer shortcut keys in the theme yellow      |
