@@ -39,16 +39,6 @@ require_command() {
   }
 }
 
-clone_pinned() {
-  local url=$1 commit=$2 target=$3
-
-  git init -q "$target"
-  git -C "$target" remote add origin "$url"
-  git -C "$target" fetch -q --depth=1 origin "$commit"
-  git -C "$target" checkout -q --detach FETCH_HEAD
-  [[ $(git -C "$target" rev-parse HEAD) == "$commit" ]]
-}
-
 restart_vm_shell() {
   if systemctl --user is-active syncshell-shell.service >/dev/null 2>&1; then
     systemctl --user restart syncshell-shell.service
