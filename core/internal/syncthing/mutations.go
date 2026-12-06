@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 // Folder reads one current folder configuration.
@@ -114,6 +115,34 @@ func (c *Client) PendingFolders(ctx context.Context) (PendingFolders, error) {
 	var response PendingFolders
 	err := c.request(ctx, http.MethodGet, "/rest/cluster/pending/folders", nil, true, &response)
 	return response, err
+}
+
+// IgnoredFolder is one entry of a device's ignoredFolders list.
+type IgnoredFolder struct {
+	Time  string `json:"time"`
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// IgnoreFolder adds one folder to a device's ignoredFolders, so the device's
+// later offers of it no longer reach the pending list.
+func (c *Client) IgnoreFolder(ctx context.Context, deviceID, folderID, label string, now time.Time) error {
+	var device struct {
+		IgnoredFolders []IgnoredFolder `json:"ignoredFolders"`
+	}
+	path := "/rest/config/devices/" + url.PathEscape(deviceID)
+	if err := c.request(ctx, http.MethodGet, path, nil, true, &device); err != nil {
+		return err
+	}
+	for _, folder := range device.IgnoredFolders {
+		if folder.ID == folderID {
+			return nil
+		}
+	}
+	ignored := append(device.IgnoredFolders, IgnoredFolder{
+		Time: now.UTC().Format(time.RFC3339), ID: folderID, Label: label})
+	return c.jsonRequest(ctx, http.MethodPatch, path,
+		map[string][]IgnoredFolder{"ignoredFolders": ignored}, nil)
 }
 
 // DismissPendingFolder rejects one folder offer from one device.

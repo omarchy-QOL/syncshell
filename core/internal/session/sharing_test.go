@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync/atomic"
@@ -47,6 +48,7 @@ func TestRemoteSharingStatesHydrateAndRecover(t *testing.T) {
 	s := newTestSession(t, handler, "inactive", "LOCAL-ID")
 	check := func(allUnknown, allValid bool) {
 		t.Helper()
+		s.resetSharing()
 		snapshot, err := s.Refresh(context.Background())
 		if err != nil || !snapshot.State.Connection.Fresh {
 			t.Fatalf("optional completion failed the local snapshot: %v", err)
@@ -102,7 +104,7 @@ func TestRemoteSharingSkipsUnavailablePeersAndBoundsConcurrency(t *testing.T) {
 	}}
 	folders := make([]Folder, 21)
 	for i := range folders {
-		folders[i].ID = "folder"
+		folders[i].ID = fmt.Sprintf("folder-%d", i)
 		for _, device := range devices {
 			folders[i].Devices = append(folders[i].Devices,
 				FolderDevice{ID: device.DeviceID, RemoteState: "unknown"})
@@ -146,10 +148,58 @@ func TestRemoteSharingCancellationLeavesUnknown(t *testing.T) {
 	}
 }
 
-func TestSharingEventsRefreshRemoteState(t *testing.T) {
+func TestSharingEventsAreSubscribed(t *testing.T) {
 	for _, kind := range []string{"ClusterConfigReceived", "FolderCompletion"} {
-		if !slices.Contains(eventTypes, kind) || !requiresHydration([]syncthing.Event{{Type: kind}}) {
-			t.Errorf("%s does not refresh sharing state", kind)
+		if !slices.Contains(eventTypes, kind) {
+			t.Errorf("%s is not subscribed", kind)
 		}
+	}
+}
+
+func TestRemoteSharingIsQueriedOnceAndThenFollowsEvents(t *testing.T) {
+	var completions atomic.Int32
+	var offline atomic.Bool
+	api := &testAPI{}
+	s := newTestSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/rest/db/completion":
+			completions.Add(1)
+			writeSessionJSON(w, `{"remoteState":"valid"}`)
+			return
+		case r.URL.Path == "/rest/system/connections" && offline.Load():
+			writeSessionJSON(w, `{"connections":{}}`)
+			return
+		}
+		api.ServeHTTP(w, r)
+	}), "inactive", "LOCAL-ID")
+	check := func(step, want string, queries int32) {
+		t.Helper()
+		snapshot, err := s.Refresh(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := snapshot.State.Folders[0].Devices[0].RemoteState; got != want || completions.Load() != queries {
+			t.Fatalf("%s: state=%s queries=%d, want %s and %d", step, got, completions.Load(), want, queries)
+		}
+	}
+	completion := func(state string) {
+		s.applyEvents([]syncthing.Event{{Type: "FolderCompletion",
+			Data: []byte(`{"folder":"folder","device":"REMOTE","remoteState":"` + state + `"}`)}})
+	}
+	check("first load", "valid", 1)
+	check("later hydration", "valid", 1)
+	completion("notSharing")
+	check("event survives hydration", "notSharing", 1)
+	offline.Store(true)
+	check("offline device", "unknown", 1)
+	offline.Store(false)
+	check("reconnect waits for the event", "unknown", 1)
+	completion("valid")
+	check("event after reconnect", "valid", 1)
+	s.applyEvents([]syncthing.Event{{Type: "ConfigSaved"}})
+	check("config change", "valid", 2)
+	// An own action waits for its ConfigSaved instead of querying itself.
+	if result := s.refreshAfterMutation(context.Background()); !result.OK || completions.Load() != 2 {
+		t.Fatalf("own action: ok=%v queries=%d, want no new query", result.OK, completions.Load())
 	}
 }

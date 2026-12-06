@@ -16,7 +16,7 @@ var eventTypes = []string{
 	"ConfigSaved", "ClusterConfigReceived", "FolderCompletion",
 	"DeviceConnected", "DeviceDisconnected", "DevicePaused",
 	"DeviceResumed", "DownloadProgress",
-	"FolderErrors", "FolderPaused", "FolderResumed", "FolderScanProgress",
+	"FolderErrors", "FolderPaused", "FolderResumed",
 	"FolderSummary", "ItemFinished", "ItemStarted", "LocalIndexUpdated",
 	"PendingDevicesChanged", "PendingFoldersChanged", "DeviceDiscovered",
 	"RemoteDownloadProgress", "StateChanged",
@@ -43,10 +43,20 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 	if retry < 0 {
 		return
 	}
+	// Seed the cursor before hydration so startup changes are not skipped.
+	if s.Current().Revision == 0 {
+		published, _ := s.Refresh(ctx)
+		emitLatest(updates, published)
+	}
+	// A successful event request does not prove snapshot hydration succeeded.
+	if !s.Current().State.Connection.Online {
+		retry = max(1, retry)
+	}
 	nextRefresh := time.Now().Add(s.RefreshInterval())
 	nextLifecycle := time.Now().Add(s.ProbeInterval())
 	nextTelemetry := time.Now().Add(deviceTelemetryInterval)
 	nextActivity := time.Now().Add(activityCycle)
+	gate := hydrationGate{interval: s.hydrationInterval}
 	for {
 		since, limit := cursor, 256
 		if retry > 0 {
@@ -71,7 +81,7 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				return
 			}
 			retry++
-			s.reconcileScheduled(ctx, updates, time.Now(),
+			s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 				&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 			continue
 		}
@@ -79,29 +89,44 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			if len(events) == 0 || events[len(events)-1].ID < cursor {
 				cursor = 0
 			}
+			s.resetSharing() // events may have been missed
 			published, _ := s.Refresh(ctx)
 			emitLatest(updates, published)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
+			gate.done(time.Now())
 			retry = 0
 			continue
 		}
 		if len(events) > 0 {
 			gap := eventDiscontinuity(cursor, events)
 			cursor = events[len(events)-1].ID
-			if gap || requiresHydration(events) {
-				published, _ := s.Refresh(ctx)
-				emitLatest(updates, published)
-				nextRefresh = time.Now().Add(s.RefreshInterval())
-				nextLifecycle = time.Now().Add(s.ProbeInterval())
-				nextTelemetry = time.Now().Add(deviceTelemetryInterval)
-			}
+			// Report files first: a refresh can take a second under load.
 			if s.processActivityEvents(ctx, events, time.Now()) {
 				emitLatest(updates, s.publishActivity(false, time.Now()))
 			}
+			effect := s.applyEvents(events)
+			if gap {
+				s.resetSharing()
+			}
+			if effect.changed {
+				emitLatest(updates, s.Current())
+			}
+			if gap || effect.hydrate {
+				gate.request()
+			}
 		}
-		s.reconcileScheduled(ctx, updates, time.Now(),
+		// The 1s event long-poll lets a trailing hydration run promptly.
+		if gate.due(time.Now()) {
+			published, _ := s.Refresh(ctx)
+			emitLatest(updates, published)
+			nextRefresh = time.Now().Add(s.RefreshInterval())
+			nextLifecycle = time.Now().Add(s.ProbeInterval())
+			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
+			gate.done(time.Now())
+		}
+		s.reconcileScheduled(ctx, updates, time.Now(), &gate,
 			&nextRefresh, &nextLifecycle, &nextTelemetry, &nextActivity)
 	}
 }
@@ -110,6 +135,7 @@ func (s *Session) reconcileScheduled(
 	ctx context.Context,
 	updates chan PublishedSnapshot,
 	now time.Time,
+	gate *hydrationGate,
 	nextRefresh, nextLifecycle, nextTelemetry, nextActivity *time.Time,
 ) {
 	select {
@@ -126,6 +152,7 @@ func (s *Session) reconcileScheduled(
 	if !now.Before(*nextRefresh) {
 		published, _ := s.Refresh(ctx)
 		emitLatest(updates, published)
+		gate.done(time.Now())
 		*nextRefresh = now.Add(s.RefreshInterval())
 		*nextLifecycle = now.Add(s.ProbeInterval())
 		*nextTelemetry = now.Add(deviceTelemetryInterval)
@@ -176,17 +203,6 @@ func eventDiscontinuity(cursor int64, events []syncthing.Event) bool {
 			return true
 		}
 		expected = event.ID + 1
-	}
-	return false
-}
-
-func requiresHydration(events []syncthing.Event) bool {
-	for _, event := range events {
-		switch event.Type {
-		case "RemoteDownloadProgress", "DownloadProgress", "ItemStarted", "ItemFinished":
-		default:
-			return true
-		}
 	}
 	return false
 }

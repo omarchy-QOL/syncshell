@@ -11,7 +11,7 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --shell)
       [[ $# -ge 2 ]] || {
-        printf 'usage: %s --shell dms|ii|caelestia|waybar\n' "$0" >&2
+        printf 'usage: %s --shell dms|ii|caelestia\n' "$0" >&2
         exit 2
       }
       shell_name=$2
@@ -25,9 +25,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 case $shell_name in
-  dms|ii|caelestia|waybar) ;;
+  dms|ii|caelestia) ;;
   *)
-    printf 'usage: %s --shell dms|ii|caelestia|waybar\n' "$0" >&2
+    printf 'usage: %s --shell dms|ii|caelestia\n' "$0" >&2
     exit 2
     ;;
 esac
@@ -83,7 +83,7 @@ wait_dms_plugin() {
 }
 
 configure_dms_widget() {
-  local settings="$HOME/.config/DankMaterialShell/settings.json"
+  local settings="$HOME/.config/dms/settings.json"
   local position result temporary
 
   if [[ ! -s $settings ]]; then
@@ -100,7 +100,7 @@ configure_dms_widget() {
     done
   fi
   [[ -s $settings ]]
-  temporary=$(mktemp "$HOME/.config/DankMaterialShell/.settings.XXXXXX")
+  temporary=$(mktemp "$HOME/.config/dms/.settings.XXXXXX")
   jq '
     .barConfigs = ((.barConfigs // []) | map(
       if .id == "default" then
@@ -113,13 +113,13 @@ configure_dms_widget() {
 
 install_dms() {
   local assembled="$work/Syncshell"
-  local target="$HOME/.config/DankMaterialShell/plugins/Syncshell"
+  local target="$HOME/.config/dms/plugins/Syncshell"
   local backup
 
   for command_name in dms jq; do
     require_command "$command_name"
   done
-  bash "$repo_root/integrations/dankmaterialshell/assemble.sh" "$assembled"
+  bash "$repo_root/integrations/dux-shell/assemble.sh" "$assembled"
   mkdir -p -- "$(dirname -- "$target")" "$state_root/backups"
   if [[ -e $target ]]; then
     backup="$state_root/backups/dms-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -143,68 +143,22 @@ install_dms() {
 }
 
 install_ii() {
-  local checkout="$work/illogical-impulse"
-  local source_config target_config backup relative
-  readonly ii_commit=42d0aae17b744a38cd05c9044c189bfc9b13869a
-
-  require_command git
-  require_command patch
-  target_config="$HOME/.config/quickshell/ii"
-  [[ -d $target_config ]] || {
-    printf 'Illogical Impulse config is missing: %s\n' "$target_config" >&2
-    exit 1
-  }
-  clone_pinned https://github.com/end-4/dots-hyprland.git \
-    "$ii_commit" "$checkout"
-  bash "$repo_root/integrations/illogical-impulse/apply.sh" "$checkout"
-  source_config="$checkout/dots/.config/quickshell/ii"
-  backup="$state_root/backups/ii-$(date -u +%Y%m%dT%H%M%SZ)"
-  mkdir -p -- "$backup" "$target_config/services" \
-    "$target_config/modules/ii/bar"
-  for relative in services/Syncshell.qml \
-      modules/ii/bar/SyncshellIndicator.qml \
-      modules/ii/bar/SyncshellPopup.qml \
-      modules/ii/bar/BarContent.qml; do
-    [[ ! -e $target_config/$relative ]] \
-      || cp -a --parents -- "$target_config/$relative" "$backup/"
-    install -m 0644 -- "$source_config/$relative" \
-      "$target_config/$relative"
-  done
-  [[ ! -e $target_config/syncshell ]] \
-    || mv -- "$target_config/syncshell" "$backup/syncshell"
-  cp -a -- "$source_config/syncshell" "$target_config/syncshell"
-  restart_vm_shell
+  printf '%s\n' \
+    'Use the checked native installer with an explicit shell root:' \
+    '  bash integrations/illogical-impulse/assemble.sh' \
+    '  python3 dist/illogical-impulse/manage.py check --target /path/to/ii' \
+    'Stop ii, then run install with --shell-stopped; see hosts/illogical-impulse/README.md' >&2
+  exit 2
 }
 
 install_caelestia() {
-  local checkout="$work/caelestia"
-  readonly caelestia_commit=1d0e5a588c61f1d905eba5fe8446ec222d37f50c
-
-  for command_name in cmake git ninja patch; do
-    require_command "$command_name"
-  done
-  clone_pinned https://github.com/caelestia-dots/shell.git \
-    "$caelestia_commit" "$checkout"
-  bash "$repo_root/integrations/caelestia/apply.sh" "$checkout"
-  cmake -S "$checkout" -B "$checkout/build" -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ -DVERSION=2.3.0 \
-    -DGIT_REVISION="$caelestia_commit" \
-    -DINSTALL_QSCONFDIR="$HOME/.config/quickshell/caelestia"
-  cmake --build "$checkout/build"
-  sudo cmake --install "$checkout/build"
-  sudo chown -R "$(id -u):$(id -g)" \
-    "$HOME/.config/quickshell/caelestia"
-  restart_vm_shell
-}
-
-install_waybar() {
-  local bundle="$work/waybar"
-
-  require_command quickshell
-  require_command waybar
-  bash "$repo_root/integrations/waybar/assemble.sh" "$bundle"
-  bash "$bundle/install.sh"
-  restart_vm_shell
+  local target="${XDG_DATA_HOME:-$HOME/.local/share}/caelestia/plugins/syncshell"
+  [[ ! -e $target && ! -L $target ]] || {
+    printf 'plugin target already exists: %s\n' "$target" >&2
+    return 1
+  }
+  bash "$repo_root/integrations/caelestia/assemble.sh" "$target"
+  printf 'Enable syncshell/syncshell in Caelestia plugins and add the syncshell bar entry\n'
 }
 
 (cd -- "$repo_root" && \

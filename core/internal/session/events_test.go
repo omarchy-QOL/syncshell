@@ -172,6 +172,59 @@ func TestActivityNormalizationRotationAndCleanup(t *testing.T) {
 	}
 }
 
+func TestLastFileStaysVisibleBriefly(t *testing.T) {
+	now := time.Unix(100, 0)
+	coreSession := &Session{
+		activityRecords: make(map[string]activityRecord),
+		current:         PublishedSnapshot{Revision: 1},
+	}
+	batch := []syncthing.Event{
+		{Type: "ItemStarted", Data: []byte(`{"folder":"folder","item":"dir/small.txt","action":"update"}`)},
+		{Type: "ItemFinished", Data: []byte(`{"folder":"folder","item":"dir/small.txt"}`)},
+	}
+	coreSession.processActivityEvents(context.Background(), batch, now)
+	shown := coreSession.publishActivity(false, now)
+	if shown.State.Activity.Current == nil || shown.State.Activity.Current.Detail != "small.txt" {
+		t.Fatalf("batched file never reached the panel: %#v", shown.State.Activity)
+	}
+	if len(shown.State.Activity.Files) != 0 {
+		t.Fatalf("finished file still counted as active: %#v", shown.State.Activity.Files)
+	}
+	cleared := coreSession.publishActivity(false, now.Add(lastFileHold+time.Millisecond))
+	if cleared.State.Activity.Current != nil {
+		t.Fatalf("finished file outlived its hold: %#v", cleared.State.Activity.Current)
+	}
+}
+
+func TestLocalIndexSkipsFilesAlreadyReportedFinished(t *testing.T) {
+	api := &actionAPI{folders: map[string]syncthing.Folder{},
+		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+		pending: syncthing.PendingFolders{}, theme: "default"}
+	coreSession := newActionSession(t, api)
+	if _, err := coreSession.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(100, 0)
+	events := []syncthing.Event{
+		{Type: "ItemFinished", Data: []byte(`{"folder":"folder","item":"directory"}`)},
+		{Type: "LocalIndexUpdated", Data: []byte(`{"folder":"folder","filenames":["directory"]}`)},
+	}
+	coreSession.processActivityEvents(context.Background(), events, now)
+	time.Sleep(50 * time.Millisecond)
+	if got := api.rescanCount(); got != 0 {
+		t.Fatalf("pulled directory was rescanned %d times", got)
+	}
+	later := []syncthing.Event{{Type: "LocalIndexUpdated",
+		Data: []byte(`{"folder":"folder","filenames":["directory"]}`)}}
+	coreSession.processActivityEvents(context.Background(), later, now.Add(finishedItemMemory+time.Second))
+	for deadline := time.Now().Add(2 * time.Second); api.rescanCount() != 1; {
+		if time.Now().After(deadline) {
+			t.Fatalf("local directory change was not rescanned: rescans=%d", api.rescanCount())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
 func TestLocalIndexUsesCurrentFileInformation(t *testing.T) {
 	api := &actionAPI{folders: map[string]syncthing.Folder{},
 		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
@@ -187,9 +240,14 @@ func TestLocalIndexUsesCurrentFileInformation(t *testing.T) {
 		t.Fatal("local index did not change activity")
 	}
 	published := coreSession.publishActivity(false, now)
-	if len(published.State.Activity.Files) != 2 || api.rescanCount() != 1 {
-		t.Fatalf("unexpected indexed activity: %#v rescans=%d",
-			published.State.Activity, api.rescanCount())
+	if len(published.State.Activity.Files) != 2 {
+		t.Fatalf("unexpected indexed activity: %#v", published.State.Activity)
+	}
+	for deadline := time.Now().Add(2 * time.Second); api.rescanCount() != 1; {
+		if time.Now().After(deadline) {
+			t.Fatalf("directory was not rescanned: rescans=%d", api.rescanCount())
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	actions := make(map[string]string)
 	for _, activity := range published.State.Activity.Files {
@@ -197,6 +255,33 @@ func TestLocalIndexUsesCurrentFileInformation(t *testing.T) {
 	}
 	if actions["new.txt"] != "syncing" || actions["old.txt"] != "removing" {
 		t.Fatalf("indexed actions were not classified: %v", actions)
+	}
+}
+
+func TestReadOnlySessionDoesNotRescanDirectoriesOrAcceptActions(t *testing.T) {
+	api := &actionAPI{folders: map[string]syncthing.Folder{},
+		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+		pending: syncthing.PendingFolders{}, theme: "default"}
+	coreSession := newActionSession(t, api)
+	coreSession.readOnly = true
+	if _, err := coreSession.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	event := syncthing.Event{Type: "LocalIndexUpdated",
+		Data: []byte(`{"folder":"folder","filenames":["directory","old.txt"]}`)}
+	coreSession.processActivityEvents(context.Background(), []syncthing.Event{event}, time.Now())
+	if api.rescanCount() != 0 {
+		t.Fatal("read-only activity triggered a rescan")
+	}
+	for _, action := range []string{"folder.rescan-all", "folder.pause", "device.remove", "lifecycle.start", "webui.set-theme"} {
+		result := coreSession.Act(context.Background(), action, ActionArguments{})
+		if result.OK || result.Error == nil || result.Error.Code != "read_only" {
+			t.Fatalf("read-only action accepted: %s", action)
+		}
+	}
+	activity := coreSession.publishActivity(false, time.Now()).State.Activity.Files
+	if len(activity) != 1 || activity[0].Action != "removing" {
+		t.Fatal("read-only mode lost activity reporting")
 	}
 }
 
@@ -243,6 +328,77 @@ func TestLocalIndexDeletionAfterUserRescan(t *testing.T) {
 			}
 			t.Fatalf("removal activity missing: %#v", published.State.Activity)
 		})
+	}
+}
+
+func TestUpdatesHydratesAfterSeedingCursor(t *testing.T) {
+	base := &eventAPI{}
+	seeded := make(chan struct{})
+	coreSession := newEventSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/events" {
+			if r.URL.Query().Get("timeout") == "0" {
+				close(seeded)
+				writeSessionJSON(w, `[]`)
+			} else {
+				<-r.Context().Done()
+			}
+			return
+		}
+		select {
+		case <-seeded:
+		default:
+			t.Error("hydration preceded event cursor")
+		}
+		base.ServeHTTP(w, r)
+	}))
+	ctx, cancel := context.WithCancel(context.Background())
+	updates := coreSession.Updates(ctx)
+	defer cancelEventUpdates(t, cancel, updates)
+	select {
+	case first := <-updates:
+		if first.Revision == 0 || !first.State.Connection.Fresh || !first.State.Connection.Online {
+			t.Fatalf("missing initial snapshot: %#v", first)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Updates did not hydrate")
+	}
+}
+
+func TestUpdatesRetriesFailedHydrationWithHealthyEvents(t *testing.T) {
+	base := &eventAPI{}
+	var mu sync.Mutex
+	statusCalls := 0
+	coreSession := newEventSession(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/events" {
+			waitContext(r.Context(), 10*time.Millisecond)
+			writeSessionJSON(w, `[]`)
+			return
+		}
+		if r.URL.Path == "/rest/system/status" {
+			mu.Lock()
+			statusCalls++
+			first := statusCalls == 1
+			mu.Unlock()
+			if first {
+				http.Error(w, "not authorized", http.StatusUnauthorized)
+				return
+			}
+		}
+		base.ServeHTTP(w, r)
+	}))
+	ctx, cancel := context.WithCancel(context.Background())
+	updates := coreSession.Updates(ctx)
+	defer cancelEventUpdates(t, cancel, updates)
+	deadline := time.After(3 * time.Second)
+	for {
+		select {
+		case next := <-updates:
+			if next.State.Connection.Online && next.State.Connection.Fresh {
+				return
+			}
+		case <-deadline:
+			t.Fatal("healthy events left failed startup snapshot unreconciled")
+		}
 	}
 }
 
@@ -379,7 +535,7 @@ func TestEventLoopRecoversCursor(t *testing.T) {
 	}
 }
 
-func TestStateChangeAfterFolderErrorPublishesRecoveredState(t *testing.T) {
+func TestSummaryAfterFolderErrorPublishesRecoveredState(t *testing.T) {
 	base := &actionAPI{
 		folders: map[string]syncthing.Folder{"folder": {
 			ID: "folder", Label: "Folder", Path: t.TempDir(),
@@ -408,7 +564,7 @@ func TestStateChangeAfterFolderErrorPublishesRecoveredState(t *testing.T) {
 				return
 			}
 		case <-deadline:
-			t.Fatal("FolderErrors event did not publish recovered state")
+			t.Fatal("folder summary did not publish recovered state")
 		}
 	}
 }
@@ -437,7 +593,8 @@ func (a *folderErrorEventAPI) ServeHTTP(writer http.ResponseWriter, request *htt
 		a.actionAPI.status.NeedTotalItems = 0
 		a.actionAPI.errors = nil
 		a.actionAPI.mu.Unlock()
-		writeSessionJSON(writer, `[{"id":11,"type":"StateChanged","data":{}}]`)
+		writeSessionJSON(writer, `[{"id":11,"type":"FolderSummary",`+
+			`"data":{"folder":"folder","summary":{"state":"idle","pullErrors":0}}}]`)
 	default:
 		<-request.Context().Done()
 	}
@@ -557,5 +714,40 @@ func cancelEventUpdates(
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("event loop did not cancel")
+	}
+}
+
+func TestSubdirectoryRescanIsNotRepeatedWhileInFlight(t *testing.T) {
+	api := &actionAPI{folders: map[string]syncthing.Folder{},
+		devices: []syncthing.Device{{DeviceID: "LOCAL"}},
+		pending: syncthing.PendingFolders{}, theme: "default",
+		rescanStarted: make(chan struct{}, 1), rescanRelease: make(chan struct{})}
+	coreSession := newActionSession(t, api)
+	ctx := context.Background()
+	coreSession.rescanSubdirectory(ctx, "folder", "directory")
+	select {
+	case <-api.rescanStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first rescan never reached Syncthing")
+	}
+	// Still blocked in Syncthing: the same directory is not asked again.
+	coreSession.rescanSubdirectory(ctx, "folder", "directory")
+	close(api.rescanRelease)
+	for deadline := time.Now().Add(2 * time.Second); coreSession.rescanInFlight("folder", "directory"); {
+		if time.Now().After(deadline) {
+			t.Fatal("finished rescan stayed in flight")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if count := api.rescanCount(); count != 1 {
+		t.Fatalf("rescans while one was in flight: %d", count)
+	}
+	// Once it has finished, the directory can be rescanned again.
+	coreSession.rescanSubdirectory(ctx, "folder", "directory")
+	for deadline := time.Now().Add(2 * time.Second); api.rescanCount() != 2; {
+		if time.Now().After(deadline) {
+			t.Fatalf("a later rescan was dropped: %d", api.rescanCount())
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }

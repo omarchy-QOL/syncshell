@@ -73,27 +73,35 @@ func normalizeFolder(
 		devices = append(devices, FolderDevice{ID: boundedIdentifier(device.DeviceID), RemoteState: "unknown"})
 	}
 	sort.Slice(devices, func(i, j int) bool { return devices[i].ID < devices[j].ID })
-	currentErrors := append([]syncthing.FolderError(nil), errorsResponse.Errors...)
-	sort.Slice(currentErrors, func(i, j int) bool {
-		if currentErrors[i].Path == currentErrors[j].Path {
-			return currentErrors[i].Error < currentErrors[j].Error
-		}
-		return currentErrors[i].Path < currentErrors[j].Path
-	})
-	errors := make([]FolderError, 0, min(len(currentErrors), maxFolderErrors))
-	for _, folderError := range currentErrors[:min(len(currentErrors), maxFolderErrors)] {
-		errors = append(errors, FolderError{Path: boundedLabel(folderError.Path),
-			Error: boundedError(folderError.Error)})
-	}
 	return Folder{
 		ID: boundedIdentifier(folder.ID), Label: boundedLabel(folder.Label),
 		Path: boundedPath(folder.Path), Paused: folder.Paused,
 		MarkerName: boundedIdentifier(folder.MarkerName), Devices: devices,
-		Status: FolderStatus{State: boundedLabel(status.State), Error: boundedError(status.Error),
-			PullErrors: status.PullErrors, NeedTotalItems: status.NeedTotalItems,
-			NeedBytes: status.NeedBytes, GlobalFiles: status.GlobalFiles,
-			GlobalBytes: status.GlobalBytes, Errors: errors},
-	}, max(0, max(status.PullErrors, len(currentErrors))-maxFolderErrors)
+		Status: normalizeFolderStatus(status, normalizeFolderErrors(errorsResponse.Errors)),
+	}, max(0, max(status.PullErrors, len(errorsResponse.Errors))-maxFolderErrors)
+}
+
+func normalizeFolderStatus(status syncthing.FolderStatus, errors []FolderError) FolderStatus {
+	return FolderStatus{State: boundedLabel(status.State), Error: boundedError(status.Error),
+		PullErrors: status.PullErrors, NeedTotalItems: status.NeedTotalItems,
+		NeedBytes: status.NeedBytes, GlobalFiles: status.GlobalFiles,
+		GlobalBytes: status.GlobalBytes, Errors: errors}
+}
+
+func normalizeFolderErrors(wire []syncthing.FolderError) []FolderError {
+	current := append([]syncthing.FolderError(nil), wire...)
+	sort.Slice(current, func(i, j int) bool {
+		if current[i].Path == current[j].Path {
+			return current[i].Error < current[j].Error
+		}
+		return current[i].Path < current[j].Path
+	})
+	result := make([]FolderError, 0, min(len(current), maxFolderErrors))
+	for _, folderError := range current[:min(len(current), maxFolderErrors)] {
+		result = append(result, FolderError{Path: boundedLabel(folderError.Path),
+			Error: boundedError(folderError.Error)})
+	}
+	return result
 }
 
 func normalizePendingFolders(pending syncthing.PendingFolders) map[string]PendingFolder {

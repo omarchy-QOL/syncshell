@@ -34,11 +34,11 @@
 </p>
 
 Syncshell is a quickshell based plugin integration to
-[Syncthing](https://github.com/syncthing/syncthing). It shows syncing
-activity,support multi-folder and multi-device manages and ships an optional
-redesigned Web UI. Versions >= 0.1.8 use a bundled Go core since several Linux
-shell adapters are planned. Omarchy bar integration is stable. Remaining
-adapters are in alpha.
+[Syncthing](https://github.com/syncthing/syncthing). It shows syncing activity,
+supports multi-folder and multi-device manages and ships an optional redesigned
+Web UI. Versions >= 0.1.8 use a bundled Go core since several Linux shell
+adapters are WIP. Omarchy bar integration is stable. Remaining adapters are in
+beta.
 
 ![Redesigned web UI on the left and Syncshell plugin on the right](preview.png)
 
@@ -148,10 +148,11 @@ If UFW is enabled, run `sudo ufw allow syncthing` to allow [device discovery and
 synchronization][firewall].
 
 The plugin supports Omarchy on Linux x86_64 and aarch64, including Apple Silicon
-M1/M2 Macs running Omarchy (stable). Alpha adapters for DankMaterialShell,
-Illogical Impulse, Caelestia, and Waybar are under development; they are not
-officially released and WIP, but can be tested via manual installation on those
-systems: see the `hosts/...` in the source. Daemon mode remains future work.
+M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. Beta adapters for
+Dux Shell (DMS), Illogical Impulse, Caelestia, and Waybar are under development;
+they are not officially released and WIP, but can be tested via manual
+installation on those systems: see the `hosts/...` in the source. Daemon mode
+remains future work.
 
 ## File activity
 
@@ -303,15 +304,16 @@ shared folders.
 
 ## Shell support
 
-| Shell             | Status  | Release plan           |
-| ----------------- | ------- | ---------------------- |
-| Omarchy           | Stable  | stable since 0.1.0     |
-| DankMaterialShell | Alpha   | beta planned for 0.2.3 |
-| Illogical Impulse | Alpha   | beta planned for 0.2.4 |
-| Caelestia         | Alpha   | beta planned for 0.2.5 |
-| Waybar            | Alpha   | beta planned for 0.2.6 |
-| Ambxst            | Planned | TBD                    |
-| iNiR              | Planned | TBD                    |
+| Shell             | Status  | Release plan       |
+| ----------------- | ------- | ------------------ |
+| Omarchy           | Stable  | stable since 0.1.0 |
+| Dux Shell (DMS)   | Beta    | beta since 0.2.5   |
+| Illogical Impulse | Beta    | beta since 0.2.5   |
+| Caelestia         | Beta    | beta since 0.2.5   |
+| Noctalia          | Beta    | beta since 0.2.5   |
+| Waybar            | Beta    | beta since 0.2.5   |
+| Ambxst            | Planned | TBD                |
+| iNiR              | Planned | TBD                |
 
 ## Roadmap and prior releases
 
@@ -319,7 +321,12 @@ See [CHANGELOG.md](CHANGELOG.md) for details.
 
 | Release | Date       | What changed                                            |
 | ------- | ---------- | ------------------------------------------------------- |
-| Future  | TBD        | mature alpha DMS, II, Caelestia, and Waybar adapters    |
+| Future  | TBD        | stable DMS, II, Caelestia, Noctalia, Waybar adapters    |
+| 0.2.5   | 2026-12-06 | move DMS, II, Caelestia, Noctalia, and Waybar to beta   |
+|         |            | stop redundant Syncthing queries on large folders       |
+|         |            | show panel data under replacement bars such as Station  |
+|         |            | remember folder sort and filters across restarts        |
+|         |            | color the footer shortcut keys in the theme yellow      |
 | 0.2.4   | 2026-10-19 | protect adapter messages and tooltips from markup       |
 |         |            | distinguish confirmed and unconfirmed device shares     |
 |         |            | preserve sharing drafts and clean up QML diagnostics    |

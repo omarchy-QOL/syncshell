@@ -5,6 +5,7 @@ import "controllers"
 import "ui/UiConstants.js" as UiConstants
 import "models/FacadeModel.js" as FacadeModel
 import "../../shared/Paths.js" as Paths
+import "Bridge.js" as Bridge
 
 QtObject {
     id: root
@@ -62,6 +63,8 @@ QtObject {
     property string controlError: ""
     readonly property string configuredServiceState: settings.serviceState
     readonly property int probeIntervalSeconds: settings.probeIntervalSeconds
+    readonly property string folderSort: settings.folderSort
+    readonly property var folderFilters: settings.folderFilters
     readonly property string serviceUnitFileState: String(lifecycle.unitFileState || "")
     readonly property var serviceStateDecision: FacadeModel.driftDecision(configuredServiceState, lifecycle)
     readonly property bool serviceStateDrift: settingsReady && canControlService && serviceStateDecision.status === "drift"
@@ -566,6 +569,10 @@ QtObject {
     function cancelSettingsMigration() {
         settings.cancelMigration();
     }
+
+    function setFolderView(sort, groups) {
+        return settings.setFolderView(sort, groups);
+    }
     function clearSettingsNotice() {
         settings.clearNotice();
     }
@@ -652,4 +659,7 @@ QtObject {
         repeat: false
         onTriggered: root.recentlyLinkedFolderId = ""
     }
+
+    Component.onCompleted: Bridge.publish(root)
+    Component.onDestruction: Bridge.clear(root)
 }

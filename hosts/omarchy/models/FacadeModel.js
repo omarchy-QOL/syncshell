@@ -1,4 +1,5 @@
 .pragma library
+// Host-only: Omarchy talks to the core directly, so it projects core state here.
 
 function devices(values) {
   var projected = []
