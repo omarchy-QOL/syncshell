@@ -240,6 +240,28 @@ func TestCancelledSharingLookupLeavesUnknownAndIsAskedAgain(t *testing.T) {
 	}
 }
 
+// A lookup that does not answer within its own budget is not asked again on
+// every refresh; Syncthing's events fill the pair in.
+func TestSharingLookupThatNeverAnswersIsNotAskedAgain(t *testing.T) {
+	api := &sharingAPI{folders: []sharingFolder{{id: "folder", peers: []string{"REMOTE"}}},
+		hold: map[string]chan struct{}{"folder": make(chan struct{})}}
+	s := newTestSession(t, api, "inactive", "LOCAL-ID")
+	s.sharingLookupTimeout = 30 * time.Millisecond
+	for round := 0; round < 3; round++ {
+		if got := remoteState(t, refreshAndLoad(t, s), "folder", "REMOTE"); got != "unknown" {
+			t.Fatalf("state = %s, want unknown", got)
+		}
+	}
+	if lookups := len(api.lookups()); lookups != 1 {
+		t.Fatalf("%d lookups in 3 refreshes, want 1", lookups)
+	}
+	s.applyEvents([]syncthing.Event{{Type: "FolderCompletion",
+		Data: []byte(`{"folder":"folder","device":"REMOTE","remoteState":"valid"}`)}})
+	if got := remoteState(t, s.Current(), "folder", "REMOTE"); got != "valid" {
+		t.Fatalf("state after the event = %s, want valid", got)
+	}
+}
+
 func TestSharingEventsAreSubscribed(t *testing.T) {
 	for _, kind := range []string{"ClusterConfigReceived", "FolderCompletion"} {
 		if !slices.Contains(eventTypes, kind) {

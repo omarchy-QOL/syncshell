@@ -12,8 +12,8 @@ import (
 // Syncthing cannot cancel a completion query, so a lookup is waited for
 // rather than dropped: the work is done either way.
 const (
-	sharingLookupTimeout = 2 * time.Minute
-	sharingWorkers       = 4
+	defaultSharingLookupTimeout = 2 * time.Minute
+	sharingWorkers              = 4
 )
 
 type sharingKey struct {
@@ -144,6 +144,10 @@ func (s *Session) sharingLoop(ctx context.Context, updates chan PublishedSnapsho
 // One-shot commands call it after Refresh; a streaming session runs it in the
 // background. changed is called after each answer that changed public state.
 func (s *Session) LoadSharing(ctx context.Context, changed func()) {
+	budget := s.sharingLookupTimeout
+	if budget <= 0 {
+		budget = defaultSharingLookupTimeout
+	}
 	var workers sync.WaitGroup
 	for i := 0; i < sharingWorkers; i++ {
 		workers.Add(1)
@@ -154,11 +158,17 @@ func (s *Session) LoadSharing(ctx context.Context, changed func()) {
 				if !ok {
 					return
 				}
-				lookup, cancel := context.WithTimeout(ctx, sharingLookupTimeout)
+				lookup, cancel := context.WithTimeout(ctx, budget)
 				completion, err := s.client.FolderCompletion(lookup, job.key.folder, job.key.device)
+				gaveUp := lookup.Err() != nil && ctx.Err() == nil
 				cancel()
 				if err != nil {
-					s.retrySharingLater(job)
+					// A pair that did not answer in minutes is left to
+					// Syncthing's events: asking again on every refresh is the
+					// load this avoids. Any other failure is asked again.
+					if !gaveUp {
+						s.retrySharingLater(job)
+					}
 					continue
 				}
 				if s.applySharingAnswer(job, completion.RemoteState) && changed != nil {

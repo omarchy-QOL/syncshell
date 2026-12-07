@@ -90,6 +90,8 @@ type Session struct {
 	sharingGen   uint64
 	sharingQueue []sharingJob
 	sharingWake  chan struct{}
+	// How long one lookup may take; a test shortens it.
+	sharingLookupTimeout time.Duration
 
 	emitMu        sync.Mutex // the sharing loader must not send on a closed channel
 	updatesClosed bool
@@ -114,22 +116,23 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		desired = "enabled"
 	}
 	return &Session{
-		readOnly:            config.ReadOnly,
-		syncthingBinary:     config.Discovery.SyncthingBinary,
-		client:              client,
-		target:              target,
-		binding:             config.Lifecycle,
-		lifecycle:           systemduser.Controller{Command: config.SystemdCommand},
-		webProfile:          config.WebProfile,
-		probeInterval:       interval,
-		refreshInterval:     60 * time.Second,
-		hydrationInterval:   5 * time.Second,
-		desiredServiceState: desired,
-		configChanged:       make(chan struct{}, 1),
-		sharingWake:         make(chan struct{}, 1),
-		activityRecords:     make(map[string]activityRecord),
-		deviceSamples:       make(map[string]deviceTransferSample),
-		deviceConfigAddress: make(map[string]string),
+		readOnly:             config.ReadOnly,
+		syncthingBinary:      config.Discovery.SyncthingBinary,
+		client:               client,
+		target:               target,
+		binding:              config.Lifecycle,
+		lifecycle:            systemduser.Controller{Command: config.SystemdCommand},
+		webProfile:           config.WebProfile,
+		probeInterval:        interval,
+		refreshInterval:      60 * time.Second,
+		hydrationInterval:    5 * time.Second,
+		desiredServiceState:  desired,
+		configChanged:        make(chan struct{}, 1),
+		sharingWake:          make(chan struct{}, 1),
+		sharingLookupTimeout: defaultSharingLookupTimeout,
+		activityRecords:      make(map[string]activityRecord),
+		deviceSamples:        make(map[string]deviceTransferSample),
+		deviceConfigAddress:  make(map[string]string),
 	}, nil
 }
 

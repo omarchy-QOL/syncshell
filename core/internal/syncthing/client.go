@@ -33,10 +33,11 @@ const (
 
 // Client owns authenticated transport to one selected Syncthing instance.
 type Client struct {
-	target    Target
-	http      *http.Client
-	eventHTTP *http.Client
-	base      string
+	target     Target
+	http       *http.Client
+	eventHTTP  *http.Client
+	lookupHTTP *http.Client
+	base       string
 }
 
 // String returns only nonsecret client identity.
@@ -96,7 +97,14 @@ func NewClient(target Target) (*Client, error) {
 	}
 	eventClient := &http.Client{Transport: transport, Timeout: 70 * time.Second,
 		CheckRedirect: checkRedirect}
-	return &Client{target: target, http: client, eventHTTP: eventClient,
+	// A completion query on a large folder answers after many seconds and
+	// Syncthing cannot cancel it, so only the caller's context bounds the wait
+	// for its headers.
+	slow := transport.Clone()
+	slow.ResponseHeaderTimeout = 0
+	lookupClient := &http.Client{Transport: slow, Timeout: 5 * time.Minute,
+		CheckRedirect: checkRedirect}
+	return &Client{target: target, http: client, eventHTTP: eventClient, lookupHTTP: lookupClient,
 		base: strings.TrimRight(base, "/")}, nil
 }
 
@@ -222,7 +230,8 @@ func (c *Client) FolderStatus(ctx context.Context, folderID string) (FolderStatu
 func (c *Client) FolderCompletion(ctx context.Context, folderID, deviceID string) (FolderCompletion, error) {
 	var response FolderCompletion
 	query := url.Values{"folder": {folderID}, "device": {deviceID}}
-	err := c.request(ctx, http.MethodGet, "/rest/db/completion?"+query.Encode(), nil, true, &response)
+	err := c.requestWith(c.lookupHTTP, ctx, http.MethodGet,
+		"/rest/db/completion?"+query.Encode(), nil, true, &response)
 	return response, err
 }
 
