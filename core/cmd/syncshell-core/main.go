@@ -93,6 +93,13 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		return stream.Run(ctx)
 	case "probe", "status":
 		published, refreshErr := coreSession.Refresh(ctx)
+		if command == "status" && refreshErr == nil {
+			// A one-shot command has no event loop to look sharing up later.
+			lookup, cancel := context.WithTimeout(ctx, 5*time.Second)
+			coreSession.LoadSharing(lookup, nil)
+			cancel()
+			published = coreSession.Current()
+		}
 		encoder := json.NewEncoder(stdout)
 		encoder.SetEscapeHTML(false)
 		if command == "probe" {

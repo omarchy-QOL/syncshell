@@ -10,9 +10,8 @@ import (
 
 // eventEffect is what a batch of events requires beyond activity reporting.
 type eventEffect struct {
-	changed      bool // public state was patched
-	hydrate      bool // the payload is not enough, reload through REST
-	resetSharing bool // remote sharing must be queried again
+	changed bool // public state was patched
+	hydrate bool // the payload is not enough, reload through REST
 }
 
 // applyEvents patches the current state from event payloads, as Syncthing's
@@ -28,10 +27,6 @@ func (s *Session) applyEvents(events []syncthing.Event) eventEffect {
 		effect := s.applyEvent(event)
 		total.changed = total.changed || effect.changed
 		total.hydrate = total.hydrate || effect.hydrate
-		total.resetSharing = total.resetSharing || effect.resetSharing
-	}
-	if total.resetSharing {
-		s.sharingLoaded = false
 	}
 	if total.changed {
 		state := &s.current.State
@@ -56,7 +51,10 @@ func (s *Session) applyEvent(event syncthing.Event) eventEffect {
 	case "FolderCompletion":
 		return s.applyFolderCompletion(event.Data)
 	case "ConfigSaved":
-		return eventEffect{hydrate: true, resetSharing: true}
+		// Syncthing changes a remote folder state only when that device sends
+		// its cluster config, never on a local save. A pair that left and
+		// came back is asked again by the hydration itself.
+		return eventEffect{hydrate: true}
 	default:
 		// Syncthing pushes FolderCompletion itself after a device connects.
 		return eventEffect{hydrate: true}
@@ -124,6 +122,10 @@ func (s *Session) applyFolderCompletion(data json.RawMessage) eventEffect {
 	}
 	key := sharingKey{boundedIdentifier(payload.Folder), boundedIdentifier(payload.Device)}
 	s.storeSharing(key, payload.RemoteState)
+	if s.sharingSeen == nil {
+		s.sharingSeen = make(map[sharingKey]uint64)
+	}
+	s.sharingSeen[key]++ // a lookup that started earlier is now older
 	folder := s.folderRef(payload.Folder)
 	if folder == nil || folder.Paused {
 		return eventEffect{}

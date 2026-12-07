@@ -30,6 +30,7 @@ func (s *Session) Updates(ctx context.Context) <-chan PublishedSnapshot {
 	s.eventsOnce.Do(func() {
 		started = true
 		go s.eventLoop(ctx, updates)
+		go s.sharingLoop(ctx, updates)
 	})
 	if !started {
 		close(updates)
@@ -38,7 +39,12 @@ func (s *Session) Updates(ctx context.Context) <-chan PublishedSnapshot {
 }
 
 func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot) {
-	defer close(updates)
+	defer func() {
+		s.emitMu.Lock()
+		s.updatesClosed = true
+		close(updates)
+		s.emitMu.Unlock()
+	}()
 	cursor, retry := s.initializeEvents(ctx, updates)
 	if retry < 0 {
 		return
@@ -236,8 +242,12 @@ func emitLatest(updates chan PublishedSnapshot, published PublishedSnapshot) {
 		return
 	default:
 	}
+	// Two goroutines emit: never replace a newer snapshot with an older one.
 	select {
-	case <-updates:
+	case waiting, open := <-updates:
+		if open && waiting.Revision > published.Revision {
+			published = waiting
+		}
 	default:
 	}
 	select {

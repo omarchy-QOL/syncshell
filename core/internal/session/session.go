@@ -84,8 +84,15 @@ type Session struct {
 
 	hydrationInterval time.Duration
 	// Remote sharing from FolderCompletion, guarded by refreshMu.
-	sharing       map[sharingKey]string
-	sharingLoaded bool
+	sharing      map[sharingKey]string
+	sharingAsked map[sharingKey]bool   // asked since the last reset
+	sharingSeen  map[sharingKey]uint64 // FolderCompletion events per pair
+	sharingGen   uint64
+	sharingQueue []sharingJob
+	sharingWake  chan struct{}
+
+	emitMu        sync.Mutex // the sharing loader must not send on a closed channel
+	updatesClosed bool
 }
 
 // New discovers exactly one target and constructs its sole session.
@@ -119,6 +126,7 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		hydrationInterval:   5 * time.Second,
 		desiredServiceState: desired,
 		configChanged:       make(chan struct{}, 1),
+		sharingWake:         make(chan struct{}, 1),
 		activityRecords:     make(map[string]activityRecord),
 		deviceSamples:       make(map[string]deviceTransferSample),
 		deviceConfigAddress: make(map[string]string),
@@ -281,7 +289,7 @@ func (s *Session) loadAuthenticated(
 	truncation.NearbyDevices = max(0,
 		len(nearbyDeviceIDs(discovery, devices, status.MyID))-maxNearbyDevices)
 	truncation.FolderErrors = omittedFolderErrors
-	s.loadRemoteSharing(ctx, normalizedFolders, devices, connections, status.MyID)
+	s.loadRemoteSharing(normalizedFolders, devices, connections, status.MyID)
 	return hydratedState{
 		identity: Identity{DeviceID: boundedIdentifier(status.MyID),
 			Version: boundedLabel(version.Version)},

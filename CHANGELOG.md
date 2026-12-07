@@ -2,6 +2,17 @@
 
 Notable changes to Syncshell and its shell adapters are documented here.
 
+## Unreleased
+
+- look remote sharing states up in the background instead of during a
+  refresh: a large folder no longer keeps the shares of other folders at
+  "Remote acceptance unconfirmed", its own shares settle as soon as Syncthing
+  answers, and pausing or resuming a folder no longer waits up to 5 seconds
+  for those lookups (omarchy-QOL/syncshell#142)
+- stop looking remote sharing up again after every local configuration
+  change; a share that was removed and added again, or whose folder was
+  paused, is still asked again
+
 ## 0.2.5 - 2026-12-06
 
 - stop redundant Syncthing queries that kept it busy on large folders:

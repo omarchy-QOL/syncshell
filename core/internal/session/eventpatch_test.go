@@ -58,7 +58,7 @@ func TestApplyEventsDecisions(t *testing.T) {
 		want  eventEffect
 	}{
 		"activity only":       {syncthing.Event{Type: "LocalIndexUpdated", Data: []byte(`{"folder":"folder"}`)}, eventEffect{}},
-		"config saved":        {syncthing.Event{Type: "ConfigSaved"}, eventEffect{hydrate: true, resetSharing: true}},
+		"config saved":        {syncthing.Event{Type: "ConfigSaved"}, eventEffect{hydrate: true}},
 		"cluster config":      {syncthing.Event{Type: "ClusterConfigReceived"}, hydrate},
 		"device connected":    {syncthing.Event{Type: "DeviceConnected"}, hydrate},
 		"empty state change":  {syncthing.Event{Type: "StateChanged", Data: []byte(`{}`)}, hydrate},
@@ -245,6 +245,7 @@ func TestStatusEventStreamDoesNotQueryExpensiveEndpoints(t *testing.T) {
 	if _, err := s.Refresh(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	s.LoadSharing(context.Background(), nil) // the first load asks once
 	base := expensive.Load()
 	ctx, cancel := context.WithCancel(context.Background())
 	updates := s.Updates(ctx)
