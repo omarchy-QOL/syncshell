@@ -44,7 +44,6 @@ ColumnLayout {
     }
     BodyTabFoldersCard {
         Layout.fillWidth: true
-        Layout.fillHeight: true
         controller: root.controller
     }
     // Omarchy's pending requests: one selector with accept and reject.
@@ -65,5 +64,10 @@ ColumnLayout {
         onRejected: (offer, source) => root.controller.requestConfirmation("folder.dismiss-pending", Object.assign({
                     deviceName: root.controller.service.deviceName(offer.deviceId)
                 }, offer), source)
+    }
+    // Spare tab height goes below everything, so both tabs keep one panel
+    // height while the card stays as compact as Omarchy's.
+    Item {
+        Layout.fillHeight: true
     }
 }

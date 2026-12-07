@@ -46,7 +46,6 @@ ColumnLayout {
     }
     BodyTabDevicesCard {
         Layout.fillWidth: true
-        Layout.fillHeight: true
         controller: root.controller
     }
     // Omarchy's pending requests: one selector with accept and dismiss.
@@ -64,5 +63,10 @@ ColumnLayout {
         parentPopout: root.parentPopout
         onAccepted: (device, source) => root.controller.begin("accept-device", device, source)
         onRejected: (device, source) => root.controller.requestConfirmation("device.dismiss-pending", device, source)
+    }
+    // Spare tab height goes below everything, so both tabs keep one panel
+    // height while the card stays as compact as Omarchy's.
+    Item {
+        Layout.fillHeight: true
     }
 }
