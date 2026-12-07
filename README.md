@@ -36,9 +36,8 @@
 Syncshell is a quickshell based plugin integration to
 [Syncthing](https://github.com/syncthing/syncthing). It shows syncing activity,
 supports multi-folder and multi-device manages and ships an optional redesigned
-Web UI. Versions >= 0.1.8 use a bundled Go core since several Linux shell
-adapters are WIP. Omarchy bar integration is stable. Remaining adapters are in
-beta.
+Web UI. Versions >= 0.1.8 use a bundled Go core shared by the Linux shell
+adapters. Omarchy bar integration is stable; the other adapters are in beta.
 
 ![Redesigned web UI on the left and Syncshell plugin on the right](preview.png)
 
@@ -149,10 +148,9 @@ synchronization][firewall].
 
 The plugin supports Omarchy on Linux x86_64 and aarch64, including Apple Silicon
 M1/M2/M3 and MacBook Neo Macs running Omarchy 4.5 or later. Beta adapters for
-Dux Shell (DMS), Illogical Impulse, Caelestia, and Waybar are under development;
-they are not officially released and WIP, but can be tested via manual
-installation on those systems: see the `hosts/...` in the source. Daemon mode
-remains future work.
+Dux Shell (DMS), Illogical Impulse, Caelestia, Noctalia, and Waybar can be
+installed manually on those systems; see `hosts/...` in the source and
+[Shell support](#shell-support). Daemon mode remains future work.
 
 ## File activity
 
