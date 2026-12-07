@@ -59,14 +59,24 @@ print_selection() {
   done <<< "$output"
 }
 
+# Arch's qt6-declarative installs the runner as qml6; NixOS and most other
+# distributions call it qml.
+qml_runner() {
+  command -v qml6 || command -v qml
+}
+
 main() {
-  local float_pid output status
+  local float_pid output runner status
+  if ! runner="$(qml_runner)"; then
+    printf 'Qt QML runner not found (qml6 or qml); install Qt Declarative\n' >&2
+    return 127
+  fi
   float_picker &
   float_pid=$!
   if output="$(
     cd "$HOME"
     env -u QT_QPA_PLATFORMTHEME QT_FORCE_STDERR_LOGGING=1 \
-      qml6 -f "$picker_qml" 2>&1
+      "$runner" -f "$picker_qml" 2>&1
   )"; then
     status=0
   else
