@@ -23,9 +23,9 @@ func (s *Session) lifecycleAction(ctx context.Context, name string) ActionResult
 		return ActionResult{OK: true}
 	}
 	// Hydration must not observe a partially applied unit transition.
-	s.refreshMu.Lock()
+	s.flightMu.Lock()
 	err := s.lifecycle.Apply(ctx, s.binding.Unit, systemduser.Action(name))
-	s.refreshMu.Unlock()
+	s.flightMu.Unlock()
 	if err != nil {
 		return rejected("lifecycle_failed", err.Error())
 	}

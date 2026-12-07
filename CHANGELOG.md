@@ -12,6 +12,10 @@ Notable changes to Syncshell and its shell adapters are documented here.
 - stop looking remote sharing up again after every local configuration
   change; a share that was removed and added again, or whose folder was
   paused, is still asked again
+- keep the panel current while Syncthing answers slowly: a refresh no longer
+  holds back events, so a scan or state change shows at once instead of
+  after the refresh, and an action no longer waits for a refresh that is
+  already running
 
 ## 0.2.5 - 2026-12-06
 

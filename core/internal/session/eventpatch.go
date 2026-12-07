@@ -15,8 +15,8 @@ type eventEffect struct {
 }
 
 // applyEvents patches the current state from event payloads, as Syncthing's
-// own GUI does. Holding refreshMu keeps a running Refresh, which read Syncthing
-// earlier, from publishing over these newer values.
+// own GUI does. It counts what it patched, so a refresh that was reading
+// Syncthing meanwhile keeps these newer values when it merges.
 func (s *Session) applyEvents(events []syncthing.Event) eventEffect {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
@@ -70,6 +70,7 @@ func (s *Session) applyFolderSummary(data json.RawMessage) eventEffect {
 	if folder == nil {
 		return eventEffect{hydrate: true}
 	}
+	s.patchedFolder(folder.ID, func(p *folderPatches) { p.summary++ })
 	next := normalizeFolderStatus(*payload.Summary, folder.Status.Errors)
 	// A summary computed during a scan can be logged after the StateChanged
 	// that ended it; StateChanged and hydration own the state.
@@ -90,6 +91,7 @@ func (s *Session) applyStateChanged(data json.RawMessage) eventEffect {
 	if folder == nil {
 		return eventEffect{hydrate: true}
 	}
+	s.patchedFolder(folder.ID, func(p *folderPatches) { p.state++ })
 	// Error text comes from the REST API.
 	effect := eventEffect{hydrate: payload.To == "error" || payload.From == "error"}
 	if next := boundedLabel(payload.To); folder.Status.State != next {
@@ -109,6 +111,7 @@ func (s *Session) applyFolderErrors(data json.RawMessage) eventEffect {
 	if folder == nil || folder.Status.PullErrors > maxFolderErrors {
 		return eventEffect{hydrate: true}
 	}
+	s.patchedFolder(folder.ID, func(p *folderPatches) { p.errors++ })
 	next := normalizeFolderErrors(payload.Errors)
 	changed := !slices.Equal(folder.Status.Errors, next)
 	folder.Status.Errors = next

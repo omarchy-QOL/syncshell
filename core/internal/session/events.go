@@ -124,9 +124,11 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 			}
 		}
 		// The 1s event long-poll lets a trailing hydration run promptly.
+		if finished := time.Unix(0, s.bgFinished.Load()); finished.After(gate.last) {
+			gate.last = finished // the interval counts from the end of a refresh
+		}
 		if gate.due(time.Now()) {
-			published, _ := s.Refresh(ctx)
-			emitLatest(updates, published)
+			s.refreshInBackground(ctx, updates)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
@@ -156,8 +158,7 @@ func (s *Session) reconcileScheduled(
 		*nextActivity = now.Add(activityCycle)
 	}
 	if !now.Before(*nextRefresh) {
-		published, _ := s.Refresh(ctx)
-		emitLatest(updates, published)
+		s.refreshInBackground(ctx, updates)
 		gate.done(time.Now())
 		*nextRefresh = now.Add(s.RefreshInterval())
 		*nextLifecycle = now.Add(s.ProbeInterval())
@@ -254,4 +255,36 @@ func emitLatest(updates chan PublishedSnapshot, published PublishedSnapshot) {
 	case updates <- published:
 	default:
 	}
+}
+
+// refreshInBackground keeps the event loop reading events while Syncthing is
+// read. Requests made while one refresh runs collapse into one more.
+func (s *Session) refreshInBackground(ctx context.Context, updates chan PublishedSnapshot) {
+	s.bgMu.Lock()
+	if s.bgRunning {
+		s.bgAgain = true
+		s.bgMu.Unlock()
+		return
+	}
+	s.bgRunning = true
+	s.bgMu.Unlock()
+	go func() {
+		for {
+			published, _ := s.Refresh(ctx)
+			s.emitMu.Lock()
+			if !s.updatesClosed {
+				emitLatest(updates, published)
+			}
+			s.emitMu.Unlock()
+			s.bgFinished.Store(time.Now().UnixNano())
+			s.bgMu.Lock()
+			if !s.bgAgain || ctx.Err() != nil {
+				s.bgRunning = false
+				s.bgMu.Unlock()
+				return
+			}
+			s.bgAgain = false
+			s.bgMu.Unlock()
+		}
+	}()
 }
