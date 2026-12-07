@@ -108,7 +108,7 @@ func (c Controller) Probe(
 		return state
 	}
 	state.ActiveState = bounded(properties["ActiveState"], 64)
-	state.UnitFileState = bounded(properties["UnitFileState"], 64)
+	state.UnitFileState = autostartState(bounded(properties["UnitFileState"], 64))
 	state.Available = properties["LoadState"] == "loaded" &&
 		properties["FragmentPath"] != ""
 	state.Active = state.ActiveState == "active" ||
@@ -161,6 +161,17 @@ func (c Controller) show(ctx context.Context, unit string) (map[string]string, e
 		}
 	}
 	return properties, nil
+}
+
+// NixOS links package user units into /etc/systemd/user, so systemd reports
+// them as linked or linked-runtime while nothing wants them: for autostart that
+// is the same as disabled, and enabling them still reports enabled.
+func autostartState(state string) string {
+	switch state {
+	case "linked", "linked-runtime":
+		return "disabled"
+	}
+	return state
 }
 
 func targetMatches(binding Binding, target Target, properties map[string]string) bool {

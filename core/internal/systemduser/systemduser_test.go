@@ -175,13 +175,33 @@ func TestProbeRejectsInvalidUnit(t *testing.T) {
 
 func fakeSystemctl(t *testing.T, active, execStart string) string {
 	t.Helper()
+	return fakeSystemctlUnitFile(t, active, "enabled", execStart)
+}
+
+func fakeSystemctlUnitFile(t *testing.T, active, unitFile, execStart string) string {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "systemctl")
 	contents := "#!/bin/sh\n" +
 		"printf '%s\\n' 'LoadState=loaded' 'ActiveState=" + active +
-		"' 'UnitFileState=enabled' 'FragmentPath=/usr/lib/systemd/user/syncthing.service' " +
+		"' 'UnitFileState=" + unitFile + "' 'FragmentPath=/usr/lib/systemd/user/syncthing.service' " +
 		"'ExecStart=" + execStart + "' 'Environment='\n"
 	if err := os.WriteFile(path, []byte(contents), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestProbeTreatsLinkedUnitFilesAsDisabled(t *testing.T) {
+	for raw, want := range map[string]string{
+		"linked": "disabled", "linked-runtime": "disabled",
+		"enabled": "enabled", "disabled": "disabled", "static": "static",
+	} {
+		command := fakeSystemctlUnitFile(t, "inactive", raw, "/usr/bin/syncthing serve")
+		state := (Controller{Command: command}).Probe(context.Background(),
+			Binding{Authorized: true, Unit: "syncthing.service"},
+			Target{ConfigPath: "/tmp/config.xml", Local: true, Automatic: true}, false)
+		if state.UnitFileState != want {
+			t.Fatalf("unit-file state %q became %q, want %q", raw, state.UnitFileState, want)
+		}
+	}
 }
