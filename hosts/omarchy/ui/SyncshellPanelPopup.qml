@@ -271,11 +271,12 @@ KeyboardPanel {
         }
     }
 
-    // Side cards meet the panel border, outside its content padding.
+    // Side cards end on the inner edge of the panel's frame, so the card's
+    // frame lies on the panel's and the seam is one frame wide, not two.
     Item {
         id: sideCardAnchor
         parent: keyCatcher
-        x: -root.padding - Border.left(root.borderSpec)
+        x: -root.padding
         width: keyCatcher.width
     }
 
