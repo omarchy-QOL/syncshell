@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
@@ -30,7 +31,6 @@ func (s *Session) Updates(ctx context.Context) <-chan PublishedSnapshot {
 	s.eventsOnce.Do(func() {
 		started = true
 		go s.eventLoop(ctx, updates)
-		go s.sharingLoop(ctx, updates)
 	})
 	if !started {
 		close(updates)
@@ -39,11 +39,13 @@ func (s *Session) Updates(ctx context.Context) <-chan PublishedSnapshot {
 }
 
 func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot) {
+	loopCtx, stopSharing := context.WithCancel(ctx)
+	var bg sync.WaitGroup
+	bg.Go(func() { s.runSharingWorkers(loopCtx, false) })
 	defer func() {
-		s.emitMu.Lock()
-		s.updatesClosed = true
+		stopSharing()
+		bg.Wait()
 		close(updates)
-		s.emitMu.Unlock()
 	}()
 	cursor, retry := s.initializeEvents(ctx, updates)
 	if retry < 0 {
@@ -123,12 +125,13 @@ func (s *Session) eventLoop(ctx context.Context, updates chan PublishedSnapshot)
 				gate.request()
 			}
 		}
-		// The 1s event long-poll lets a trailing hydration run promptly.
-		if finished := time.Unix(0, s.bgFinished.Load()); finished.After(gate.last) {
-			gate.last = finished // the interval counts from the end of a refresh
+		if s.sharingChanged.Swap(false) {
+			emitLatest(updates, s.Current())
 		}
+		// The 1s event long-poll lets a trailing hydration run promptly.
 		if gate.due(time.Now()) {
-			s.refreshInBackground(ctx, updates)
+			published, _ := s.Refresh(ctx)
+			emitLatest(updates, published)
 			nextRefresh = time.Now().Add(s.RefreshInterval())
 			nextLifecycle = time.Now().Add(s.ProbeInterval())
 			nextTelemetry = time.Now().Add(deviceTelemetryInterval)
@@ -158,7 +161,8 @@ func (s *Session) reconcileScheduled(
 		*nextActivity = now.Add(activityCycle)
 	}
 	if !now.Before(*nextRefresh) {
-		s.refreshInBackground(ctx, updates)
+		published, _ := s.Refresh(ctx)
+		emitLatest(updates, published)
 		gate.done(time.Now())
 		*nextRefresh = now.Add(s.RefreshInterval())
 		*nextLifecycle = now.Add(s.ProbeInterval())
@@ -243,48 +247,12 @@ func emitLatest(updates chan PublishedSnapshot, published PublishedSnapshot) {
 		return
 	default:
 	}
-	// Two goroutines emit: never replace a newer snapshot with an older one.
 	select {
-	case waiting, open := <-updates:
-		if open && waiting.Revision > published.Revision {
-			published = waiting
-		}
+	case <-updates:
 	default:
 	}
 	select {
 	case updates <- published:
 	default:
 	}
-}
-
-// refreshInBackground keeps the event loop reading events while Syncthing is
-// read. Requests made while one refresh runs collapse into one more.
-func (s *Session) refreshInBackground(ctx context.Context, updates chan PublishedSnapshot) {
-	s.bgMu.Lock()
-	if s.bgRunning {
-		s.bgAgain = true
-		s.bgMu.Unlock()
-		return
-	}
-	s.bgRunning = true
-	s.bgMu.Unlock()
-	go func() {
-		for {
-			published, _ := s.Refresh(ctx)
-			s.emitMu.Lock()
-			if !s.updatesClosed {
-				emitLatest(updates, published)
-			}
-			s.emitMu.Unlock()
-			s.bgFinished.Store(time.Now().UnixNano())
-			s.bgMu.Lock()
-			if !s.bgAgain || ctx.Err() != nil {
-				s.bgRunning = false
-				s.bgMu.Unlock()
-				return
-			}
-			s.bgAgain = false
-			s.bgMu.Unlock()
-		}
-	}()
 }

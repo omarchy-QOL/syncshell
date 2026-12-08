@@ -4,47 +4,48 @@ import (
 	"context"
 	"sort"
 	"sync"
-	"time"
 
 	"github.com/omarchy-QOL/syncshell/core/internal/syncthing"
 )
 
-// Syncthing cannot cancel a completion query, so a lookup is waited for
-// rather than dropped: the work is done either way.
-const (
-	defaultSharingLookupTimeout = 2 * time.Minute
-	sharingWorkers              = 4
-)
+// Syncthing cannot cancel a completion query, so a lookup waits for its answer
+// (bounded by the client's lookup timeout) rather than repeating the work.
+const sharingWorkers = 4
 
 type sharingKey struct {
 	folder, device string
 }
 
-// sharingJob is one pair to look up outside the refresh.
+// sharingEntry records a pair's remote state (empty while pending or offline)
+// and a monotonic sequence token that rejects answers overtaken by events,
+// disconnects, pauses, or resets.
+type sharingEntry struct {
+	state string
+	seq   uint64
+}
+
 type sharingJob struct {
 	key   sharingKey
 	files int
-	gen   uint64 // reset generation the job belongs to
-	seen  uint64 // FolderCompletion events seen for the pair when it was queued
+	seq   uint64
 }
 
-func (s *Session) storeSharing(key sharingKey, state string) {
+func (s *Session) recordSharingEvent(key sharingKey, state string) {
 	if s.sharing == nil {
-		s.sharing = make(map[sharingKey]string)
+		s.sharing = make(map[sharingKey]sharingEntry)
 	}
-	s.sharing[key] = state
+	s.sharingSeq++
+	s.sharing[key] = sharingEntry{state: state, seq: s.sharingSeq}
 }
 
-// resetSharing forgets every remote state and asks again, after events may
-// have been missed. Answers still under way belong to the old generation and
-// are dropped.
+// resetSharing forgets every remote state and asks again after missed events.
+// In-flight lookups carry an older seq and are dropped when they return.
 func (s *Session) resetSharing() {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
-	s.sharingGen++
 	s.sharing = nil
-	s.sharingAsked = nil
 	s.sharingQueue = nil
+	s.sharingSeq++
 }
 
 func knownRemoteState(state string) bool {
@@ -55,9 +56,8 @@ func knownRemoteState(state string) bool {
 	return false
 }
 
-// loadRemoteSharing fills in the remote states already known and queues the
-// pairs never asked. It does no I/O: /rest/db/completion costs seconds on a
-// large folder, and a refresh holds refreshMu.
+// loadRemoteSharing applies known remote states without I/O and queues any
+// unasked connected pairs for background lookup, small folders first.
 func (s *Session) loadRemoteSharing(folders []Folder, devices []syncthing.Device,
 	connections syncthing.Connections, localID string,
 ) {
@@ -65,7 +65,6 @@ func (s *Session) loadRemoteSharing(folders []Folder, devices []syncthing.Device
 	for _, device := range devices {
 		connected[device.DeviceID] = !device.Paused && connections.Connections[device.DeviceID].Connected
 	}
-	known := make(map[sharingKey]string)
 	configured := make(map[sharingKey]bool)
 	var unasked []sharingJob
 	for _, folder := range folders {
@@ -80,154 +79,134 @@ func (s *Session) loadRemoteSharing(folders []Folder, devices []syncthing.Device
 			key := sharingKey{folder.ID, member.ID}
 			configured[key] = true
 			if !connected[member.ID] {
+				// Offline peers lose cached state and rely on FolderCompletion
+				// on reconnect; bumping seq drops any pre-disconnect lookup.
+				if _, ok := s.sharing[key]; ok {
+					s.sharingSeq++
+					s.sharing[key] = sharingEntry{seq: s.sharingSeq}
+				}
 				continue
 			}
-			if state, exists := s.sharing[key]; exists {
-				member.RemoteState = state
-				known[key] = state
+			if entry, ok := s.sharing[key]; ok {
+				if entry.state != "" {
+					member.RemoteState = entry.state
+				}
+				continue
 			}
-			if !s.sharingAsked[key] {
-				unasked = append(unasked, sharingJob{key: key, files: folder.Status.GlobalFiles,
-					gen: s.sharingGen, seen: s.sharingSeen[key]})
+			if s.sharing == nil {
+				s.sharing = make(map[sharingKey]sharingEntry)
 			}
+			s.sharingSeq++
+			s.sharing[key] = sharingEntry{seq: s.sharingSeq}
+			unasked = append(unasked, sharingJob{key, folder.Status.GlobalFiles, s.sharingSeq})
 		}
 	}
-	// A device that went offline loses its state and gets it back from the
-	// FolderCompletion event Syncthing pushes when it reconnects. A pair that
-	// was unshared or whose folder was paused is asked again when it returns:
-	// Syncthing announces neither.
-	s.sharing = known
-	for key := range s.sharingAsked {
+	// Dropping paused or unshared pairs asks them again when they return.
+	for key := range s.sharing {
 		if !configured[key] {
-			delete(s.sharingAsked, key)
+			delete(s.sharing, key)
 		}
 	}
 	if len(unasked) == 0 {
 		return
 	}
-	if s.sharingAsked == nil {
-		s.sharingAsked = make(map[sharingKey]bool)
-	}
-	for _, job := range unasked {
-		s.sharingAsked[job.key] = true
-	}
-	// Small folders answer at once, so they go first.
 	s.sharingQueue = append(s.sharingQueue, unasked...)
 	sort.SliceStable(s.sharingQueue, func(i, j int) bool {
 		return s.sharingQueue[i].files < s.sharingQueue[j].files
 	})
+	s.wakeSharing()
+}
+
+// LoadSharing looks up every queued pair and returns once nothing is queued or
+// under way, for one-shot commands. Streaming sessions keep the same workers
+// waiting so a pair queued during a slow lookup is taken at once.
+func (s *Session) LoadSharing(ctx context.Context) { s.runSharingWorkers(ctx, true) }
+
+func (s *Session) runSharingWorkers(ctx context.Context, untilIdle bool) {
+	var workers sync.WaitGroup
+	for range sharingWorkers {
+		workers.Go(func() {
+			for ctx.Err() == nil {
+				job, ok, idle := s.nextSharingJob()
+				if !ok {
+					if untilIdle && idle {
+						s.wakeSharing() // let sibling workers exit too
+						return
+					}
+					select {
+					case <-ctx.Done():
+						return
+					case <-s.sharingWake:
+					}
+					continue
+				}
+				completion, err := s.client.FolderCompletion(ctx, job.key.folder, job.key.device)
+				s.applySharingAnswer(job, completion.RemoteState, err)
+				s.wakeSharing()
+			}
+		})
+	}
+	workers.Wait()
+}
+
+func (s *Session) wakeSharing() {
 	select {
 	case s.sharingWake <- struct{}{}:
 	default:
 	}
 }
 
-// sharingLoop looks up queued pairs while the session streams updates.
-func (s *Session) sharingLoop(ctx context.Context, updates chan PublishedSnapshot) {
-	for {
-		s.LoadSharing(ctx, func() {
-			s.emitMu.Lock()
-			if !s.updatesClosed {
-				emitLatest(updates, s.Current())
-			}
-			s.emitMu.Unlock()
-		})
-		select {
-		case <-ctx.Done():
-			return
-		case <-s.sharingWake:
-		}
-	}
-}
-
-// LoadSharing looks up every queued pair and returns when the queue is empty.
-// One-shot commands call it after Refresh; a streaming session runs it in the
-// background. changed is called after each answer that changed public state.
-func (s *Session) LoadSharing(ctx context.Context, changed func()) {
-	budget := s.sharingLookupTimeout
-	if budget <= 0 {
-		budget = defaultSharingLookupTimeout
-	}
-	var workers sync.WaitGroup
-	for i := 0; i < sharingWorkers; i++ {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for ctx.Err() == nil {
-				job, ok := s.nextSharingJob()
-				if !ok {
-					return
-				}
-				lookup, cancel := context.WithTimeout(ctx, budget)
-				completion, err := s.client.FolderCompletion(lookup, job.key.folder, job.key.device)
-				gaveUp := lookup.Err() != nil && ctx.Err() == nil
-				cancel()
-				if err != nil {
-					// A pair that did not answer in minutes is left to
-					// Syncthing's events: asking again on every refresh is the
-					// load this avoids. Any other failure is asked again.
-					if !gaveUp {
-						s.retrySharingLater(job)
-					}
-					continue
-				}
-				if s.applySharingAnswer(job, completion.RemoteState) && changed != nil {
-					changed()
-				}
-			}
-		}()
-	}
-	workers.Wait()
-}
-
-func (s *Session) nextSharingJob() (sharingJob, bool) {
+// nextSharingJob claims the next valid pair; idle reports that nothing is
+// queued and no lookup is under way.
+func (s *Session) nextSharingJob() (job sharingJob, ok, idle bool) {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
 	for len(s.sharingQueue) > 0 {
-		job := s.sharingQueue[0]
+		job = s.sharingQueue[0]
 		s.sharingQueue = s.sharingQueue[1:]
-		if job.gen == s.sharingGen && s.sharingAsked[job.key] {
-			return job, true
+		if entry, exists := s.sharing[job.key]; exists && entry.seq == job.seq {
+			s.sharingUnderWay++
+			if len(s.sharingQueue) > 0 {
+				s.wakeSharing()
+			}
+			return job, true, false
 		}
 	}
-	return sharingJob{}, false
+	return sharingJob{}, false, s.sharingUnderWay == 0
 }
 
-// applySharingAnswer patches one looked-up state like a FolderCompletion
-// event. An answer is dropped when a reset or a newer event overtook it.
-func (s *Session) applySharingAnswer(job sharingJob, state string) bool {
+// applySharingAnswer patches one looked-up state unless overtaken by an event,
+// disconnect, pause, or reset.
+func (s *Session) applySharingAnswer(job sharingJob, state string, err error) {
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
-	if job.gen != s.sharingGen || s.sharingSeen[job.key] != job.seen ||
-		!s.sharingAsked[job.key] || !knownRemoteState(state) {
-		return false
+	s.sharingUnderWay--
+	entry, ok := s.sharing[job.key]
+	if err != nil || !ok || entry.seq != job.seq || !knownRemoteState(state) {
+		return
 	}
-	s.storeSharing(job.key, state)
+	s.sharing[job.key] = sharingEntry{state: state, seq: job.seq}
 	s.stateMu.Lock()
 	defer s.stateMu.Unlock()
-	folder := s.folderRef(job.key.folder)
+	if s.patchFolderRemoteState(job.key, state) {
+		s.current.Revision++
+		s.sharingChanged.Store(true) // eventLoop emits it
+	}
+}
+
+// patchFolderRemoteState updates one member's remote state; stateMu must be held.
+func (s *Session) patchFolderRemoteState(key sharingKey, state string) bool {
+	folder := s.folderRef(key.folder)
 	if folder == nil || folder.Paused {
 		return false
 	}
 	changed := false
 	for index := range folder.Devices {
 		member := &folder.Devices[index]
-		if member.ID == job.key.device && member.RemoteState != state {
+		if member.ID == key.device && member.RemoteState != state {
 			member.RemoteState = state
 			changed = true
 		}
 	}
-	if changed {
-		s.current.Revision++
-	}
 	return changed
-}
-
-// retrySharingLater lets a later hydration queue a pair whose lookup failed.
-func (s *Session) retrySharingLater(job sharingJob) {
-	s.refreshMu.Lock()
-	defer s.refreshMu.Unlock()
-	if job.gen == s.sharingGen {
-		delete(s.sharingAsked, job.key)
-	}
 }

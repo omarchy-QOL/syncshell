@@ -40,16 +40,6 @@ type hydratedState struct {
 	nearbyDevices  []NearbyDevice
 	webUI          WebUI
 	truncation     Truncation
-	sharing        *sharingInput
-}
-
-// sharingInput is what the merge needs from the reads: the inputs of remote
-// sharing, and the telemetry count from when the connections were read.
-type sharingInput struct {
-	devices     []syncthing.Device
-	connections syncthing.Connections
-	localID     string
-	devicesSeen uint64
 }
 
 // Session owns refresh, public state, lifecycle classification, and mutation
@@ -66,29 +56,13 @@ type Session struct {
 	lifecycle       systemduser.Controller
 	webProfile      webprofile.Policy
 
-	// refreshMu is the writer lock for everything a refresh loads. It is never
-	// held while Syncthing or systemd is read: a refresh reads first and then
-	// merges, so events, telemetry and sharing answers are applied meanwhile.
-	// The merge keeps what they changed during the reads (folderSeq,
-	// devicesSeq). Refreshes may overlap, so an action does not wait for the
-	// background one; the one that started later wins. stateMu only guards
-	// access to current.
-	refreshMu     sync.Mutex
-	flightStarted uint64 // guarded by refreshMu, like the next three
-	flightMerged  uint64
-	folderSeq     map[string]folderPatches
-	devicesSeq    uint64 // bumped by device telemetry
-	// flightMu is held for reading by a refresh and by a lifecycle probe, and
-	// for writing to keep both out of a unit transition.
-	flightMu   sync.RWMutex
-	auxMu      sync.Mutex // externalLatched, deviceSamples, deviceConfigAddress
-	bgMu       sync.Mutex
-	bgRunning  bool
-	bgAgain    bool
-	bgFinished atomic.Int64 // when the last background refresh ended
-	actionMu   sync.Mutex
-	stateMu    sync.RWMutex
-	current    PublishedSnapshot
+	// Refresh reads Syncthing, then replaces current. Any other writer of a
+	// field that hydration loads must hold refreshMu, or a running refresh
+	// publishes its older value over it. stateMu only guards access.
+	refreshMu sync.Mutex
+	actionMu  sync.Mutex
+	stateMu   sync.RWMutex
+	current   PublishedSnapshot
 
 	configMu            sync.RWMutex
 	probeInterval       time.Duration
@@ -111,17 +85,12 @@ type Session struct {
 
 	hydrationInterval time.Duration
 	// Remote sharing from FolderCompletion, guarded by refreshMu.
-	sharing      map[sharingKey]string
-	sharingAsked map[sharingKey]bool   // asked since the last reset
-	sharingSeen  map[sharingKey]uint64 // FolderCompletion events per pair
-	sharingGen   uint64
-	sharingQueue []sharingJob
-	sharingWake  chan struct{}
-	// How long one lookup may take; a test shortens it.
-	sharingLookupTimeout time.Duration
-
-	emitMu        sync.Mutex // the sharing loader must not send on a closed channel
-	updatesClosed bool
+	sharing         map[sharingKey]sharingEntry
+	sharingSeq      uint64
+	sharingQueue    []sharingJob
+	sharingUnderWay int
+	sharingWake     chan struct{}
+	sharingChanged  atomic.Bool // an answer was applied outside the event loop
 }
 
 // New discovers exactly one target and constructs its sole session.
@@ -143,23 +112,22 @@ func New(ctx context.Context, config Config) (*Session, error) {
 		desired = "enabled"
 	}
 	return &Session{
-		readOnly:             config.ReadOnly,
-		syncthingBinary:      config.Discovery.SyncthingBinary,
-		client:               client,
-		target:               target,
-		binding:              config.Lifecycle,
-		lifecycle:            systemduser.Controller{Command: config.SystemdCommand},
-		webProfile:           config.WebProfile,
-		probeInterval:        interval,
-		refreshInterval:      60 * time.Second,
-		hydrationInterval:    5 * time.Second,
-		desiredServiceState:  desired,
-		configChanged:        make(chan struct{}, 1),
-		sharingWake:          make(chan struct{}, 1),
-		sharingLookupTimeout: defaultSharingLookupTimeout,
-		activityRecords:      make(map[string]activityRecord),
-		deviceSamples:        make(map[string]deviceTransferSample),
-		deviceConfigAddress:  make(map[string]string),
+		readOnly:            config.ReadOnly,
+		syncthingBinary:     config.Discovery.SyncthingBinary,
+		client:              client,
+		target:              target,
+		binding:             config.Lifecycle,
+		lifecycle:           systemduser.Controller{Command: config.SystemdCommand},
+		webProfile:          config.WebProfile,
+		probeInterval:       interval,
+		refreshInterval:     60 * time.Second,
+		hydrationInterval:   5 * time.Second,
+		desiredServiceState: desired,
+		configChanged:       make(chan struct{}, 1),
+		sharingWake:         make(chan struct{}, 1),
+		activityRecords:     make(map[string]activityRecord),
+		deviceSamples:       make(map[string]deviceTransferSample),
+		deviceConfigAddress: make(map[string]string),
 	}, nil
 }
 
@@ -186,132 +154,19 @@ func (s *Session) RefreshInterval() time.Duration {
 
 // Refresh rebuilds authoritative state through the one selected client.
 func (s *Session) Refresh(ctx context.Context) (PublishedSnapshot, error) {
-	s.flightMu.RLock()
-	defer s.flightMu.RUnlock()
-	s.refreshMu.Lock()
-	s.flightStarted++
-	flight := s.flightStarted
-	seen := s.patchesSeen()
-	s.refreshMu.Unlock()
-
-	snapshot, sharing, refreshErr := s.hydrate(ctx) // reads Syncthing, holds no writer lock
-
 	s.refreshMu.Lock()
 	defer s.refreshMu.Unlock()
-	if flight < s.flightMerged { // a refresh that started later already published
-		return s.Current(), refreshErr
-	}
-	s.flightMerged = flight
-	if sharing != nil {
-		seen.devices = sharing.devicesSeen
-	}
-	s.mergeNewerState(&snapshot, seen, refreshErr != nil)
-	if sharing != nil {
-		s.loadRemoteSharing(snapshot.Folders, sharing.devices, sharing.connections, sharing.localID)
-	}
+
+	snapshot, refreshErr := s.hydrate(ctx)
 	published := s.publish(snapshot)
 	return published, refreshErr
-}
-
-// folderPatches counts the events that patched a folder, by the fields
-// each kind of event carries.
-type folderPatches struct {
-	state   uint64 // StateChanged
-	summary uint64 // FolderSummary
-	errors  uint64 // FolderErrors
-}
-
-// mergeNewerState keeps what events patched while the refresh was reading.
-// The refresh read each folder at some unknown earlier moment, so an event
-// wins, but only for the fields it carries: no second refresh is needed.
-func (s *Session) mergeNewerState(snapshot *Snapshot, seen patchesSeen, failed bool) {
-	current := s.Current().State
-	if failed { // the snapshot carries the state from before the reads
-		snapshot.Identity, snapshot.Devices, snapshot.Folders = current.Identity, current.Devices, current.Folders
-		snapshot.PendingFolders, snapshot.PendingDevices = current.PendingFolders, current.PendingDevices
-		snapshot.NearbyDevices, snapshot.WebUI, snapshot.Truncation = current.NearbyDevices, current.WebUI, current.Truncation
-		return
-	}
-	for index := range snapshot.Folders {
-		status := &snapshot.Folders[index].Status
-		now, before := s.folderSeq[snapshot.Folders[index].ID], seen.folders[snapshot.Folders[index].ID]
-		patched := findFolder(current.Folders, snapshot.Folders[index].ID)
-		if patched == nil || now == before {
-			continue
-		}
-		if now.state != before.state {
-			status.State = patched.Status.State
-		}
-		if now.summary != before.summary {
-			status.Error, status.PullErrors = patched.Status.Error, patched.Status.PullErrors
-			status.NeedTotalItems, status.NeedBytes = patched.Status.NeedTotalItems, patched.Status.NeedBytes
-			status.GlobalFiles, status.GlobalBytes = patched.Status.GlobalFiles, patched.Status.GlobalBytes
-		}
-		if now.errors != before.errors {
-			status.Errors = patched.Status.Errors
-		}
-	}
-	if s.devicesSeq != seen.devices { // telemetry read the connections later
-		for index := range snapshot.Devices {
-			device := &snapshot.Devices[index]
-			for _, newer := range current.Devices {
-				if newer.ID == device.ID {
-					device.Connected, device.Address = newer.Connected, newer.Address
-					device.DownloadBps, device.UploadBps = newer.DownloadBps, newer.UploadBps
-				}
-			}
-		}
-	}
-	snapshot.Counts = normalizedCounts(snapshot.Devices, snapshot.Folders, snapshot.Identity.DeviceID)
-	s.configMu.RLock()
-	snapshot.Lifecycle.DesiredState = s.desiredServiceState
-	s.configMu.RUnlock()
-}
-
-// patchesSeen is what other writers had changed when a read of Syncthing
-// began. refreshMu must be held to take it.
-type patchesSeen struct {
-	folders map[string]folderPatches
-	devices uint64
-	merged  uint64 // the last refresh that had published
-}
-
-func (s *Session) patchesSeen() patchesSeen {
-	folders := make(map[string]folderPatches, len(s.folderSeq))
-	for id, patches := range s.folderSeq {
-		folders[id] = patches
-	}
-	return patchesSeen{folders, s.devicesSeq, s.flightMerged}
-}
-
-func (s *Session) setExternalLatched(latched bool) {
-	s.auxMu.Lock()
-	s.externalLatched = latched
-	s.auxMu.Unlock()
-}
-
-func (s *Session) isExternalLatched() bool {
-	s.auxMu.Lock()
-	defer s.auxMu.Unlock()
-	return s.externalLatched
-}
-
-// patchedFolder returns the folder's event counters to bump; refreshMu must
-// be held.
-func (s *Session) patchedFolder(id string, bump func(*folderPatches)) {
-	if s.folderSeq == nil {
-		s.folderSeq = make(map[string]folderPatches)
-	}
-	patches := s.folderSeq[id]
-	bump(&patches)
-	s.folderSeq[id] = patches
 }
 
 func installation(executable string) Installation {
 	return Installation{ExecutablePath: boundedPath(executable), Available: executable != ""}
 }
 
-func (s *Session) hydrate(ctx context.Context) (Snapshot, *sharingInput, error) {
+func (s *Session) hydrate(ctx context.Context) (Snapshot, error) {
 	previous := s.Current().State
 	snapshot := Snapshot{
 		Connection:     Connection{Phase: "loading", Endpoint: s.client.Endpoint()},
@@ -330,7 +185,7 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, *sharingInput, error) 
 		snapshot.Connection.Phase = "error"
 		snapshot.Connection.Error = publicError(err)
 		snapshot.Lifecycle = s.failureLifecycle(ctx)
-		return snapshot, nil, err
+		return snapshot, err
 	}
 	snapshot.Connection.Healthy = true
 
@@ -343,8 +198,8 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, *sharingInput, error) 
 		snapshot.Lifecycle.TargetMatch = false
 		snapshot.Lifecycle.CanControl = false
 		snapshot.Lifecycle.CanStart = false
-		s.setExternalLatched(true)
-		return snapshot, nil, err
+		s.externalLatched = true
+		return snapshot, err
 	}
 	snapshot.Connection.Authorized = true
 	if expected := s.target.ExpectedDeviceID; expected != "" && expected != status.MyID {
@@ -357,14 +212,13 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, *sharingInput, error) 
 		snapshot.Lifecycle.TargetMatch = false
 		snapshot.Lifecycle.CanControl = false
 		snapshot.Lifecycle.CanStart = false
-		s.setExternalLatched(true)
-		return snapshot, nil, err
+		s.externalLatched = true
+		return snapshot, err
 	}
 
 	hydrated, err := s.loadAuthenticated(ctx, status)
 	if err != nil {
-		failed, failedErr := s.failedHydration(ctx, snapshot, err)
-		return failed, nil, failedErr
+		return s.failedHydration(ctx, snapshot, err)
 	}
 	snapshot.Identity = hydrated.identity
 	snapshot.Devices = hydrated.devices
@@ -380,8 +234,8 @@ func (s *Session) hydrate(ctx context.Context) (Snapshot, *sharingInput, error) 
 	snapshot.Connection.Fresh = true
 	snapshot.Connection.Error = nil
 	snapshot.Lifecycle = s.probeLifecycle(ctx, true)
-	s.setExternalLatched(snapshot.Lifecycle.Classification == "external")
-	return snapshot, hydrated.sharing, nil
+	s.externalLatched = snapshot.Lifecycle.Classification == "external"
+	return snapshot, nil
 }
 
 func (s *Session) loadAuthenticated(
@@ -400,9 +254,6 @@ func (s *Session) loadAuthenticated(
 	if err != nil {
 		return hydratedState{}, err
 	}
-	s.refreshMu.Lock()
-	devicesSeen := s.devicesSeq
-	s.refreshMu.Unlock()
 	connections, err := s.client.Connections(ctx)
 	if err != nil {
 		return hydratedState{}, err
@@ -436,8 +287,8 @@ func (s *Session) loadAuthenticated(
 	truncation.NearbyDevices = max(0,
 		len(nearbyDeviceIDs(discovery, devices, status.MyID))-maxNearbyDevices)
 	truncation.FolderErrors = omittedFolderErrors
+	s.loadRemoteSharing(normalizedFolders, devices, connections, status.MyID)
 	return hydratedState{
-		sharing: &sharingInput{devices, connections, status.MyID, devicesSeen},
 		identity: Identity{DeviceID: boundedIdentifier(status.MyID),
 			Version: boundedLabel(version.Version)},
 		devices:        s.normalizeDevices(devices, connections, time.Now()),
@@ -462,9 +313,7 @@ func (s *Session) normalizeDevices(
 		addresses[boundedIdentifier(device.DeviceID)] =
 			boundedLabel(preferredDeviceAddress(device.Addresses))
 	}
-	s.auxMu.Lock()
 	s.deviceConfigAddress = addresses
-	s.auxMu.Unlock()
 	s.applyDeviceConnections(devices, connections, now)
 	return devices
 }
@@ -474,8 +323,6 @@ func (s *Session) applyDeviceConnections(
 	connections syncthing.Connections,
 	now time.Time,
 ) {
-	s.auxMu.Lock()
-	defer s.auxMu.Unlock()
 	if s.deviceSamples == nil {
 		s.deviceSamples = make(map[string]deviceTransferSample)
 	}
@@ -510,21 +357,14 @@ func (s *Session) applyDeviceConnections(
 
 func (s *Session) refreshDeviceTelemetry(ctx context.Context) PublishedSnapshot {
 	s.refreshMu.Lock()
-	seen := s.patchesSeen()
-	s.refreshMu.Unlock()
+	defer s.refreshMu.Unlock()
+
 	current := s.Current()
 	if current.Revision == 0 || !current.State.Connection.Online {
 		return current
 	}
-	connections, err := s.client.Connections(ctx) // no writer lock while reading
+	connections, err := s.client.Connections(ctx)
 	if err != nil {
-		return current
-	}
-
-	s.refreshMu.Lock()
-	defer s.refreshMu.Unlock()
-	current = s.Current()
-	if s.flightMerged != seen.merged { // a refresh read the connections later
 		return current
 	}
 	devices := append([]Device(nil), current.State.Devices...)
@@ -535,7 +375,6 @@ func (s *Session) refreshDeviceTelemetry(ctx context.Context) PublishedSnapshot 
 		reflect.DeepEqual(counts, current.State.Counts) {
 		return current
 	}
-	s.devicesSeq++
 	s.stateMu.Lock()
 	defer s.stateMu.Unlock()
 	s.current.State.Devices = devices
@@ -576,7 +415,7 @@ func (s *Session) failedHydration(ctx context.Context, snapshot Snapshot, err er
 
 func (s *Session) failureLifecycle(ctx context.Context) systemduser.State {
 	state := s.probeLifecycle(ctx, false)
-	if s.isExternalLatched() {
+	if s.externalLatched {
 		state.Classification = "external"
 		state.CanControl = false
 		state.CanStart = false
@@ -598,28 +437,17 @@ func (s *Session) probeLifecycle(ctx context.Context, apiOnline bool) systemduse
 
 func (s *Session) refreshLifecycle(ctx context.Context) PublishedSnapshot {
 	s.refreshMu.Lock()
-	seen := s.patchesSeen()
-	s.refreshMu.Unlock()
+	defer s.refreshMu.Unlock()
+
 	current := s.Current()
 	if current.Revision == 0 {
 		return current
 	}
-	// The probe starts a process: no writer lock while it runs. flightMu keeps
-	// it out of a unit transition, like a refresh.
-	s.flightMu.RLock()
 	state := s.probeLifecycle(ctx, true)
 	if !current.State.Connection.Online {
 		state = s.failureLifecycle(ctx)
 	}
-	s.flightMu.RUnlock()
 
-	s.refreshMu.Lock()
-	defer s.refreshMu.Unlock()
-	// A refresh probes as its last read, so one that published meanwhile
-	// probed later than this.
-	if s.flightMerged != seen.merged {
-		return s.Current()
-	}
 	s.stateMu.Lock()
 	defer s.stateMu.Unlock()
 	if desired := s.current.State.Lifecycle.DesiredState; desired != "" {

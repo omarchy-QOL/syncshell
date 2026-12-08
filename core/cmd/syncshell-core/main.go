@@ -96,7 +96,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) 
 		if command == "status" && refreshErr == nil {
 			// A one-shot command has no event loop to look sharing up later.
 			lookup, cancel := context.WithTimeout(ctx, 5*time.Second)
-			coreSession.LoadSharing(lookup, nil)
+			coreSession.LoadSharing(lookup)
 			cancel()
 			published = coreSession.Current()
 		}

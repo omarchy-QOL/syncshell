@@ -43,7 +43,7 @@ func TestApplyEventsPatchesPayloadsWithoutHydration(t *testing.T) {
 		current.Revision != 2 {
 		t.Fatalf("counts/revision not updated: %#v rev=%d", current.State.Counts, current.Revision)
 	}
-	if s.sharing[sharingKey{"folder", "REMOTE"}] != "valid" {
+	if s.sharing[sharingKey{"folder", "REMOTE"}].state != "valid" {
 		t.Fatal("FolderCompletion did not record the sharing state")
 	}
 	if effect := s.applyEvents(events[2:]); effect.changed || s.Current().Revision != 2 {
@@ -58,7 +58,7 @@ func TestApplyEventsDecisions(t *testing.T) {
 		want  eventEffect
 	}{
 		"activity only":       {syncthing.Event{Type: "LocalIndexUpdated", Data: []byte(`{"folder":"folder"}`)}, eventEffect{}},
-		"config saved":        {syncthing.Event{Type: "ConfigSaved"}, eventEffect{hydrate: true}},
+		"config saved":        {syncthing.Event{Type: "ConfigSaved"}, hydrate},
 		"cluster config":      {syncthing.Event{Type: "ClusterConfigReceived"}, hydrate},
 		"device connected":    {syncthing.Event{Type: "DeviceConnected"}, hydrate},
 		"empty state change":  {syncthing.Event{Type: "StateChanged", Data: []byte(`{}`)}, hydrate},
@@ -245,7 +245,7 @@ func TestStatusEventStreamDoesNotQueryExpensiveEndpoints(t *testing.T) {
 	if _, err := s.Refresh(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	s.LoadSharing(context.Background(), nil) // the first load asks once
+	s.LoadSharing(context.Background())
 	base := expensive.Load()
 	ctx, cancel := context.WithCancel(context.Background())
 	updates := s.Updates(ctx)
