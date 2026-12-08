@@ -10,6 +10,7 @@
 /hosts/illogical-impulse export-ignore
 /hosts/waybar export-ignore
 /tests export-ignore
+/tools export-ignore
 /scripts export-ignore
 /packaging/bundled/build.sh export-ignore
 /packaging/bundled/archive.sh export-ignore
@@ -23,3 +24,6 @@
 /webui/package-lock.json export-ignore
 /webui/.gitignore export-ignore
 /.markdownlint.json export-ignore
+
+# Keep GitHub language stats focused on authored project code.
+/webui/gui/** linguist-vendored

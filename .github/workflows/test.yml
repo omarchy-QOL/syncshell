@@ -72,6 +72,14 @@ jobs:
           diff -qr "$RUNNER_TEMP/caelestia-one" "$RUNNER_TEMP/caelestia-two"
       - name: Integration fixture contracts
         run: go -C tests/integration test -race ./...
+      - name: Illogical Impulse and Noctalia packaging contracts
+        run: |
+          go -C tools vet ./...
+          go -C tools test -race ./...
+          bash integrations/illogical-impulse/assemble.sh
+          go -C tools test -count=1 -race ./...
+          bash integrations/noctalia/assemble.sh --export "$RUNNER_TEMP/noctalia-export"
+          test -s "$RUNNER_TEMP/noctalia-export/catalog.toml"
       - name: Reproduce bundled core
         run: |
           expected="$RUNNER_TEMP/bundled-core.sha256"

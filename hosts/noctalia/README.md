@@ -225,31 +225,15 @@ notice expiry, recent-link feedback or fresh activity.
 
 ## Offline verification
 
-Checks use the pinned Luau VM, native constructors, JSON conversion and prop
-schema. Host state, process and panel callbacks are test doubles; this is not
-a compositor or native renderer. Noctalia and `luau-analyze` are unavailable
-here, so native `plugins lint` and static Luau type analysis remain unrun.
-The pinned source omits the Luau Analysis library.
-
 ```sh
-python3 tests/noctalia/build-runner.py "$noctalia_source" \
-  /tmp/syncshell-noctalia-luau "$json_include"
-/tmp/syncshell-noctalia-luau/native-luau --check \
-  $(rg --files hosts/noctalia -g '*.luau')
-/tmp/syncshell-noctalia-luau/native-luau tests/noctalia/run.luau \
-  tests/noctalia/parity.luau tests/noctalia/transport.luau \
-  tests/noctalia/service.luau
 (cd core && go test -race ./... -timeout 180s && go vet ./...)
-python3 tests/noctalia/package.py dist/noctalia
-python3 tests/noctalia/copied-package.py dist/noctalia
+bash integrations/noctalia/assemble.sh
 ```
 
-Coverage includes actual panel callbacks, 25 ms callback limits, three
-successive full 8 MiB service/reader transfers, oversize rejection, UTF-8,
-generation changes,
-real-child lifetimes, copied-package use and idempotent post-deletion cleanup.
-An unrelated Omarchy device-sharing hint-wording assertion also fails in
-unchanged `dev`; it is not altered by this port.
+`assemble.sh` verifies the bundled ELF binary, `plugin.toml` entrypoints,
+`translations/en.json` keys, and every Luau `require(...)` target. Offline
+pinned-host Luau VM harnesses are kept outside the public repository and run
+locally when validating a new upstream Noctalia pin.
 
 ## Native acceptance
 

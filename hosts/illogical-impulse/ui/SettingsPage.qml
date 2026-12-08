@@ -213,6 +213,6 @@ ColumnLayout {
     SharedWidgetCaption {
         style: root.style
         Layout.fillWidth: true
-        text: "Then stop ii and run manage.py remove, as the README describes."
+        text: "Then stop ii and run syncshell-ii remove, as the README describes."
     }
 }

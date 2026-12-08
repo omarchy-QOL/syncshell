@@ -136,7 +136,7 @@ install_ii() {
   printf '%s\n' \
     'Use the checked native installer with an explicit shell root:' \
     '  bash integrations/illogical-impulse/assemble.sh' \
-    '  python3 dist/illogical-impulse/manage.py check --target /path/to/ii' \
+    '  dist/illogical-impulse/bin/syncshell-ii check --target /path/to/ii' \
     'Stop ii, then run install with --shell-stopped; see hosts/illogical-impulse/README.md' >&2
   exit 2
 }

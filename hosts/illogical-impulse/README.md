@@ -39,7 +39,7 @@ other architectures require their own build and execution validation.
 bash integrations/illogical-impulse/assemble.sh
 BUNDLE="$PWD/dist/illogical-impulse"
 II_ROOT="/absolute/path/to/ii"
-python3 "$BUNDLE/manage.py" check --target "$II_ROOT"
+"$BUNDLE/bin/syncshell-ii" check --target "$II_ROOT"
 ```
 
 Run the following only on the intended Illogical Impulse host. Stop its
@@ -49,7 +49,7 @@ watching cannot load a mixture of versions.
 
 ```sh
 quickshell kill -p "$II_ROOT/shell.qml"
-python3 "$BUNDLE/manage.py" install --target "$II_ROOT" --shell-stopped
+"$BUNDLE/bin/syncshell-ii" install --target "$II_ROOT" --shell-stopped
 quickshell -p "$II_ROOT/shell.qml"
 ```
 
@@ -60,7 +60,7 @@ bytes. If a process crash leaves a transaction, keep the shell stopped and
 recover before retrying:
 
 ```sh
-python3 "$BUNDLE/manage.py" recover --target "$II_ROOT" --shell-stopped
+"$BUNDLE/bin/syncshell-ii" recover --target "$II_ROOT" --shell-stopped
 ```
 
 Recovery refuses to overwrite edits made after the interruption. Preserve and
@@ -123,9 +123,9 @@ command with the intended local Syncthing configuration. It uses the same Go
 profile authority and never starts/stops Syncthing:
 
 ```sh
-python3 "$BUNDLE/cleanup-profile.py" --config "/absolute/path/to/config.xml"
+"$BUNDLE/bin/syncshell-ii" cleanup-profile --config "/absolute/path/to/config.xml"
 quickshell kill -p "$II_ROOT/shell.qml"
-python3 "$BUNDLE/manage.py" remove --target "$II_ROOT" --shell-stopped
+"$BUNDLE/bin/syncshell-ii" remove --target "$II_ROOT" --shell-stopped
 quickshell -p "$II_ROOT/shell.qml"
 ```
 
@@ -162,37 +162,16 @@ not copied into the adapter implementation.
 
 ## Offline verification
 
-Run from the repository, with `PINNED_II` pointing at the pinned source's
-`dots/.config/quickshell/ii` directory:
+Run from the repository:
 
 ```sh
 (cd core && go test ./... && go test -race ./...)
-bash tests/illogical-impulse-adapter.test.sh
-bash tests/illogical-sdk.test.sh "$PINNED_II"
-bash tests/illogical-native.test.sh "$PINNED_II"
-bash tests/illogical-owner.test.sh "$PINNED_II"
-python3 tests/illogical/test_real_core.py "$PINNED_II"
-python3 tests/illogical/test_pinned_install.py "$PINNED_II"
+bash integrations/illogical-impulse/assemble.sh
+(cd tools && go test -count=1 -race ./...)
 ```
 
-The native fixture executes pinned controls offscreen with isolated settings
-and desktop services excluded; it does not launch the full shell. It tests
-both families through production content: fields, left/right bar gestures,
-rich selectors, nested options, keyboard/Tab/outside dismissal, Cancel-first
-confirmations, forms, clipboard, diagnostics, retained state and real Qt
-picker acceptance/cancel. It also checks narrow/large-text menus, actual
-settings IO failure/retry, profile recovery and service confirmation input.
-The real-core fixture separately asserts exact backend mutations and files.
-
-To retain native screenshots/logs and API evidence outside Git, use new output
-directories for each invocation:
-
-```sh
-SYNCSHELL_NATIVE_ARTIFACTS=/tmp/syncshell-native-evidence \
-  bash tests/illogical-native.test.sh "$PINNED_II"
-SYNCSHELL_CORE_ARTIFACTS=/tmp/syncshell-core-evidence \
-  python3 tests/illogical/test_real_core.py "$PINNED_II"
-```
+Offline pinned-shell UI and real-core harnesses are kept outside the public
+repository and run locally when validating a new upstream Illogical Impulse pin.
 
 Software-rendered captures verify content and geometry. They cannot validate
 native tint, shadows/translucency or typography when the host fonts are

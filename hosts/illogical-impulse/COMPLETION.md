@@ -11,12 +11,15 @@ behavior, not filename or LOC equivalence.
 
 ## Evidence and scope
 
-Paths below are relative to this repository. `I` means
-`hosts/illogical-impulse`; `O` means `hosts/omarchy`. In the tables, production
-paths are under `I`; reference filenames are under `O/ui` unless specified.
-Every production workflow uses the same controller/model with the family's
-native controls. A shared test label in both columns means that sequence ran
-separately against each family, not that one family substitutes for the other.
+This historical record captures the pre-host verification run; the offline
+pinned-shell harness files referenced below (`tests/illogical/*`) are now kept
+outside the public repository. Paths below are relative to the repository at
+that run. `I` means `hosts/illogical-impulse`; `O` means `hosts/omarchy`. In
+the tables, production paths are under `I`; reference filenames are under
+`O/ui` unless specified. Every production workflow uses the same
+controller/model with the family's native controls. A shared test label in both
+columns means that sequence ran separately against each family, not that one
+family substitutes for the other.
 
 - **N**: `tests/illogical/native-components.qml`, driven by
   `tests/illogical-native.test.sh`. Production `PanelPane`, native buttons,
@@ -146,7 +149,7 @@ replaces the Omarchy picker helper. Go remains the validation/action authority.
 
 Omarchy TOML migration and package commands are replaced by versioned private
 JSON and installation diagnosis/help. There is no claim of automatic package
-installation on ii. Removal uses checked `manage.py` with the target shell
+installation on ii. Removal uses checked `bin/syncshell-ii` with the target shell
 stopped, after owned-profile cleanup; it preserves private settings. No
 in-process self-removal or repeated reclaim of another adapter's theme exists.
 

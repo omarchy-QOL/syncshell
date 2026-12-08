@@ -152,9 +152,7 @@ Caelestia's `plugins.json`; removing the package does not remove that file.
 ## Noninteractive checks
 
 ```bash
-export CAELESTIA_SDK=/absolute/path/to/the/pinned/shell
-export CAELESTIA_SDK_BUILD=/tmp/syncshell-caelestia-sdk-tests
-bash tests/caelestia-adapter.test.sh
+bash integrations/caelestia/assemble.sh /tmp/syncshell-caelestia
 go -C core test ./...
 node --test tests/adapter-contract.test.mjs tests/caelestia-*.test.mjs
 bash tests/native-core-architecture.test.sh
@@ -163,14 +161,9 @@ bash tests/architecture.test.sh
 bash tests/plugin-acceptance-lint.test.sh
 ```
 
-The SDK test builds real pinned C++ modules for static checking and runs the
-pinned manifest/module scanner against copied and linked payloads. An isolated
-offscreen probe uses the actual entry-point loader to verify settings injection,
-generation rebinding and stable JS state. It runs controller tests with the
-payload's generated named imports, verifies all checksums, executes the native
-launcher argument-rejection path and compares two builds. It does not launch a
-shell or Syncthing. A full shell build still requires its audio dependencies;
-the static SDK build is not a replacement shell distribution.
+Pinned Caelestia C++ SDK harnesses are kept outside the public repository and
+run locally when validating a new upstream shell pin. They do not launch a
+shell or Syncthing.
 
 The loader warns about static JS and the imported Web UI directory name
 `syncshell-modern`; that asset directory contains no QML types. Qt 6.11.2's
