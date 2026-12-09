@@ -60,7 +60,7 @@ for (const file of ["integrations/dux-shell/assemble.sh",
   recipe.update(file + "\n").update(fs.readFileSync(path.join(source, file)));
 const provenance = {
   format: 1,
-  repository: "https://github.com/omarchy-QOL/syncshell",
+  repository: "https://github.com/syncshell/syncshell",
   version: JSON.parse(fs.readFileSync(path.join(output, "plugin.json"))).version,
   dmsSDK: "2.1.2",
   coreToolchain: "go" + fs.readFileSync(path.join(source, "core/go.mod"), "utf8").match(/^go (.+)$/m)[1],
