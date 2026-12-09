@@ -16,6 +16,8 @@ Scope {
     required property var host
     readonly property var controller: host.controller
     readonly property var style: host.style
+    // Transparent room around each card, for its shadow.
+    readonly property int cardInset: 6
     readonly property bool sideVisible: controller.confirmationVisible || controller.formVisible || host.settings.opened
     readonly property var bounds: Model.geometry(host.invokingScreen.width, host.invokingScreen.height, host.anchorRect, {
         width: style.panelWidth,
@@ -25,7 +27,7 @@ Scope {
         height: sidePane.implicitHeight + style.margin * 2 + 12,
         visible: sideVisible,
         offset: controller.formOffset
-    }, host.edge, 10, 12)
+    }, host.edge, 10, 12, root.cardInset * 2)
 
     function registerFocus() {
         if (host.family !== "ii")
@@ -68,7 +70,7 @@ Scope {
         Loader {
             id: mainSurface
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.cardInset
             sourceComponent: root.style.surfaceComponent
             Binding {
                 target: mainSurface.item
@@ -80,7 +82,7 @@ Scope {
             id: mainPane
             host: root.host
             anchors.fill: parent
-            anchors.margins: root.style.margin + 6
+            anchors.margins: root.style.margin + root.cardInset
         }
     }
 
@@ -108,7 +110,7 @@ Scope {
             && !root.host.settings.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
         Loader {
             anchors.fill: parent
-            anchors.margins: 6
+            anchors.margins: root.cardInset
             sourceComponent: root.style.surfaceComponent
         }
         SyncshellPanelPopup {
@@ -116,7 +118,7 @@ Scope {
             host: root.host
             side: true
             anchors.fill: parent
-            anchors.margins: root.style.margin + 6
+            anchors.margins: root.style.margin + root.cardInset
         }
     }
 

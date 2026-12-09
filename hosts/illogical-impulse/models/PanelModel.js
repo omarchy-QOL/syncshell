@@ -81,8 +81,10 @@ function bytes(value) {
 }
 
 // Each pane is bounded separately; opening a form never moves the main pane.
-// `gap` keeps the panes off the bar; the side card itself touches the main pane.
-function geometry(screenWidth, screenHeight, anchor, mainSize, sideSize, edge, gap, padding) {
+// `gap` keeps the panes off the bar; the side card itself touches the main pane:
+// `overlap` is the transparent room both windows keep around their cards.
+function geometry(screenWidth, screenHeight, anchor, mainSize, sideSize, edge, gap, padding, overlap) {
+    overlap = overlap || 0;
     var left = edge === "left" ? anchor.x + anchor.width + gap : padding;
     var right = edge === "right" ? anchor.x - gap : screenWidth - padding;
     var top = edge === "top" ? anchor.y + anchor.height + gap : padding;
@@ -99,19 +101,19 @@ function geometry(screenWidth, screenHeight, anchor, mainSize, sideSize, edge, g
     y = Math.max(top, Math.min(y, bottom - height));
     var sideWidth = Math.min(sideSize.width, right - left);
     var sideHeight = Math.min(sideSize.height, bottom - top);
-    var sideX = x + width;
+    var sideX = x + width - overlap;
     var sideY = Math.max(top, Math.min(y + (sideSize.offset || 0), bottom - sideHeight));
     var stacked = false;
     if (sideX + sideWidth > right) {
-        sideX = x - sideWidth;
+        sideX = x - sideWidth + overlap;
         if (sideX < left) {
             stacked = sideSize.visible !== false;
             sideX = Math.max(left, Math.min(x, right - sideWidth));
             if (stacked) {
-                sideHeight = Math.min(sideHeight, Math.max(1, (bottom - top) * 0.5));
-                height = Math.min(height, Math.max(1, bottom - top - sideHeight));
+                sideHeight = Math.min(sideHeight, Math.max(1, (bottom - top + overlap) * 0.5));
+                height = Math.min(height, Math.max(1, bottom - top - sideHeight + overlap));
                 y = edge === "bottom" ? bottom - height : top;
-                sideY = edge === "bottom" ? y - sideHeight : y + height;
+                sideY = edge === "bottom" ? y - sideHeight + overlap : y + height - overlap;
             }
         }
     }
