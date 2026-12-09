@@ -1,20 +1,20 @@
 <h1 align="center">Syncshell = <strong>Sync</strong>thing + quick<strong>shell</strong></h1>
 
 <p align="center">
-  <a href="https://github.com/omarchy-QOL/syncshell/actions/workflows/test.yml">
+  <a href="https://github.com/syncshell/syncshell/actions/workflows/test.yml">
     <img
       alt="CI"
-      src="https://img.shields.io/github/actions/workflow/status/omarchy-QOL/syncshell/test.yml?branch=main&amp;style=flat-square&amp;logo=github&amp;logoColor=white&amp;label=CI&amp;labelColor=2e3440"
+      src="https://img.shields.io/github/actions/workflow/status/syncshell/syncshell/test.yml?branch=main&amp;style=flat-square&amp;logo=github&amp;logoColor=white&amp;label=CI&amp;labelColor=2e3440"
     ></a>
-  <a href="https://app.codecov.io/gh/omarchy-QOL/syncshell">
+  <a href="https://app.codecov.io/gh/syncshell/syncshell">
     <img
       alt="Go core coverage"
-      src="https://img.shields.io/codecov/c/github/omarchy-QOL/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=core%20coverage&amp;labelColor=2e3440&amp;color=F01F7A"
+      src="https://img.shields.io/codecov/c/github/syncshell/syncshell/main?flag=core&amp;style=flat-square&amp;logo=codecov&amp;logoColor=white&amp;label=core%20coverage&amp;labelColor=2e3440&amp;color=F01F7A"
     ></a>
-  <a href="https://github.com/omarchy-QOL/syncshell/releases">
+  <a href="https://github.com/syncshell/syncshell/releases">
     <img
       alt="Latest version"
-      src="https://img.shields.io/github/v/tag/omarchy-QOL/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
+      src="https://img.shields.io/github/v/tag/syncshell/syncshell?sort=semver&amp;style=flat-square&amp;label=version&amp;logo=git&amp;logoColor=white&amp;labelColor=2e3440&amp;color=5e81ac"
     ></a>
   <a href="https://omarchy.org">
     <img
@@ -29,7 +29,7 @@
   <a href="LICENSE">
     <img
       alt="License"
-      src="https://img.shields.io/github/license/omarchy-QOL/syncshell?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;labelColor=2e3440&amp;color=ebcb8b"
+      src="https://img.shields.io/github/license/syncshell/syncshell?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=white&amp;labelColor=2e3440&amp;color=ebcb8b"
     ></a>
 </p>
 
@@ -56,7 +56,7 @@ and icons, and device management taking Omarchy as an example.
   <tr>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/01_syncthing_file_activity.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/01_syncthing_file_activity.mp4"
       >
         <img
           src="assets/published/01_syncthing_file_activity.png"
@@ -71,7 +71,7 @@ and icons, and device management taking Omarchy as an example.
     </td>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/02_syncthing_folder_lifecycle.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/02_syncthing_folder_lifecycle.mp4"
       >
         <img
           src="assets/published/02_syncthing_folder_lifecycle.png"
@@ -87,7 +87,7 @@ and icons, and device management taking Omarchy as an example.
   <tr>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/03_syncthing_theme_aware_webUI.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/03_syncthing_theme_aware_webUI.mp4"
       >
         <img
           src="assets/published/03_syncthing_theme_aware_webUI.png"
@@ -102,7 +102,7 @@ and icons, and device management taking Omarchy as an example.
     </td>
     <td width="50%" valign="top">
       <a
-        href="https://omarchy-qol.github.io/syncshell/assets/published/04_syncthing_icon_change_and_other_settings.mp4"
+        href="https://syncshell.github.io/syncshell/assets/published/04_syncthing_icon_change_and_other_settings.mp4"
       >
         <img
           src="assets/published/04_syncthing_icon_change_and_other_settings.png"
@@ -135,7 +135,7 @@ and icons, and device management taking Omarchy as an example.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/omarchy-QOL/syncshell.git --enable
+omarchy plugin add https://github.com/syncshell/syncshell.git --enable
 ```
 
 Open the widget and expand **More**. If Syncthing is missing, select **Install

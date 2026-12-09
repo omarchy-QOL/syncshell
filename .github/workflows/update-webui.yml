@@ -37,14 +37,14 @@ jobs:
         with:
           app-id: ${{ vars.SYNCSHELL_APP_ID }}
           private-key: ${{ secrets.SYNCSHELL_APP_PRIVATE_KEY }}
-          owner: omarchy-QOL
+          owner: syncshell
           repositories: syncshell
           permission-contents: write
           permission-pull-requests: write
       - name: Verify repository access
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: test "$(gh api repos/omarchy-QOL/syncshell --jq .full_name)" = "omarchy-QOL/syncshell"
+        run: test "$(gh api repos/syncshell/syncshell --jq .full_name)" = "syncshell/syncshell"
 
   update:
     if: github.event_name == 'repository_dispatch' || !inputs.verify_only
@@ -56,7 +56,7 @@ jobs:
         with:
           app-id: ${{ vars.SYNCSHELL_APP_ID }}
           private-key: ${{ secrets.SYNCSHELL_APP_PRIVATE_KEY }}
-          owner: omarchy-QOL
+          owner: syncshell
           repositories: syncshell
           permission-contents: write
           permission-pull-requests: write
