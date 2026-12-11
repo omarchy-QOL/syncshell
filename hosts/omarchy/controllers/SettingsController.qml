@@ -162,7 +162,7 @@ QtObject {
             return;
         }
         if (settingsExists) {
-            Quickshell.execDetached(["omarchy", "launch", "config-editor", settingsPath]);
+            Quickshell.execDetached(["omarchy-launch-editor", settingsPath]);
             return;
         }
         if (settingsProcess.running)
@@ -495,7 +495,7 @@ QtObject {
                 root._awaitingReload = true;
                 root.settingsFile.reload();
                 if (root._openAfterEnsure) {
-                    Quickshell.execDetached(["omarchy", "launch", "config-editor", root.settingsPath]);
+                    Quickshell.execDetached(["omarchy-launch-editor", root.settingsPath]);
                 }
                 if (action === "service-state") {
                     root.notice = "Syncthing service preference updated";
